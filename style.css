@@ -2009,3 +2009,46 @@ body[data-scene-motion="running"] .scene-artwork{animation-play-state:running}
 body[data-scene="nature"] .scene-artwork{display:block;background-image:url('assets/scenes/nature.jpg')}
 .nature-swatch{background:#bcdba6 url('assets/scenes/nature.jpg') center/cover}
 .nature-swatch:before,.nature-swatch:after,.nature-swatch i,.nature-swatch b{display:none}
+
+/* Christmas, six compact music choices and independent shuffle controls. */
+body[data-scene="christmas"]{background:#b4cfcc}
+body[data-scene="christmas"] .scene-artwork{display:block;background-image:url('assets/scenes/christmas.jpg')}
+.christmas-swatch{background:#c6d8d5 url('assets/scenes/christmas.jpg') center/cover}
+.shuffle-option{display:flex;align-items:center;gap:8px;margin-top:9px;color:#3d5c4c;font-size:12px;font-weight:800;cursor:pointer}
+.shuffle-option input{width:16px;height:16px;accent-color:#4b9271;flex:none;margin:0}
+.shuffle-option span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.shuffle-option small{font-size:10px;font-weight:400;color:#687d69}
+.ambient-options{gap:6px}
+.ambient-option{min-height:66px;gap:3px;padding:6px 3px}
+.ambient-option>span{font-size:18px}
+.ambient-option small{font-size:9px}
+@media(max-width:600px){
+  .scene-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .scene-option{display:grid;grid-template-columns:32px minmax(0,1fr);min-height:40px;padding:4px;gap:4px}
+  .scene-swatch{width:32px;height:30px;grid-row:auto}
+  .scene-option strong{font-size:10px;white-space:normal}
+  .atmosphere-body{gap:11px;padding:10px 12px}
+  .ambient-option{min-height:56px;gap:2px;padding:4px 2px}
+  .ambient-option strong{font-size:12px}
+  .ambient-option>span{font-size:16px}
+  .shuffle-option{margin-top:7px;font-size:11px}
+  .shuffle-option small{font-size:9px}
+  .ambient-volume-row:not(.scene-opacity-row){margin:10px 0}
+}
+@media(max-height:600px){
+  .ambient-option{min-height:52px;padding:4px 2px;gap:2px}
+  .ambient-option>span{font-size:15px}
+  .shuffle-option{margin-top:6px}
+}
+@media(max-width:600px) and (max-height:600px){
+  .atmosphere-dialog .modal-head{padding:6px 12px}
+  .atmosphere-dialog .close-btn{width:32px;height:32px;min-height:32px;padding:0}
+  .atmosphere-body{gap:6px;padding:8px 12px}
+  .scene-option{min-height:32px;padding:3px}
+  .scene-swatch{height:24px}
+  .ambient-option{min-height:38px;padding:4px 2px}
+  .ambient-option>span{display:none}
+  .ambient-option strong{font-size:11px}
+  .ambient-volume-row:not(.scene-opacity-row){margin:6px 0}
+  .scene-opacity-row{margin-top:6px}
+}

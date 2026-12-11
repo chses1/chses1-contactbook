@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const species=Object.freeze({
+    christmas:['capybara'],
     forest:['muntjac','forest-bird','sika-deer'],
     ocean:['jellyfish','whale-shark','clownfish','sea-turtle'],
     tides:['fiddler-crab','seagull','waterbird','mudskipper'],
@@ -194,11 +195,76 @@
       for(let i=0;i<3;i++) line([[i*4-6,6],[i*4-8,12]],'#8e8769',1);
     });
   }
+  function capybara(x,y,size,pose,phase){
+    model(x,y,size,1,()=>{
+      const breath=Math.sin(time*.9+phase), asleep=pose==='sleep';
+      shadow(0,34,62,8);
+      if(asleep){
+        oval(0,27,66,13,'#a6bfa9');oval(0,24,61,10,'#ced9b9');
+      }
+      c.save();c.translate(0,breath*1.1);
+      const coat=shade(0,0,58,31,'#eed0a2','#c39a70','#99724f');
+      if(pose!=='bath'){
+        [-30,-5,27].forEach(px=>oval(px,23,asleep?16:10,asleep?8:13,'#a77e56',-.08));
+        oval(-5,asleep?8:0,asleep?60:47,asleep?24:33,coat);
+        oval(-25,-8,12,6,'rgba(255,226,181,.25)',-.35);
+      }else{
+        oval(-8,6,39,33,coat);
+      }
+      // Broad square muzzle, tiny rounded ears and relaxed eyes distinguish capybaras.
+      c.save();c.translate(asleep?35:24,asleep?2:-19);c.rotate(asleep?-.10:Math.sin(time*.25+phase)*.035);
+      oval(-20,-23,9,11,'#b48a60',-.25);oval(7,-24,8,10,'#ba9066',.2);
+      oval(-20,-24,4,6,'#d2ad89');oval(7,-25,3.5,5,'#dbb99a');
+      oval(-2,-4,31,25,shade(-2,-4,31,25,'#efd0a5','#c59b6f','#a67c55'));
+      c.fillStyle='#d3ad80';c.beginPath();c.moveTo(9,-12);c.quadraticCurveTo(42,-15,44,4);c.quadraticCurveTo(45,19,30,20);c.lineTo(5,17);c.quadraticCurveTo(-3,7,9,-12);c.fill();
+      oval(36,0,4,2.5,'#7d604b');
+      const blink=asleep||Math.sin(time*.36+phase)>.92;
+      if(blink) line([[4,-7],[7,-5],[10,-7]],'#5e4c3c',1.8);
+      else {oval(7,-7,2,2.3,'#4d4438');oval(7.5,-8, .6,.6,'#fff4d4');}
+      line([[29,11],[33,12],[37,10]],'#88684e',1.3);
+      oval(8,6,6,3,'rgba(222,154,126,.35)');
+      if(pose==='sit'){
+        polygon([[-21,-24],[-9,-58],[15,-26]],'#c76b63');
+        line([[-22,-25],[17,-25]],'#fff1da',7);oval(-9,-58,7,7,'#fff1da');
+      }
+      c.restore();
+      if(pose==='sit'){
+        line([[-26,-13],[6,-9],[22,-17]],'#bb6259',10);
+        polygon([[-17,-11],[-7,-10],[-4,18],[-16,15]],'#c76b63');
+        line([[-16,11],[-5,13]],'#f1cfaa',2);
+      }
+      c.restore();
+      if(pose==='bath'){
+        oval(0,24,63,24,shade(0,24,63,24,'#d6bea0','#b39470','#8a765c'));
+        oval(0,17,58,17,'#d8ece5');
+        // Water masks the lower body; ripples and steam drift around the bath.
+        oval(-5,16,40,8,'rgba(179,211,207,.65)');
+        for(let i=0;i<3;i++){
+          c.strokeStyle='rgba(255,255,247,.56)';c.lineWidth=1.4;c.beginPath();
+          c.ellipse(-8+i*10,17+i*2,23+Math.sin(time*.6+i)*2,4,0,.2,2.8);c.stroke();
+          const rise=(time*.10+i*.31)%1;
+          line([[-30+i*22+Math.sin(time*.3+i)*3,-23-rise*24],[-33+i*22,-33-rise*24],[-29+i*22,-44-rise*24]],'rgba(255,250,239,.30)',3);
+        }
+        oval(22,-46,9,8,'#e7ad5e');oval(23,-54,4,2,'#8da36d',-.3);
+      }
+      if(asleep){
+        for(let i=0;i<2;i++){
+          const puff=(time*.09+i*.5)%1;
+          oval(62+puff*14,-11-puff*16,1.5+puff*2,1.5+puff*2,`rgba(255,250,232,${.4*(1-puff)})`);
+        }
+      }
+    });
+  }
   function draw(context,scene,w,h,t){
     if(!context||!species[scene]) return;
     c=context;time=t;
     const s=Math.max(.65,Math.min(1.12,w/1250));
-    if(scene==='forest'){
+    if(scene==='christmas'){
+      capybara(w*.17,h*.80,s*.95,'sleep',0);
+      capybara(w*.40,h*.57,s*.82,'bath',2);
+      capybara(w*.61,h*.84,s*.92,'sit',4);
+      capybara(w*.88,h*.76,s*.78,'sleep',6);
+    }else if(scene==='forest'){
       const phase=time*.035;
       deer(w*(.23+Math.sin(phase)*.07),h*.83,s*.68,Math.cos(phase)>=0?1:-1,false);
       deer(w*(.43+Math.sin(phase+2)*.035),h*.86,s*.92,Math.cos(phase+2)>=0?1:-1,true);

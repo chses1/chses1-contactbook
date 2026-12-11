@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261211-ensemble-wildlife" />
+  <link rel="stylesheet" href="style.css?v=20261211-christmas-seasons" />
 </head>
 <body>
   <div id="sceneArtwork" class="scene-artwork" aria-hidden="true"></div>
@@ -368,8 +368,10 @@
           <button type="button" class="scene-option" data-scene="ocean" aria-pressed="false"><span class="scene-swatch ocean-swatch" aria-hidden="true"></span><strong>廣闊海洋</strong><small>水母、鯨鯊、小丑魚、海龜</small></button>
           <button type="button" class="scene-option" data-scene="forest" aria-pressed="false"><span class="scene-swatch forest-swatch" aria-hidden="true"></span><strong>雲霧森林</strong><small>山羌、飛鳥與梅花鹿</small></button>
           <button type="button" class="scene-option" data-scene="tides" aria-pressed="false"><span class="scene-swatch tides-swatch" aria-hidden="true"></span><strong>流動潮汐</strong><small>招潮蟹、海鷗、水鳥、彈塗魚</small></button>
+          <button type="button" class="scene-option" data-scene="christmas" aria-pressed="false"><span class="scene-swatch christmas-swatch" aria-hidden="true"></span><strong>耶誕慢時光</strong><small>卡皮巴拉悠閒過聖誕</small></button>
           <button type="button" class="scene-option" data-scene="classic" aria-pressed="false"><span class="scene-swatch classic-swatch" aria-hidden="true"></span><strong>經典靜態</strong><small>原本的深藍背景</small></button>
         </div>
+        <label class="shuffle-option"><input id="sceneRandom" type="checkbox" /><span>隨機播放<small>每 5 分鐘切換動態背景</small></span></label>
         <div class="ambient-volume-row scene-opacity-row"><label for="sceneOpacity">視窗不透明度</label><input id="sceneOpacity" type="range" min="40" max="95" step="1" value="65" /><output id="sceneOpacityLabel" for="sceneOpacity">65%</output></div>
         <p class="scene-opacity-hint">數值越低，背景越清楚；抄寫模式會保持白底。</p>
       </section>
@@ -380,7 +382,11 @@
           <button type="button" class="ambient-option" data-sound="morning" aria-pressed="false"><span aria-hidden="true">♩</span><strong>晨光鋼琴</strong><small>慢速鋼琴旋律</small></button>
           <button type="button" class="ambient-option" data-sound="ensemble" aria-pressed="false"><span aria-hidden="true">♫</span><strong>晨風合奏</strong><small>鋼琴、笛、豎琴與弦樂</small></button>
           <button type="button" class="ambient-option" data-sound="garden" aria-pressed="false"><span aria-hidden="true">♬</span><strong>花瓣豎琴</strong><small>流動豎琴琶音</small></button>
+          <button type="button" class="ambient-option" data-sound="spring" aria-pressed="false"><span aria-hidden="true">❀</span><strong>春日新芽</strong><small>輕盈豎琴與柔笛</small></button>
+          <button type="button" class="ambient-option" data-sound="summer" aria-pressed="false"><span aria-hidden="true">☀</span><strong>夏日微光</strong><small>清澈鋼琴與弦音</small></button>
+          <button type="button" class="ambient-option" data-sound="winter" aria-pressed="false"><span aria-hidden="true">❄</span><strong>秋冬暖光</strong><small>溫暖弦樂與鋼琴</small></button>
         </div>
+        <label class="shuffle-option"><input id="musicRandom" type="checkbox" /><span>隨機播放<small>每首播完換曲，按播放開始</small></span></label>
         <div class="ambient-volume-row"><label for="ambientVolume">音量</label><input id="ambientVolume" type="range" min="0" max="100" step="1" value="20" /><output id="ambientVolumeLabel" for="ambientVolume">20%</output></div>
         <button id="ambientPlayBtn" type="button" class="ambient-play-btn" aria-pressed="false">▶ 播放晨光鋼琴</button>
         <p id="ambientStatus" class="ambient-status" role="status">尚未播放。開啟網頁時會保持靜音。</p>
@@ -391,7 +397,7 @@
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
   <script src="app.js?v=20261211-copy-mode"></script>
-  <script src="scene-animals.js?v=20261211-ensemble-wildlife"></script>
-  <script src="atmosphere.js?v=20261211-ensemble-wildlife"></script>
+  <script src="scene-animals.js?v=20261211-christmas-seasons"></script>
+  <script src="atmosphere.js?v=20261211-christmas-seasons"></script>
 </body>
 </html>

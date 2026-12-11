@@ -6,17 +6,49 @@
   const canvas=$('natureCanvas'), ctx=canvas.getContext('2d');
   const dialog=$('atmosphereDialog');
   const storageKey='cses-classroom-atmosphere-v1';
-  const soundNames={morning:'晨光鋼琴',ensemble:'晨風合奏',garden:'花瓣豎琴'};
+  const soundNames={morning:'晨光鋼琴',ensemble:'晨風合奏',garden:'花瓣豎琴',spring:'春日新芽',summer:'夏日微光',winter:'秋冬暖光'};
+  const scenicThemes=['nature','ocean','forest','tides','christmas'];
+  const sceneInterval=5*60*1000;
+  let sceneTimer=null, sceneRemaining=sceneInterval, sceneStarted=0;
+  const shuffleBags={scene:[],sound:[]};
+  // Each shuffled bag visits every choice before refilling, without immediate repeats.
+  function nextRandom(group,choices,current){
+    let bag=shuffleBags[group];
+    if(!bag.length){
+      bag=[...choices];
+      for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
+      if(bag[bag.length-1]===current) [bag[0],bag[bag.length-1]]=[bag[bag.length-1],bag[0]];
+      shuffleBags[group]=bag;
+    }
+    if(bag[bag.length-1]===current){
+      const other=bag.findIndex(value=>value!==current);
+      if(other>=0) [bag[other],bag[bag.length-1]]=[bag[bag.length-1],bag[other]];
+      else {bag.pop();return nextRandom(group,choices,current);}
+    }
+    return bag.pop();
+  }
   const musicScores={
     morning:{instrument:'piano',bpm:58,meter:4,chords:[[48,55,64],[47,55,62],[45,52,60],[41,53,60],[50,57,65],[43,55,62],[48,55,64],[48,52,60],[45,52,64],[41,53,65],[50,57,62],[43,55,59],[48,55,64],[41,53,60],[43,55,62],[48,55,60]],melody:[[0,67],[1.5,64],[2.5,62],[4,59],[6,62],[8,64],[9,60],[11,57],[12,60],[14.5,65],[16,69],[18,65],[19,64],[20,62],[22.5,59],[24,60],[27,0],[32,64],[33.5,67],[35,72],[36,69],[38,65],[40,62],[41.5,65],[43,69],[44,67],[46,62],[48,64],[50,60],[52,57],[54,60],[56,62],[57.5,59],[60,60]]},
     ensemble:{instrument:'ensemble',bpm:60,meter:4,chords:[[53,57,60],[48,55,60],[50,53,57],[46,53,58],[53,57,60],[48,52,55],[46,50,53],[48,55,60],[50,57,60],[45,52,57],[46,53,58],[48,55,60],[53,57,60],[55,59,62],[48,55,60],[48,52,55],[53,57,60],[48,55,60],[50,53,57],[46,53,58],[53,57,60],[46,53,58],[48,55,60],[53,57,60]],melody:[[0,69,1.8,'piano'],[2.5,67,1,'piano'],[4,64,2,'piano'],[7,67,1,'piano'],[8,65,2.5,'flute'],[11,69,1,'flute'],[12,70,1.7,'flute'],[14,69,1.4,'flute'],[16,72,2.4,'piano'],[19,69,1,'piano'],[20,67,1.8,'piano'],[22.5,64,1,'piano'],[24,65,2.5,'flute'],[27,62,1,'flute'],[28,64,2.8,'flute'],[32,69,1.4,'flute'],[34,72,1.5,'flute'],[36,76,2.8,'flute'],[40,74,1.8,'piano'],[42.5,70,1,'piano'],[44,72,2.8,'piano'],[48,77,2.2,'flute'],[51,76,1,'flute'],[52,74,2.5,'flute'],[56,72,1.8,'piano'],[58.5,67,1,'piano'],[60,64,2.8,'piano'],[64,69,1.8,'piano'],[66,72,1.4,'piano'],[68,67,2.8,'piano'],[72,65,2,'flute'],[74.5,69,1,'flute'],[76,70,2.8,'flute'],[80,69,2,'piano'],[82.5,65,1,'piano'],[84,62,2,'flute'],[86.5,65,1,'flute'],[88,64,1.8,'piano'],[90.5,67,1,'piano'],[92,65,3,'flute']]},
     garden:{instrument:'harp',bpm:56,meter:3,chords:[[50,57,62],[47,54,59],[43,50,55],[45,52,57],[50,57,66],[47,54,62],[43,50,59],[45,52,61],[50,57,62],[43,55,62],[45,57,61],[50,57,62],[47,54,62],[43,50,59],[45,52,61],[50,57,62]],melody:[[.5,74],[2,78],[3.5,73],[5,71],[6.5,67],[8,71],[9.5,69],[11,73],[12.5,78],[14,81],[15.5,78],[17,74],[18.5,71],[20,67],[21.5,69],[23,73],[24.5,74],[26,69],[27.5,71],[29,74],[30.5,73],[32,69],[33.5,66],[35,62],[36.5,66],[38,71],[39.5,67],[41,62],[42.5,64],[44,69],[45.5,74]]}
   };
+  // Seasonal pieces have their own keys, meters, melodies and accompaniment.
+  musicScores.spring={instrument:'harp',season:'spring',bpm:66,meter:3,
+    chords:[[55,59,62],[52,59,64],[48,55,60],[50,57,62],[55,59,62],[57,60,64],[50,57,66],[55,59,62],[52,55,59],[48,55,64],[57,60,64],[50,57,62],[55,59,67],[48,55,60],[50,57,66],[55,59,62]],
+    melody:[[0,71,1.2,'flute'],[1.5,74,.7,'flute'],[3,76,1.8,'flute'],[5,74,.7,'harp'],[6,72,1.4,'flute'],[7.5,67,.8,'harp'],[9,69,2,'flute'],[12,74,1.4,'flute'],[14,71,.7,'harp'],[15,72,1.2,'flute'],[16.5,76,1,'flute'],[18,78,1.8,'flute'],[21,74,2.4,'harp'],[24,71,1.2,'flute'],[25.5,67,1,'harp'],[27,72,1.4,'flute'],[29,76,.7,'harp'],[30,69,1.4,'flute'],[31.5,72,1,'flute'],[33,74,2,'flute'],[36,79,1.5,'harp'],[38,74,.8,'harp'],[39,76,2,'flute'],[42,74,1.2,'flute'],[43.5,69,1,'harp'],[45,67,2.6,'flute']]};
+  musicScores.summer={instrument:'piano',season:'summer',bpm:64,meter:4,
+    chords:[[53,60,67],[50,57,65],[46,53,60],[48,55,64],[53,57,64],[45,52,60],[46,53,62],[48,55,62],[50,57,64],[46,53,60],[53,60,69],[48,55,64],[46,53,65],[48,55,62],[53,57,64],[53,60,65]],
+    melody:[[0,69],[2,72],[3.5,67],[4,65],[7,69],[8,70],[10.5,65],[12,64],[14,67],[16,69],[18.5,76],[20,72],[23,69],[24,70],[26,74],[28,72],[31,67],[32,69],[35,65],[36,62],[38,65],[40,72],[42,77],[44,76],[46.5,72],[48,74],[51,70],[52,67],[54,64],[56,69],[59,67],[60,65]]};
+  musicScores.winter={instrument:'ensemble',season:'winter',bpm:50,meter:4,
+    chords:[[51,58,67],[48,55,63],[44,51,60],[46,53,62],[51,55,62],[43,50,58],[44,51,63],[46,53,65],[48,55,63],[44,51,60],[51,58,67],[46,53,62],[44,51,63],[46,53,62],[51,55,62],[51,58,63]],
+    melody:[[0,67,2.5,'piano'],[3,65,1,'piano'],[4,63,3,'piano'],[8,60,2.5,'strings'],[11,63,1,'piano'],[12,65,3,'piano'],[16,70,2,'piano'],[18.5,67,1.2,'piano'],[20,65,3,'strings'],[24,63,2,'piano'],[27,60,1,'piano'],[28,62,3,'piano'],[32,67,2,'piano'],[34.5,70,1,'piano'],[36,72,3,'strings'],[40,70,2,'piano'],[43,67,1,'piano'],[44,65,3,'piano'],[48,68,2,'strings'],[51,67,1,'piano'],[52,65,3,'piano'],[56,67,2,'piano'],[59,65,1,'piano'],[60,63,3.5,'strings']]};
   const musicBuffers=new Map();
   let stored={};
   try{ stored=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}; }catch(e){}
   const prefs={
-    scene:['nature','ocean','forest','tides','classic'].includes(stored.scene)?stored.scene:'nature',
+    scene:[...scenicThemes,'classic'].includes(stored.scene)?stored.scene:'nature',
+    randomScene:stored.randomScene===true,
+    randomMusic:stored.randomMusic===true,
     sound:['clouds','flute'].includes(stored.sound)?'ensemble':Object.hasOwn(soundNames,stored.sound)?stored.sound:'morning',
     volume:Number.isFinite(stored.volume)?Math.max(0,Math.min(100,stored.volume)):20,
     opacity:Number.isFinite(stored.opacity)?Math.max(40,Math.min(95,stored.opacity)):65
@@ -39,6 +71,8 @@
     $('ambientVolumeLabel').textContent=prefs.volume+'%';
     $('sceneOpacity').value=prefs.opacity;
     $('sceneOpacityLabel').textContent=prefs.opacity+'%';
+    $('sceneRandom').checked=prefs.randomScene;
+    $('musicRandom').checked=prefs.randomMusic;
     const playing=soundPlaying();
     const label=busy?'準備播放…':playing?'Ⅱ 停止音樂':`▶ ${graph?'繼續播放':'播放'}${soundNames[prefs.sound]}`;
     [$('ambientPlayBtn'),$('ambientQuickBtn')].forEach(btn=>{
@@ -47,7 +81,7 @@
       btn.disabled=busy||!AudioContextClass;
     });
     if(!AudioContextClass) $('ambientStatus').textContent='這個瀏覽器不支援音樂播放，背景仍可使用。';
-    else if(playing) $('ambientStatus').textContent=`正在播放${soundNames[prefs.sound]}${prefs.volume===0?'（音量為 0）':''}`;
+    else if(playing) $('ambientStatus').textContent=`正在播放${soundNames[prefs.sound]}${prefs.volume===0?'（音量為 0）':''}${prefs.randomMusic?' · 曲終隨機換曲':''}`;
     else if(graph) $('ambientStatus').textContent='聲音已暫停，按播放繼續。';
     else $('ambientStatus').textContent='尚未播放。開啟網頁時會保持靜音。';
   }
@@ -167,6 +201,15 @@
       oval(0,0,4+i%3,2.5,i%3?'rgba(242,173,192,.64)':'rgba(255,239,189,.75)');ctx.restore();
     }
   }
+  function drawChristmas(){
+    // Slow snow accompanies the warm lights in the illustrated backdrop.
+    for(let i=0;i<38;i++){
+      const x=(width*(i*.173%1)+Math.sin(elapsed*.16+i)*15+width)%width;
+      const y=(height*(i*.137%1)+elapsed*(5+i%4))%(height+20)-10;
+      oval(x,y,1+i%3*.6,1+i%3*.6,'rgba(255,255,255,.65)');
+    }
+    window.CSES_SCENE_ANIMALS?.draw(ctx,'christmas',width,height,elapsed);
+  }
   function draw(){
     if(!ctx) return;
     ctx.clearRect(0,0,width,height);
@@ -174,6 +217,7 @@
     else if(prefs.scene==='ocean') drawOcean();
     else if(prefs.scene==='forest') drawForest();
     else if(prefs.scene==='tides') drawTides();
+    else if(prefs.scene==='christmas'){drawChristmas();return;}
     window.CSES_SCENE_ANIMALS?.draw(ctx,prefs.scene,width,height,elapsed);
   }
   function canAnimate(){
@@ -188,7 +232,25 @@
     }
     frame=requestAnimationFrame(animate);
   }
+  function pauseSceneTimer(){
+    if(sceneTimer!==null){
+      clearTimeout(sceneTimer);sceneTimer=null;
+      sceneRemaining=Math.max(0,sceneRemaining-(Date.now()-sceneStarted));
+    }
+  }
+  function scheduleScene(reset=false){
+    pauseSceneTimer();
+    if(reset) sceneRemaining=sceneInterval;
+    if(!prefs.randomScene||document.hidden||document.body.classList.contains('copy-mode')) return;
+    sceneStarted=Date.now();
+    sceneTimer=setTimeout(()=>{
+      sceneTimer=null;
+      prefs.scene=nextRandom('scene',scenicThemes,prefs.scene);
+      sceneRemaining=sceneInterval;persist();renderControls();updateAnimation();
+    },sceneRemaining);
+  }
   function updateAnimation(){
+    scheduleScene();
     cancelAnimationFrame(frame);frame=0;lastTime=0;
     document.body.dataset.sceneMotion=canAnimate()?'running':'paused';
     draw();
@@ -248,6 +310,23 @@
     }
     score.chords.forEach((chord,bar)=>{
       const start=bar*score.meter*beat;
+      if(score.season==='spring'){
+        [chord[0],chord[1],chord[2],chord[1]+12].forEach((midi,i)=>note(midi,start+i*.65*beat,.06,(i-1.5)*.2,1.6,'harp'));
+        if(bar%2===0) note(chord[0]-12,start,.035,-.25,2.8,'strings');
+        return;
+      }
+      if(score.season==='summer'){
+        note(chord[0],start,.13,-.3,1.6,'piano');
+        note(chord[2],start+1.5*beat,.065,.2,1.6,'harp');
+        note(chord[1]+12,start+3*beat,.055,-.1,1.6,'harp');
+        return;
+      }
+      if(score.season==='winter'){
+        chord.forEach((midi,i)=>note(midi-(i===0?12:0),start+i*.08,.035,(i-1)*.3,3.9,'strings'));
+        note(chord[0],start,.075,-.2,1.6,'piano');
+        if(bar%2===0) note(chord[2],start+2.5*beat,.04,.2,1.6,'harp');
+        return;
+      }
       if(score.instrument==='ensemble'){
         const phrase=bar<8?0:bar<16?1:2;
         note(chord[0]-12,start,.055,-.2,3.8,'strings');
@@ -288,7 +367,12 @@
   function createSound(){
     const buffer=musicBuffer(prefs.sound);
     disposeGraph(graph);
-    const source=audio.createBufferSource();source.loop=true;source.buffer=buffer;
+    const source=audio.createBufferSource();source.loop=!prefs.randomMusic;source.buffer=buffer;
+    source.onended=()=>{
+      if(graph?.sources[0]!==source||!prefs.randomMusic) return;
+      prefs.sound=nextRandom('sound',Object.keys(soundNames),prefs.sound);
+      persist();createSound();renderControls();
+    };
     const level=audio.createGain();level.gain.value=0;
     source.connect(level);level.connect(master);
     level.gain.setTargetAtTime(1,audio.currentTime,.15);
@@ -328,13 +412,22 @@
   $('atmosphereSettingsBtn').onclick=openDialog;
   [$('ambientPlayBtn'),$('ambientQuickBtn')].forEach(btn=>btn.onclick=toggleAudio);
   document.querySelectorAll('button[data-scene]').forEach(btn=>btn.onclick=()=>{
-    prefs.scene=btn.dataset.scene;persist();renderControls();updateAnimation();
+    prefs.scene=btn.dataset.scene;scheduleScene(true);persist();renderControls();updateAnimation();
   });
   document.querySelectorAll('[data-sound]').forEach(btn=>btn.onclick=()=>{
     prefs.sound=btn.dataset.sound;persist();
     if(graph) createSound();
     renderControls();
   });
+  $('sceneRandom').onchange=event=>{
+    prefs.randomScene=event.target.checked;shuffleBags.scene=[];
+    scheduleScene(true);persist();renderControls();
+  };
+  $('musicRandom').onchange=event=>{
+    prefs.randomMusic=event.target.checked;shuffleBags.sound=[];
+    if(graph) createSound();
+    persist();renderControls();
+  };
   $('sceneOpacity').oninput=event=>{prefs.opacity=Number(event.target.value);persist();renderControls();};
   $('ambientVolume').oninput=event=>{prefs.volume=Number(event.target.value);persist();setVolume();renderControls();};
   window.addEventListener('resize',resize);
@@ -342,7 +435,7 @@
   reducedMotion.addEventListener?.('change',()=>{renderControls();updateAnimation();});
   new MutationObserver(updateAnimation).observe(document.body,{attributes:true,attributeFilter:['class']});
   window.addEventListener('pagehide',()=>{
-    clearTimeout(suspendTimer);cancelAnimationFrame(frame);
+    pauseSceneTimer();clearTimeout(suspendTimer);cancelAnimationFrame(frame);
     if(audio){disposeGraph(graph);graph=null;audio.suspend().catch(()=>{});}
   });
   window.addEventListener('pageshow',()=>{renderControls();updateAnimation();});
