@@ -62,6 +62,7 @@
   function soundPlaying(){ return !!graph && audio?.state==='running'; }
   function renderControls(){
     document.body.dataset.scene=prefs.scene;
+    window.CSES_SCENE_ANIMALS?.preload(prefs.scene);
     document.body.dataset.scenic=String(prefs.scene!=='classic');
     document.body.style.setProperty('--scene-opacity',prefs.opacity/100);
     document.body.style.setProperty('--scene-card-opacity',Math.max(.2,prefs.opacity/100-.30));
@@ -93,16 +94,6 @@
     ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.lineCap='round';ctx.beginPath();
     ctx.moveTo(points[0][0],points[0][1]);points.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
   }
-  function butterfly(x,y,size,i){
-    ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(elapsed+i)*.15);ctx.scale(size,size);
-    const flap=.4+Math.abs(Math.sin(elapsed*2.4+i))*.6;
-    const base=['#d2a4df','#f5ba88','#e9a7bf','#a4bddf'][i%4];
-    const color=ctx.createRadialGradient(0,-5,1,0,0,25);
-    color.addColorStop(0,'#fff7ed');color.addColorStop(.4,base);color.addColorStop(1,['#9a73b1','#d18d61','#be7d9b','#7794bf'][i%4]);
-    oval(-10*flap,-5,11*flap,14,color,-.3);oval(10*flap,-5,11*flap,14,color,.3);
-    oval(-8*flap,10,8*flap,9,color,.3);oval(8*flap,10,8*flap,9,color,-.3);
-    oval(0,0,2.2,12,'#8f7378');stroke([[-1,-10],[-5,-17]],'#8f7378',1);stroke([[1,-10],[5,-17]],'#8f7378',1);ctx.restore();
-  }
   function lightRays(color){
     ctx.save();ctx.globalCompositeOperation='screen';
     for(let i=0;i<4;i++){
@@ -114,22 +105,8 @@
     }
     ctx.restore();
   }
-  function oceanFish(x,y,size,direction,color){
-    ctx.save();ctx.translate(x,y);ctx.scale(size*direction,size);
-    const body=ctx.createLinearGradient(0,-9,0,10);
-    body.addColorStop(0,'#ecf6df');body.addColorStop(.4,color);body.addColorStop(1,'#3a7895');
-    ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(0,0,18,9,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(-28,-10);ctx.lineTo(-26,10);ctx.closePath();ctx.fill();
-    oval(10,-2,1.6,1.6,'#274759');
-    ctx.globalAlpha=.5;oval(-2,2,7,3,'#e4e7c8',Math.sin(elapsed*2)*.2);ctx.restore();
-  }
   function drawOcean(){
     lightRays('rgba(192,241,236,.11)');
-    for(let i=0;i<5;i++){
-      const direction=i%2?1:-1, progress=(i*.24+elapsed*(.009+i*.001))%1;
-      const x=direction===1?progress*(width+120)-60:(1-progress)*(width+120)-60;
-      oceanFish(x,height*(.32+i*.09)+Math.sin(elapsed*.5+i)*9,.6+i*.1,direction,['#8bcee0','#e3c991','#91c7cc'][i%3]);
-    }
     ctx.strokeStyle='rgba(212,250,255,.35)';ctx.lineWidth=1;
     for(let i=0;i<17;i++){
       const x=width*((i*.173+Math.sin(elapsed*.12+i)*.012)%1);
@@ -161,9 +138,6 @@
       const y=height*(.26+(i*.137)% .67)+Math.sin(elapsed*.2+i)*10;
       oval(x,y,1+i%2,1+i%2,'rgba(255,237,173,.48)');
     }
-    ctx.save();ctx.globalAlpha=.55;
-    for(let i=0;i<2;i++) butterfly(width*(.15+i*.65)+Math.sin(elapsed*.16+i)*30,height*(.6+i*.12)+Math.cos(elapsed*.3+i)*12,.4,i);
-    ctx.restore();
   }
   function drawTides(){
     const swell=Math.sin(elapsed*.18)*height*.018;
@@ -189,11 +163,6 @@
   }
   function drawGarden(){
     ctx.save();ctx.translate(width,0);ctx.scale(-1,1);lightRays('rgba(255,239,192,.07)');ctx.restore();
-    for(let i=0;i<3;i++){
-      const x=width*(.12+i*.37)+Math.sin(elapsed*.2+i)*width*.035;
-      const y=height*(.39+(i%2)*.22)+Math.sin(elapsed*.4+i)*14;
-      butterfly(x,y,.45+Math.min(width/2200,.25),i);
-    }
     for(let i=0;i<15;i++){
       const x=((i*.193*width+elapsed*(5+i%4))%(width+60))-30;
       const y=((i*.149*height+elapsed*(3+i%3))%(height+60))-30;
@@ -430,10 +399,15 @@
   };
   $('sceneOpacity').oninput=event=>{prefs.opacity=Number(event.target.value);persist();renderControls();};
   $('ambientVolume').oninput=event=>{prefs.volume=Number(event.target.value);persist();setVolume();renderControls();};
+  window.addEventListener('scene-art-ready',updateAnimation);
   window.addEventListener('resize',resize);
   document.addEventListener('visibilitychange',updateAnimation);
   reducedMotion.addEventListener?.('change',()=>{renderControls();updateAnimation();});
-  new MutationObserver(updateAnimation).observe(document.body,{attributes:true,attributeFilter:['class']});
+  let copying=document.body.classList.contains('copy-mode');
+  new MutationObserver(()=>{
+    const value=document.body.classList.contains('copy-mode');
+    if(value!==copying){copying=value;updateAnimation();}
+  }).observe(document.body,{attributes:true,attributeFilter:['class']});
   window.addEventListener('pagehide',()=>{
     pauseSceneTimer();clearTimeout(suspendTimer);cancelAnimationFrame(frame);
     if(audio){disposeGraph(graph);graph=null;audio.suspend().catch(()=>{});}

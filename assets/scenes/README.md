@@ -8,11 +8,11 @@
 | 廣闊海洋 | `assets/scenes/ocean.jpg` | 光束、魚群、氣泡、水底波光 |
 | 雲霧森林 | `assets/scenes/forest.jpg` | 分層漂霧、林間光束、光點、蝴蝶 |
 | 流動潮汐 | `assets/scenes/tides.jpg` | 潮線、泡沫、海面反光 |
-| 耶誕慢時光 | `assets/scenes/christmas.jpg` | 飄雪、四隻呼吸、眨眼、泡湯與打盹的卡皮巴拉 |
+| 耶誕慢時光 | `assets/scenes/christmas.jpg` | 飄雪、四隻立體風格卡皮巴拉的眨眼、招呼、翻滾與打盹 |
 
 插畫是靜態底圖；網頁另外疊加 Canvas 特效與緩慢鏡頭移動。切換分頁或進入抄寫模式時，動態會暫停，並遵循裝置的減少動態效果設定。這種做法呈現的是具有景深的分層視覺，並非即時 3D 場景。
 
-動物由 `scene-animals.js` 繪製為獨立、具漸層光影的可動角色，與靜態插畫分開；魚尾、鰭、觸手、腳步與翅膀會依時間變化。動畫預設啟用，沒有動物音效。
+動物改由 `scene-animals.js` 使用 `assets/characters/` 的原創透明立體風格圖集呈現，與靜態插畫分開；不同姿勢搭配眨眼、招呼、點頭、翻滾、飛行與追逐。詳細素材與提示詞見 `assets/characters/README.md`。動畫預設啟用，沒有動物音效。
 
 ## 圖像提示詞
 

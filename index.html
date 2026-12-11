@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261211-christmas-seasons" />
+  <link rel="stylesheet" href="style.css?v=20261211-window-3d" />
 </head>
 <body>
   <div id="sceneArtwork" class="scene-artwork" aria-hidden="true"></div>
@@ -234,10 +234,16 @@
       <div id="storageStatus" class="save-status-pill" role="status">資料已自動儲存於本機</div>
       <div class="atmosphere-shortcuts">
         <button id="atmosphereBtn" class="atmosphere-shortcut" type="button" aria-haspopup="dialog" aria-controls="atmosphereDialog"><span aria-hidden="true">❧</span> 背景與輕音樂</button>
+        <button id="windowViewBtn" class="atmosphere-shortcut window-view-shortcut" type="button" aria-pressed="false" title="隱藏所有窗格，只看背景與動畫"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> 隱藏窗格</button>
         <button id="ambientQuickBtn" class="atmosphere-shortcut ambient-quick" type="button" aria-pressed="false">▶ 播放晨光鋼琴</button>
       </div>
       <div id="lastSaved" class="last-saved-text">尚未儲存</div>
     </footer>
+  </div>
+
+  <div id="windowViewControls" class="window-view-controls">
+    <span class="window-view-hint">移動滑鼠或輕點畫面可顯示操作 · Esc 返回</span>
+    <button id="windowViewRestore" type="button" title="顯示窗格（Esc）">顯示窗格 <span aria-hidden="true">↩</span></button>
   </div>
 
   <dialog id="studentDialog" class="modal">
@@ -397,7 +403,8 @@
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
   <script src="app.js?v=20261211-copy-mode"></script>
-  <script src="scene-animals.js?v=20261211-christmas-seasons"></script>
-  <script src="atmosphere.js?v=20261211-christmas-seasons"></script>
+  <script src="scene-animals.js?v=20261211-window-3d"></script>
+  <script src="window-view.js?v=20261211-window-3d"></script>
+  <script src="atmosphere.js?v=20261211-window-3d"></script>
 </body>
 </html>

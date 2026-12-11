@@ -2052,3 +2052,18 @@ body[data-scene="christmas"] .scene-artwork{display:block;background-image:url('
   .ambient-volume-row:not(.scene-opacity-row){margin:6px 0}
   .scene-opacity-row{margin-top:6px}
 }
+
+/* Window view: the artwork and creatures fill the screen, with no panel overlay. */
+.window-view-shortcut svg{width:16px;height:16px;flex:none}
+.window-view-controls{display:none}
+body.window-view{overflow:hidden!important;touch-action:manipulation}
+body.window-view .app-shell{display:none!important}
+body.window-view .scene-artwork{inset:-2%}
+body.window-view .modal{display:none!important}
+body.window-view .window-view-controls{display:flex;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:100;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:opacity .65s ease}
+.window-view-controls button{min-height:42px;padding:9px 16px;border:1px solid rgba(255,255,255,.65);border-radius:999px;color:#effcf6;background:rgba(24,57,49,.72);backdrop-filter:blur(8px);font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 5px 22px rgba(18,48,42,.16)}
+.window-view-hint{font-size:12px;color:white;text-shadow:0 1px 6px #1d4d42}
+body.window-view.window-view-controls-visible .window-view-controls{opacity:1;pointer-events:auto}
+.parent-share-mode .window-view-controls{display:none!important}
+@media(max-width:600px){.window-view-hint{display:none}.window-view-controls button{min-height:40px}}
+@media(prefers-reduced-motion:reduce){.window-view-controls{transition:none!important}}
