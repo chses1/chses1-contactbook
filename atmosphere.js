@@ -1,0 +1,350 @@
+(() => {
+  'use strict';
+  // Classroom ambience stays on this device and is never included in parent shares.
+  if(new URLSearchParams(location.search).has('share')) return;
+  const $=id=>document.getElementById(id);
+  const canvas=$('natureCanvas'), ctx=canvas.getContext('2d');
+  const dialog=$('atmosphereDialog');
+  const storageKey='cses-classroom-atmosphere-v1';
+  const soundNames={morning:'晨光鋼琴',ensemble:'晨風合奏',garden:'花瓣豎琴'};
+  const musicScores={
+    morning:{instrument:'piano',bpm:58,meter:4,chords:[[48,55,64],[47,55,62],[45,52,60],[41,53,60],[50,57,65],[43,55,62],[48,55,64],[48,52,60],[45,52,64],[41,53,65],[50,57,62],[43,55,59],[48,55,64],[41,53,60],[43,55,62],[48,55,60]],melody:[[0,67],[1.5,64],[2.5,62],[4,59],[6,62],[8,64],[9,60],[11,57],[12,60],[14.5,65],[16,69],[18,65],[19,64],[20,62],[22.5,59],[24,60],[27,0],[32,64],[33.5,67],[35,72],[36,69],[38,65],[40,62],[41.5,65],[43,69],[44,67],[46,62],[48,64],[50,60],[52,57],[54,60],[56,62],[57.5,59],[60,60]]},
+    ensemble:{instrument:'ensemble',bpm:60,meter:4,chords:[[53,57,60],[48,55,60],[50,53,57],[46,53,58],[53,57,60],[48,52,55],[46,50,53],[48,55,60],[50,57,60],[45,52,57],[46,53,58],[48,55,60],[53,57,60],[55,59,62],[48,55,60],[48,52,55],[53,57,60],[48,55,60],[50,53,57],[46,53,58],[53,57,60],[46,53,58],[48,55,60],[53,57,60]],melody:[[0,69,1.8,'piano'],[2.5,67,1,'piano'],[4,64,2,'piano'],[7,67,1,'piano'],[8,65,2.5,'flute'],[11,69,1,'flute'],[12,70,1.7,'flute'],[14,69,1.4,'flute'],[16,72,2.4,'piano'],[19,69,1,'piano'],[20,67,1.8,'piano'],[22.5,64,1,'piano'],[24,65,2.5,'flute'],[27,62,1,'flute'],[28,64,2.8,'flute'],[32,69,1.4,'flute'],[34,72,1.5,'flute'],[36,76,2.8,'flute'],[40,74,1.8,'piano'],[42.5,70,1,'piano'],[44,72,2.8,'piano'],[48,77,2.2,'flute'],[51,76,1,'flute'],[52,74,2.5,'flute'],[56,72,1.8,'piano'],[58.5,67,1,'piano'],[60,64,2.8,'piano'],[64,69,1.8,'piano'],[66,72,1.4,'piano'],[68,67,2.8,'piano'],[72,65,2,'flute'],[74.5,69,1,'flute'],[76,70,2.8,'flute'],[80,69,2,'piano'],[82.5,65,1,'piano'],[84,62,2,'flute'],[86.5,65,1,'flute'],[88,64,1.8,'piano'],[90.5,67,1,'piano'],[92,65,3,'flute']]},
+    garden:{instrument:'harp',bpm:56,meter:3,chords:[[50,57,62],[47,54,59],[43,50,55],[45,52,57],[50,57,66],[47,54,62],[43,50,59],[45,52,61],[50,57,62],[43,55,62],[45,57,61],[50,57,62],[47,54,62],[43,50,59],[45,52,61],[50,57,62]],melody:[[.5,74],[2,78],[3.5,73],[5,71],[6.5,67],[8,71],[9.5,69],[11,73],[12.5,78],[14,81],[15.5,78],[17,74],[18.5,71],[20,67],[21.5,69],[23,73],[24.5,74],[26,69],[27.5,71],[29,74],[30.5,73],[32,69],[33.5,66],[35,62],[36.5,66],[38,71],[39.5,67],[41,62],[42.5,64],[44,69],[45.5,74]]}
+  };
+  const musicBuffers=new Map();
+  let stored={};
+  try{ stored=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}; }catch(e){}
+  const prefs={
+    scene:['nature','ocean','forest','tides','classic'].includes(stored.scene)?stored.scene:'nature',
+    sound:['clouds','flute'].includes(stored.sound)?'ensemble':Object.hasOwn(soundNames,stored.sound)?stored.sound:'morning',
+    volume:Number.isFinite(stored.volume)?Math.max(0,Math.min(100,stored.volume)):20,
+    opacity:Number.isFinite(stored.opacity)?Math.max(40,Math.min(95,stored.opacity)):65
+  };
+  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let width=0, height=0, frame=0, lastTime=0, elapsed=0;
+  let audio=null, master=null, graph=null, busy=false, suspendTimer=null;
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+
+  function persist(){ try{localStorage.setItem(storageKey,JSON.stringify(prefs));}catch(e){} }
+  function soundPlaying(){ return !!graph && audio?.state==='running'; }
+  function renderControls(){
+    document.body.dataset.scene=prefs.scene;
+    document.body.dataset.scenic=String(prefs.scene!=='classic');
+    document.body.style.setProperty('--scene-opacity',prefs.opacity/100);
+    document.body.style.setProperty('--scene-card-opacity',Math.max(.2,prefs.opacity/100-.30));
+    document.querySelectorAll('button[data-scene]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.scene===prefs.scene)));
+    document.querySelectorAll('[data-sound]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.sound===prefs.sound)));
+    $('ambientVolume').value=prefs.volume;
+    $('ambientVolumeLabel').textContent=prefs.volume+'%';
+    $('sceneOpacity').value=prefs.opacity;
+    $('sceneOpacityLabel').textContent=prefs.opacity+'%';
+    const playing=soundPlaying();
+    const label=busy?'準備播放…':playing?'Ⅱ 停止音樂':`▶ ${graph?'繼續播放':'播放'}${soundNames[prefs.sound]}`;
+    [$('ambientPlayBtn'),$('ambientQuickBtn')].forEach(btn=>{
+      btn.textContent=label;
+      btn.setAttribute('aria-pressed',String(playing));
+      btn.disabled=busy||!AudioContextClass;
+    });
+    if(!AudioContextClass) $('ambientStatus').textContent='這個瀏覽器不支援音樂播放，背景仍可使用。';
+    else if(playing) $('ambientStatus').textContent=`正在播放${soundNames[prefs.sound]}${prefs.volume===0?'（音量為 0）':''}`;
+    else if(graph) $('ambientStatus').textContent='聲音已暫停，按播放繼續。';
+    else $('ambientStatus').textContent='尚未播放。開啟網頁時會保持靜音。';
+  }
+
+  function oval(x,y,rx,ry,color,angle=0){
+    ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,Math.PI*2);ctx.fill();
+  }
+  function stroke(points,color,lineWidth=2){
+    ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.lineCap='round';ctx.beginPath();
+    ctx.moveTo(points[0][0],points[0][1]);points.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
+  }
+  function butterfly(x,y,size,i){
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(elapsed+i)*.15);ctx.scale(size,size);
+    const flap=.4+Math.abs(Math.sin(elapsed*2.4+i))*.6;
+    const base=['#d2a4df','#f5ba88','#e9a7bf','#a4bddf'][i%4];
+    const color=ctx.createRadialGradient(0,-5,1,0,0,25);
+    color.addColorStop(0,'#fff7ed');color.addColorStop(.4,base);color.addColorStop(1,['#9a73b1','#d18d61','#be7d9b','#7794bf'][i%4]);
+    oval(-10*flap,-5,11*flap,14,color,-.3);oval(10*flap,-5,11*flap,14,color,.3);
+    oval(-8*flap,10,8*flap,9,color,.3);oval(8*flap,10,8*flap,9,color,-.3);
+    oval(0,0,2.2,12,'#8f7378');stroke([[-1,-10],[-5,-17]],'#8f7378',1);stroke([[1,-10],[5,-17]],'#8f7378',1);ctx.restore();
+  }
+  function lightRays(color){
+    ctx.save();ctx.globalCompositeOperation='screen';
+    for(let i=0;i<4;i++){
+      const x=width*(.63+i*.09)+Math.sin(elapsed*.12+i)*width*.025;
+      const beam=ctx.createLinearGradient(x,0,x-width*.25,height);
+      beam.addColorStop(0,color);beam.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+width*.018,0);
+      ctx.lineTo(x-width*.16,height);ctx.lineTo(x-width*.36,height);ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
+  }
+  function oceanFish(x,y,size,direction,color){
+    ctx.save();ctx.translate(x,y);ctx.scale(size*direction,size);
+    const body=ctx.createLinearGradient(0,-9,0,10);
+    body.addColorStop(0,'#ecf6df');body.addColorStop(.4,color);body.addColorStop(1,'#3a7895');
+    ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(0,0,18,9,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(-28,-10);ctx.lineTo(-26,10);ctx.closePath();ctx.fill();
+    oval(10,-2,1.6,1.6,'#274759');
+    ctx.globalAlpha=.5;oval(-2,2,7,3,'#e4e7c8',Math.sin(elapsed*2)*.2);ctx.restore();
+  }
+  function drawOcean(){
+    lightRays('rgba(192,241,236,.11)');
+    for(let i=0;i<5;i++){
+      const direction=i%2?1:-1, progress=(i*.24+elapsed*(.009+i*.001))%1;
+      const x=direction===1?progress*(width+120)-60:(1-progress)*(width+120)-60;
+      oceanFish(x,height*(.32+i*.09)+Math.sin(elapsed*.5+i)*9,.6+i*.1,direction,['#8bcee0','#e3c991','#91c7cc'][i%3]);
+    }
+    ctx.strokeStyle='rgba(212,250,255,.35)';ctx.lineWidth=1;
+    for(let i=0;i<17;i++){
+      const x=width*((i*.173+Math.sin(elapsed*.12+i)*.012)%1);
+      const y=height*(1-(i*.143+elapsed*.012)%1);
+      ctx.beginPath();ctx.arc(x,y,1.5+i%4,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.save();ctx.globalCompositeOperation='screen';
+    for(let i=0;i<5;i++){
+      ctx.strokeStyle='rgba(191,248,244,.12)';ctx.lineWidth=2;ctx.beginPath();
+      for(let x=0;x<=width;x+=16){
+        const y=height*(.8+i*.045)+Math.sin(x/width*16+elapsed*.32+i)*12;
+        if(x===0) ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawForest(){
+    lightRays('rgba(249,243,185,.09)');
+    // Overlapping fog volumes drift at different speeds to suggest depth.
+    for(let layer=0;layer<3;layer++){
+      const y=height*(.43+layer*.17), drift=Math.sin(elapsed*(.06+layer*.025)+layer)*width*.17;
+      const mist=ctx.createRadialGradient(width*.5+drift,y,2,width*.5+drift,y,width*.62);
+      mist.addColorStop(0,`rgba(223,245,234,${.10+layer*.025})`);mist.addColorStop(1,'rgba(227,246,236,0)');
+      ctx.fillStyle=mist;ctx.fillRect(0,0,width,height);
+    }
+    for(let i=0;i<24;i++){
+      const x=width*((i*.157+elapsed*.002*(1+i%3))%1);
+      const y=height*(.26+(i*.137)% .67)+Math.sin(elapsed*.2+i)*10;
+      oval(x,y,1+i%2,1+i%2,'rgba(255,237,173,.48)');
+    }
+    ctx.save();ctx.globalAlpha=.55;
+    for(let i=0;i<2;i++) butterfly(width*(.15+i*.65)+Math.sin(elapsed*.16+i)*30,height*(.6+i*.12)+Math.cos(elapsed*.3+i)*12,.4,i);
+    ctx.restore();
+  }
+  function drawTides(){
+    const swell=Math.sin(elapsed*.18)*height*.018;
+    for(let wave=0;wave<4;wave++){
+      ctx.beginPath();
+      for(let x=-20;x<=width+20;x+=12){
+        const y=height*(.90-.54*x/width)-wave*height*.029+swell+Math.sin(x/width*13+elapsed*.27+wave*.7)*height*.01;
+        if(x===-20) ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle=`rgba(255,255,255,${.30-wave*.055})`;ctx.lineWidth=wave===0?3:1.5;ctx.stroke();
+    }
+    for(let i=0;i<46;i++){
+      const progress=(i*.173+elapsed*.0015)%1;
+      const x=width*progress;
+      const y=height*(.90-.54*progress)+swell+Math.sin(progress*13+elapsed*.27)*height*.01-(i%4)*4;
+      oval(x,y,1.5+i%3,1,'rgba(255,255,255,.29)');
+    }
+    for(let i=0;i<9;i++){
+      const x=(i*.173*width+elapsed*2)%width;
+      const y=height*(.19+i*.035)+Math.sin(elapsed*.18+i)*3;
+      oval(x,y,12+i%3*6,.8,'rgba(255,252,218,.20)');
+    }
+  }
+  function drawGarden(){
+    ctx.save();ctx.translate(width,0);ctx.scale(-1,1);lightRays('rgba(255,239,192,.07)');ctx.restore();
+    for(let i=0;i<3;i++){
+      const x=width*(.12+i*.37)+Math.sin(elapsed*.2+i)*width*.035;
+      const y=height*(.39+(i%2)*.22)+Math.sin(elapsed*.4+i)*14;
+      butterfly(x,y,.45+Math.min(width/2200,.25),i);
+    }
+    for(let i=0;i<15;i++){
+      const x=((i*.193*width+elapsed*(5+i%4))%(width+60))-30;
+      const y=((i*.149*height+elapsed*(3+i%3))%(height+60))-30;
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(elapsed*.35+i)+i);
+      oval(0,0,4+i%3,2.5,i%3?'rgba(242,173,192,.64)':'rgba(255,239,189,.75)');ctx.restore();
+    }
+  }
+  function draw(){
+    if(!ctx) return;
+    ctx.clearRect(0,0,width,height);
+    if(prefs.scene==='nature') drawGarden();
+    else if(prefs.scene==='ocean') drawOcean();
+    else if(prefs.scene==='forest') drawForest();
+    else if(prefs.scene==='tides') drawTides();
+    window.CSES_SCENE_ANIMALS?.draw(ctx,prefs.scene,width,height,elapsed);
+  }
+  function canAnimate(){
+    return !!ctx&&prefs.scene!=='classic'&&!reducedMotion.matches&&!document.hidden&&!document.body.classList.contains('copy-mode');
+  }
+  function animate(time){
+    frame=0;
+    if(!canAnimate()) return;
+    if(!lastTime||time-lastTime>=40){
+      if(lastTime) elapsed+=Math.min(time-lastTime,100)/1000;
+      lastTime=time;draw();
+    }
+    frame=requestAnimationFrame(animate);
+  }
+  function updateAnimation(){
+    cancelAnimationFrame(frame);frame=0;lastTime=0;
+    document.body.dataset.sceneMotion=canAnimate()?'running':'paused';
+    draw();
+    if(canAnimate()) frame=requestAnimationFrame(animate);
+  }
+  function resize(){
+    width=window.innerWidth;height=window.innerHeight;
+    const dpr=Math.min(window.devicePixelRatio||1,1.5);
+    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+    ctx?.setTransform(dpr,0,0,dpr,0,0);
+    updateAnimation();
+  }
+
+  function disposeGraph(old){
+    if(!old) return;
+    const now=audio.currentTime;
+    old.level.gain.cancelScheduledValues(now);
+    old.level.gain.setTargetAtTime(0,now,.025);
+    old.sources.forEach(node=>{try{node.stop(now+.15);}catch(e){}});
+    setTimeout(()=>old.nodes.forEach(node=>node.disconnect()),200);
+  }
+  function musicBuffer(kind){
+    if(musicBuffers.has(kind)) return musicBuffers.get(kind);
+    const score=musicScores[kind], rate=22050, beat=60/score.bpm;
+    const buffer=audio.createBuffer(2,Math.round(score.chords.length*score.meter*beat*rate),rate);
+    const left=buffer.getChannelData(0), right=buffer.getChannelData(1);
+    // Piano, harp and a three-section ensemble of piano, flute, harp and soft
+    // strings use separate parts. No animal or environmental sounds are added.
+    function note(midi,start,amplitude,pan,heldBeats=1.6,voice=score.instrument){
+      if(!midi) return;
+      const frequency=440*2**((midi-69)/12), flute=voice==='flute';
+      const duration=(flute||voice==='strings')?heldBeats*beat:7, first=Math.round(start*rate);
+      for(let i=0;i<duration*rate;i++){
+        const t=i/rate, phase=2*Math.PI*frequency*t;
+        let value;
+        if(flute){
+          const release=Math.min(1,(duration-t)/.32);
+          const envelope=(1-Math.exp(-t*13))*Math.exp(-t*.12)*(.5-.5*Math.cos(Math.PI*release));
+          const breathVibrato=frequency*.0023/5.1*Math.sin(2*Math.PI*5.1*t)*(1-Math.exp(-t*3));
+          const flutePhase=phase+breathVibrato;
+          value=envelope*(Math.sin(flutePhase)+.16*Math.sin(flutePhase*2)+.035*Math.sin(flutePhase*3));
+        }else if(voice==='strings'){
+          const envelope=Math.sin(Math.PI*t/duration)**1.4;
+          const gentleVibrato=.10*Math.sin(2*Math.PI*4.3*t);
+          value=envelope*(Math.sin(phase+gentleVibrato)+.2*Math.sin(phase*2)+.07*Math.sin(phase*3));
+        }else if(voice==='harp'){
+          const attack=1-Math.exp(-t*85);
+          value=attack*(Math.sin(phase)*Math.exp(-t*.65)+.38*Math.sin(phase*2)*Math.exp(-t*1.5)+.13*Math.sin(phase*3)*Math.exp(-t*2.7)+.055*Math.sin(phase*4)*Math.exp(-t*4))*(1-t/duration);
+        }else{
+          const attack=1-Math.exp(-t*48);
+          value=attack*(Math.sin(phase)*Math.exp(-t*.92)+.28*Math.sin(phase*2.002)*Math.exp(-t*1.7)+.12*Math.sin(phase*3.009)*Math.exp(-t*2.8)+.045*Math.sin(phase*4.018)*Math.exp(-t*4))*(1-t/duration);
+        }
+        const index=(first+i)%left.length;
+        left[index]+=value*amplitude*Math.sqrt((1-pan)/2);
+        right[index]+=value*amplitude*Math.sqrt((1+pan)/2);
+      }
+    }
+    score.chords.forEach((chord,bar)=>{
+      const start=bar*score.meter*beat;
+      if(score.instrument==='ensemble'){
+        const phrase=bar<8?0:bar<16?1:2;
+        note(chord[0]-12,start,.055,-.2,3.8,'strings');
+        if(bar>1){
+          note(chord[1],start+.15,.04,-.35,3.5,'strings');
+          note(chord[2],start+.3,.035,.35,3.3,'strings');
+        }
+        [chord[0],chord[1],chord[2],chord[1]+12].forEach((midi,i)=>note(midi,start+i*.75*beat,phrase===1?.047:.036,(i-1.5)*.2,1.6,'harp'));
+        if(bar%2===0||phrase===2){
+          note(chord[0],start,.095,-.2,1.6,'piano');
+          note(chord[2],start+2.4*beat,.065,.2,1.6,'piano');
+        }
+        return;
+      }
+      if(score.instrument==='harp'){
+        [chord[0],chord[1],chord[2],chord[0]+12,chord[1]+12,chord[2]].forEach((midi,i)=>note(midi,start+i*.5*beat,.085,(i-2.5)*.16));
+      }else{
+        note(chord[0],start,.18,-.3);
+        note(chord[1],start+.12,.11,-.1);
+        note(chord[2],start+2.5*beat,.08,.1);
+      }
+    });
+    score.melody.forEach(([at,midi,held,voice])=>note(midi,(at+.3)*beat,score.instrument==='piano' ? .20 : score.instrument==='ensemble' ? (voice==='flute' ? .12 : .16) : .13,.22,held,voice));
+    // A small stereo room reflection and matched loudness avoid jumps on switching.
+    const dryLeft=left.slice(),dryRight=right.slice();
+    const delay=Math.round(rate*.17);
+    let sum=0,peak=0;
+    for(let i=0;i<left.length;i++){
+      const prior=(i-delay+left.length)%left.length;
+      left[i]+=.09*dryRight[prior];right[i]+=.09*dryLeft[prior];
+      sum+=left[i]*left[i]+right[i]*right[i];peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]));
+    }
+    const gain=Math.min(.064/Math.sqrt(sum/(left.length*2)),.65/Math.max(peak,.001));
+    for(let i=0;i<left.length;i++){left[i]*=gain;right[i]*=gain;}
+    musicBuffers.set(kind,buffer);
+    return buffer;
+  }
+  function createSound(){
+    const buffer=musicBuffer(prefs.sound);
+    disposeGraph(graph);
+    const source=audio.createBufferSource();source.loop=true;source.buffer=buffer;
+    const level=audio.createGain();level.gain.value=0;
+    source.connect(level);level.connect(master);
+    level.gain.setTargetAtTime(1,audio.currentTime,.15);
+    source.start();graph={sources:[source],nodes:[source,level],level};
+  }
+  function setVolume(){
+    if(master){master.gain.cancelScheduledValues(audio.currentTime);master.gain.setTargetAtTime(prefs.volume/100*.8,audio.currentTime,.06);}
+  }
+  async function toggleAudio(){
+    if(busy||!AudioContextClass) return;
+    if(soundPlaying()){
+      const old=graph;graph=null;disposeGraph(old);
+      suspendTimer=setTimeout(()=>{if(!graph&&audio?.state==='running') audio.suspend().catch(()=>{});},220);
+      renderControls();return;
+    }
+    busy=true;renderControls();
+    try{
+      clearTimeout(suspendTimer);
+      if(!audio){
+        audio=new AudioContextClass();
+        master=audio.createGain();master.gain.value=0;master.connect(audio.destination);
+        audio.onstatechange=renderControls;
+
+      }
+      await audio.resume();setVolume();
+      if(!graph) createSound();
+    }catch(err){
+      disposeGraph(graph);graph=null;
+      busy=false;renderControls();
+      $('ambientStatus').textContent='暫時無法播放，請再按一次播放並確認裝置音量。';
+      return;
+    }
+    busy=false;renderControls();
+  }
+  function openDialog(){renderControls();dialog.showModal();}
+  $('atmosphereBtn').onclick=openDialog;
+  $('atmosphereSettingsBtn').onclick=openDialog;
+  [$('ambientPlayBtn'),$('ambientQuickBtn')].forEach(btn=>btn.onclick=toggleAudio);
+  document.querySelectorAll('button[data-scene]').forEach(btn=>btn.onclick=()=>{
+    prefs.scene=btn.dataset.scene;persist();renderControls();updateAnimation();
+  });
+  document.querySelectorAll('[data-sound]').forEach(btn=>btn.onclick=()=>{
+    prefs.sound=btn.dataset.sound;persist();
+    if(graph) createSound();
+    renderControls();
+  });
+  $('sceneOpacity').oninput=event=>{prefs.opacity=Number(event.target.value);persist();renderControls();};
+  $('ambientVolume').oninput=event=>{prefs.volume=Number(event.target.value);persist();setVolume();renderControls();};
+  window.addEventListener('resize',resize);
+  document.addEventListener('visibilitychange',updateAnimation);
+  reducedMotion.addEventListener?.('change',()=>{renderControls();updateAnimation();});
+  new MutationObserver(updateAnimation).observe(document.body,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('pagehide',()=>{
+    clearTimeout(suspendTimer);cancelAnimationFrame(frame);
+    if(audio){disposeGraph(graph);graph=null;audio.suspend().catch(()=>{});}
+  });
+  window.addEventListener('pageshow',()=>{renderControls();updateAnimation();});
+  renderControls();resize();
+})();

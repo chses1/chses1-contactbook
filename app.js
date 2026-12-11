@@ -46,7 +46,7 @@ const refs = {
   cloudModeLabel:$('cloudModeLabel'),cloudHint:$('cloudHint'),signInBtn:$('signInBtn'),shareAttendanceToggle:$('shareAttendanceToggle'),publishShareBtn:$('publishShareBtn'),copyShareBtn:$('copyShareBtn'),helpBtn:$('helpBtn'),signOutBtn:$('signOutBtn'),storageStatus:$('storageStatus'),
   shell:document.querySelector('.app-shell'),hero:document.querySelector('.hero-clock'),mainGrid:document.querySelector('.main-grid'),topResizeHandle:$('topResizeHandle'),morningResizeHandle:$('morningResizeHandle'),mainResizeHandle:$('mainResizeHandle'),
   clock:$('clock'),clockHours:$('clockHours'),clockMinutes:$('clockMinutes'),clockSeconds:$('clockSeconds'),dateFull:$('dateFull'),weekText:$('weekText'),schoolTempLink:$('schoolTempLink'),lunarText:$('lunarText'),lateTime:$('lateTime'),lateHour:$('lateHour'),lateMinute:$('lateMinute'),timeStatus:$('timeStatus'),lateLegendOnTime:$('lateLegendOnTime'),lateLegendLate:$('lateLegendLate'),calendarBtn:$('calendarBtn'),swapPanelsBtn:$('swapPanelsBtn'),settingsBtn:$('settingsBtn'),fullscreenBtn:$('fullscreenBtn'),formatBtn:$('formatBtn'),formatPanel:$('formatPanel'),fontDownBtn:$('fontDownBtn'),fontUpBtn:$('fontUpBtn'),lineHeightDownBtn:$('lineHeightDownBtn'),lineHeightUpBtn:$('lineHeightUpBtn'),lineHeightLabel:$('lineHeightLabel'),phoneticModeSelect:$('phoneticModeSelect'),alignLeftBtn:$('alignLeftBtn'),alignCenterBtn:$('alignCenterBtn'),alignRightBtn:$('alignRightBtn'),fontScaleLabel:$('fontScaleLabel'),fontFamilySelect:$('fontFamilySelect'),
-  datePicker:$('datePicker'),selectedDateLabel:$('selectedDateLabel'),editBtn:$('editBtn'),writingModeBtn:$('writingModeBtn'),viewModeBtn:$('viewModeBtn'),bookDisplay:$('bookDisplay'),editor:$('editor'),
+  datePicker:$('datePicker'),selectedDateLabel:$('selectedDateLabel'),editBtn:$('editBtn'),copyModeBtn:$('copyModeBtn'),writingModeBtn:$('writingModeBtn'),viewModeBtn:$('viewModeBtn'),bookDisplay:$('bookDisplay'),editor:$('editor'),
   homeworkCard:$('homeworkCard'),reminderCard:$('reminderCard'),testCard:$('testCard'),noteCard:$('noteCard'),teacherCard:$('teacherCard'),emptyBookMessage:$('emptyBookMessage'),
   homeworkView:$('homeworkView'),reminderView:$('reminderView'),testView:$('testView'),noteView:$('noteView'),teacherView:$('teacherView'),
   bookFieldToggles:$('bookFieldToggles'),homeworkToggle:$('homeworkToggle'),reminderToggle:$('reminderToggle'),testToggle:$('testToggle'),noteToggle:$('noteToggle'),teacherToggle:$('teacherToggle'),
@@ -60,6 +60,7 @@ const refs = {
 let state = loadState();
 let selectedDate = dateKey(new Date());
 let editMode = false;
+let copyMode = false;
 let morningEditMode = false;
 let selectedSeat = null;
 let selectedPhoneticTarget = null;
@@ -466,6 +467,17 @@ function tick(){
 }
 function wireEvents(){
   refs.fullscreenBtn.onclick=()=>{ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
+  refs.copyModeBtn.onclick=()=>setCopyMode(!copyMode);
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && copyMode){
+      event.preventDefault();
+      setCopyMode(false);
+    }
+  });
+  // Browsers may consume Esc themselves when leaving browser fullscreen.
+  document.addEventListener('fullscreenchange',()=>{
+    if(copyMode && !document.fullscreenElement) setCopyMode(false);
+  });
   refs.datePicker.onchange=()=>{ selectedDate=refs.datePicker.value; ensureDay(selectedDate); editMode=false; renderAll(); save(); };
   refs.calendarBtn.onclick=()=>window.open(CALENDAR_URL,'_blank','noopener');
   refs.lateTime.onchange=()=>{ state.settings.lateTime=refs.lateTime.value; updateLateTimeDisplay(); renderAttendance(); save(); };
@@ -684,6 +696,18 @@ function applyBookAlign(){
     btn.setAttribute('aria-pressed',String(align===value));
   });
 }
+function setCopyMode(enabled){
+  copyMode=enabled;
+  // Inputs already autosave; render the current date's latest content for copying.
+  if(copyMode && editMode){ editMode=false; renderBook(); }
+  document.body.classList.toggle('copy-mode',copyMode);
+  refs.copyModeBtn.setAttribute('aria-pressed',String(copyMode));
+  refs.copyModeBtn.querySelector('span').textContent=copyMode ? '返回' : '抄寫';
+  refs.copyModeBtn.title=copyMode ? '返回完整畫面（Esc）' : '抄寫模式：單獨放大聯絡簿（Esc 返回）';
+  applyLayout();
+  fitBookTextSoon();
+  refs.copyModeBtn.focus({preventScroll:true});
+}
 function renderAll(){ refs.selectedDateLabel.textContent=displayDate(selectedDate); if(refs.morningDateLabel) refs.morningDateLabel.textContent=displayDate(selectedDate); applyFontScale(); applyBookAlign(); renderBook(); renderMorning(); renderAttendance(); }
 function renderParentShareLoading(){
   document.body.classList.add('parent-share-mode');
@@ -874,24 +898,25 @@ function fitBookText(){
       });
     };
     text.style.fontSize=''; title.style.fontSize='';
+    const setSize=size=>{
+      const priority=copyMode ? 'important' : '';
+      text.style.setProperty('font-size',size+'px',priority);
+      title.style.setProperty('font-size',Math.min(size*.78,34*scale)+'px',priority);
+    };
     const minSize=visibleCount>1 ? 12 : 14;
-    let low=minSize, high=48*scale, best=low;
+    let low=minSize, high=(copyMode && card.closest('.contact-panel') ? 96 : 48)*scale, best=low;
     for(let i=0;i<8;i++){
       const size=(low+high)/2;
-      text.style.fontSize=size+'px';
-      title.style.fontSize=Math.min(size*.78,34*scale)+'px';
+      setSize(size);
       const overflow=overflows();
       if(overflow) high=size; else { best=size; low=size; }
     }
-    text.style.fontSize=best+'px';
-    title.style.fontSize=Math.min(best*.78,34*scale)+'px';
+    setSize(best);
     while(best>minSize && overflows()){
       best-=1;
-      text.style.fontSize=best+'px';
-      title.style.fontSize=Math.min(best*.78,34*scale)+'px';
+      setSize(best);
     }
-    text.style.fontSize=best+'px';
-    title.style.fontSize=Math.min(best*.78,34*scale)+'px';
+    setSize(best);
   });
 }
 function bookInputEntries(){
@@ -1447,6 +1472,7 @@ function showHelp(){
     <div class="help-list">
       <section><h3>Q：如何編輯今天的聯絡簿？</h3><p>A：選好日期後按「編輯聯絡簿」，填寫功課、提醒、考試、攜帶物品或老師的話，再按「完成編輯」。</p></section>
       <section><h3>Q：如何調整聯絡簿顯示？</h3><p>A：按「格式」可切換橫書、直書，也能調整字級、行距、對齊與字體。</p></section>
+      <section><h3>Q：如何放大聯絡簿讓學生抄寫？</h3><p>A：按標題旁的「抄寫」，即可單獨放大目前日期的聯絡簿，文字會依空間自動調整大小。按「返回」或 Esc 可恢復完整畫面。</p></section>
       <section><h3>Q：破音字注音怎麼處理？</h3><p>A：按「編輯聯絡簿」，先反白一個中文字，再按「標注破音」，直接點候選讀音即可，例如：重 ㄔㄨㄥˊ、樂 ㄩㄝˋ。格式裡可切換「顯示國字、顯示注音、全注音」。</p></section>
       <section><h3>Q：如何設定學生名單？</h3><p>A：按「名單設定」，可貼上校務系統或教師手冊名冊，也可每行輸入「座號,姓名」。空號會自動略過。</p></section>
       <section><h3>Q：如何登記學生到校？</h3><p>A：點學生座號即可依目前時間記為準時或遲到；再次點同一位學生可改為準時、遲到、請假或未到。</p></section>

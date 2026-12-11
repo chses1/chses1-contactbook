@@ -1693,6 +1693,15 @@
   }
 }
 
+/* Copying mode keeps the live contact book, including its phonetic formatting. */
+.contact-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.copy-mode-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 12px;border:1px solid #93c5fd;border-radius:10px;background:#eff6ff;color:#0b56c6;font-size:17px;font-weight:900;white-space:nowrap;cursor:pointer}
+.copy-mode-btn svg{width:22px;height:22px;flex:0 0 auto}
+.copy-mode-btn:hover{background:#dbeafe}
+.copy-mode-btn:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+.copy-mode-btn[aria-pressed="true"]{background:#1167df;border-color:#1167df;color:#fff}
+.parent-share-mode .copy-mode-btn{display:none}
+
 /* mobile contact/morning stacking and non-overlapping edit controls */
 @media(max-width:700px) and (orientation:portrait){
   .morning-visible .main-grid,
@@ -1816,3 +1825,187 @@
     z-index:1;
   }
 }
+
+/* Fill the viewport without changing saved layout or browser fullscreen state. */
+body.copy-mode{overflow:hidden!important}
+.copy-mode .hero-clock,
+.copy-mode .resize-handle,
+.copy-mode .morning-panel,
+.copy-mode .attendance-panel,
+.copy-mode .footer-bar,
+.copy-mode .contact-panel .head-actions,
+.copy-mode .contact-panel .font-toolbar{display:none!important}
+.copy-mode .contact-panel{
+  position:fixed;
+  inset:0;
+  z-index:20;
+  width:100%;
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  border-radius:0;
+  padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+}
+.copy-mode .contact-panel .panel-head{display:block!important;flex:0 0 auto}
+.copy-mode .contact-title-row{width:100%;flex-wrap:nowrap}
+.copy-mode .contact-panel #selectedDateLabel{display:block;margin-top:6px;font-size:18px}
+.copy-mode #bookDisplay{display:flex;flex:1;min-height:0;overflow:auto}
+.copy-mode #bookDisplay .book-card{min-height:0;overflow:auto;margin:0}
+.copy-mode #bookDisplay .book-text{overflow:visible}
+@media(max-width:700px) and (orientation:portrait){
+  .copy-mode .contact-panel{padding:16px 12px}
+  .copy-mode #bookDisplay{flex-direction:column}
+}
+
+/* A quiet landscape behind the classroom's solid, readable work areas. */
+.nature-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:none}
+body[data-scenic="true"]{background:linear-gradient(155deg,#497b81 0%,#1f5859 48%,#123e37 100%)}
+body[data-scenic="true"] .nature-canvas{display:block}
+body[data-scenic="true"] .app-shell{position:relative;z-index:1}
+body[data-scenic="true"] .hero-clock{background:linear-gradient(120deg,rgba(16,58,56,.6),rgba(32,85,78,.48));border:1px solid rgba(217,240,221,.18)}
+body[data-scenic="true"] .hero-clock:before{display:none}
+body[data-scenic="true"] .panel{background:rgba(255,255,255,.97)}
+body[data-scenic="true"].copy-mode .contact-panel{background:#fff}
+.copy-mode .nature-canvas,.parent-share-mode .nature-canvas,.parent-share-mode .atmosphere-shortcuts,.parent-share-mode .atmosphere-settings-btn{display:none!important}
+.atmosphere-shortcuts{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.atmosphere-shortcut{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;padding:5px 10px;border:1px solid rgba(182,220,211,.3);border-radius:8px;background:rgba(226,246,237,.1);color:#e3f5ec;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+.atmosphere-shortcut:hover{background:rgba(226,246,237,.2)}
+.atmosphere-shortcut[aria-pressed="true"]{background:#d7eee2;color:#1a5847}
+.atmosphere-shortcut:focus-visible,.scene-option:focus-visible,.ambient-option:focus-visible,.ambient-play-btn:focus-visible{outline:3px solid #51ae87;outline-offset:3px}
+.atmosphere-settings-btn{width:100%;margin-bottom:12px;color:#23654e;border-color:#8ebfa6}
+.atmosphere-dialog{width:580px;max-width:94vw;max-height:90vh;max-height:90dvh;overflow:auto;color:#243e35;background:#fbfdfb}
+.atmosphere-dialog::backdrop{background:rgba(10,35,30,.55)}
+.atmosphere-dialog .modal-head{position:sticky;top:0;z-index:1;padding:22px 24px 18px;background:linear-gradient(120deg,#edf6ee,#f8fbf4);border-color:#dce9dd}
+.atmosphere-dialog .modal-head h2{font-size:25px;letter-spacing:.03em}
+.atmosphere-eyebrow{margin-bottom:5px;font-size:10px;font-weight:900;letter-spacing:.19em;color:#658773}
+.atmosphere-body{display:grid;gap:26px;padding:22px 24px 24px}
+.atmosphere-body h3{margin:0 0 12px;font-size:16px;font-weight:900;color:#3d5c4c}
+.scene-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.scene-option{padding:8px;border:2px solid #e0e9e2;border-radius:14px;background:#fff;text-align:left;cursor:pointer;color:#32523f}
+.scene-option strong,.scene-option small{display:block;margin:6px 5px}
+.scene-option strong{font-size:16px}.scene-option small{font-size:12px;color:#69806f}
+.scene-option[aria-pressed="true"]{border-color:#4b9271;background:#f3f9f3}
+.scene-swatch{position:relative;display:block;height:83px;border-radius:8px;overflow:hidden}
+.nature-swatch{background:linear-gradient(150deg,#9fbfc0,#599081)}
+.nature-swatch:before,.nature-swatch:after{content:"";position:absolute;width:140%;height:95px;bottom:-65px;border-radius:50%;background:#3a8068;left:-25%;transform:rotate(-9deg)}
+.nature-swatch:after{bottom:-72px;background:#205d4b;left:10%;transform:rotate(8deg)}
+.nature-swatch i{position:absolute;left:15%;top:19%;width:62px;height:14px;background:rgba(245,252,248,.7);border-radius:50%}
+.nature-swatch b{position:absolute;right:15%;top:18%;width:19px;height:19px;border-radius:50%;background:#f3dfac;box-shadow:0 0 22px #f6e7b7}
+.classic-swatch{background:radial-gradient(circle at top left,#143a96,#06194c 65%)}
+.motion-option{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:12px 2px;border-bottom:1px solid #e4ece4}
+.motion-option strong,.motion-option small{display:block}.motion-option strong{font-size:14px}.motion-option small{margin-top:4px;color:#748575;font-size:12px}
+.motion-option input{width:21px;height:21px;accent-color:#448666}
+.ambient-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ambient-option{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:108px;padding:13px 5px;border:1px solid #dce7dd;border-radius:12px;background:#fff;color:#456650;cursor:pointer}
+.ambient-option>span{font-size:28px;line-height:1.1;color:#759b80}.ambient-option strong{font-size:15px}.ambient-option small{font-size:11px;color:#7c8c7e}
+.ambient-option[aria-pressed="true"]{border-color:#4b9271;background:#edf6ed;box-shadow:inset 0 0 0 1px #4b9271}
+.ambient-subtitle{margin:16px 0 9px;font-size:12px;color:#748575;font-weight:800}
+.ambient-volume-row{display:flex;align-items:center;gap:13px;margin:21px 0;color:#526e58;font-size:14px;font-weight:800}
+.ambient-volume-row input{flex:1;min-width:0;accent-color:#4c8866;cursor:pointer}
+.ambient-volume-row output{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.ambient-play-btn{display:block;width:100%;min-height:46px;padding:11px;border:0;border-radius:11px;background:#3d7759;color:#fff;font-size:16px;font-weight:900;cursor:pointer}
+.ambient-play-btn[aria-pressed="true"]{background:#e8f0e7;color:#36624a;border:1px solid #a6bfa7}
+.ambient-play-btn:disabled,.atmosphere-shortcut:disabled{opacity:.6;cursor:default}
+.ambient-status{margin:11px 0 0;text-align:center;color:#78887b;font-size:12px;line-height:1.5}
+@media(max-width:700px){
+  .status-footer{justify-content:center;flex-wrap:wrap}
+  .atmosphere-shortcuts{order:-1;width:100%}
+  .atmosphere-shortcut{min-height:36px;font-size:13px}
+  .atmosphere-body{padding:18px;gap:20px}
+  .atmosphere-dialog .modal-head{padding:18px}
+  .atmosphere-dialog .modal-head h2{font-size:22px}
+  .scene-option small{font-size:11px}
+  .ambient-options{gap:7px}
+  .ambient-option{min-height:98px}
+}
+
+/* Storybook garden and translucent windows. Keep copying and parent pages solid. */
+body[data-scenic="true"]{background:linear-gradient(180deg,#b9e3f3 0%,#e8f4e6 62%,#cde9b3 100%)}
+body[data-scenic="true"] .hero-clock{background:linear-gradient(120deg,rgba(32,79,90,.72),rgba(35,87,86,.60));box-shadow:0 8px 24px rgba(35,77,64,.12)}
+body[data-scenic="true"] .panel{background:rgba(255,255,255,var(--scene-opacity,.65));border:1px solid rgba(255,255,255,.65);backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px);box-shadow:0 12px 28px rgba(57,95,71,.16)}
+body[data-scenic="true"] .book-card{background:rgba(255,255,255,var(--scene-card-opacity,.35))}
+body[data-scenic="true"] .student-btn:not(.ontime):not(.late):not(.leave){background:rgba(255,255,255,.72)}
+body[data-scenic="true"] .modal{background:rgba(250,255,250,.86);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+body[data-scenic="true"] .modal::backdrop{background:rgba(34,72,60,.18)}
+body[data-scenic="true"] .atmosphere-dialog .modal-head{background:rgba(237,247,235,.94)}
+body[data-scenic="true"].copy-mode .contact-panel{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-scenic="true"].copy-mode .book-card{background:#fff}
+.scene-opacity-row{margin:15px 0 4px;gap:9px;font-size:13px}
+.scene-opacity-row label{white-space:nowrap}
+.scene-opacity-hint{margin:5px 0 12px;color:#687d69;font-size:12px;line-height:1.5}
+.nature-swatch{background:linear-gradient(150deg,#bfe4f1,#e6efcf)}
+.nature-swatch:before{background:#bdd794}.nature-swatch:after{background:#8cbd82}
+.nature-swatch b{background:#ffda7b;box-shadow:0 0 22px rgba(255,220,120,.65)}
+
+/* Layered scene artwork with independent, gentle foreground effects. */
+.scene-artwork{position:fixed;inset:-2%;z-index:0;pointer-events:none;background-position:center;background-size:cover;display:none;animation:scene-drift 70s ease-in-out infinite alternate;animation-play-state:paused;will-change:transform}
+body[data-scene="ocean"]{background:#168ead}
+body[data-scene="forest"]{background:#769a85}
+body[data-scene="tides"]{background:#a4dfdd}
+body[data-scene="ocean"] .scene-artwork{display:block;background-image:url('assets/scenes/ocean.jpg')}
+body[data-scene="forest"] .scene-artwork{display:block;background-image:url('assets/scenes/forest.jpg')}
+body[data-scene="tides"] .scene-artwork{display:block;background-image:url('assets/scenes/tides.jpg')}
+body[data-scene-motion="running"] .scene-artwork{animation-play-state:running}
+.copy-mode .scene-artwork,.parent-share-mode .scene-artwork{display:none!important}
+@keyframes scene-drift{from{transform:scale(1.015) translate3d(-.35%,0,0)}to{transform:scale(1.055) translate3d(.35%,-.5%,0)}}
+.ocean-swatch{background:#128da8 url('assets/scenes/ocean.jpg') center/cover}
+.forest-swatch{background:#6b977d url('assets/scenes/forest.jpg') center/cover}
+.tides-swatch{background:#b0ded5 url('assets/scenes/tides.jpg') center/cover}
+
+/* Every control fits together at ordinary laptop sizes. */
+.atmosphere-dialog{width:800px;max-height:92vh;max-height:92dvh}
+.atmosphere-dialog .modal-head{padding:12px 18px}
+.atmosphere-dialog .modal-head h2{font-size:21px}
+.atmosphere-eyebrow{font-size:9px;margin-bottom:3px}
+.atmosphere-body{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;padding:16px 18px}
+.atmosphere-body h3{font-size:14px;margin-bottom:9px}
+.scene-options{gap:7px}
+.scene-option{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:7px;align-items:center;padding:5px;border-radius:10px;min-height:54px}
+.scene-swatch{grid-row:1/span 2;width:44px;height:40px;border-radius:6px}
+.scene-option strong{font-size:13px;line-height:1.15;margin:1px 0}
+.scene-option small{font-size:10px;line-height:1.2;margin:0}
+.motion-option{margin-top:9px;padding:8px 0}
+.motion-option strong{font-size:13px}.motion-option small{font-size:10px;margin-top:3px}
+.scene-opacity-row{margin-top:12px;font-size:12px;gap:8px}
+.scene-opacity-hint{font-size:10px;margin:4px 0 6px}
+.ambient-subtitle{font-size:10px;margin:0 0 9px}
+.ambient-options{gap:7px}
+.ambient-option{min-height:88px;padding:9px 3px;gap:6px}
+.ambient-option>span{font-size:23px}
+.ambient-option strong{font-size:13px}.ambient-option small{font-size:10px}
+.ambient-volume-row:not(.scene-opacity-row){margin:17px 0 14px;font-size:13px;gap:9px}
+.ambient-play-btn{min-height:42px;font-size:14px;padding:9px}
+.ambient-status{font-size:11px;margin-top:8px}
+@media(max-width:600px){
+  .atmosphere-dialog .modal-head{padding:11px 14px}
+  .atmosphere-dialog .modal-head h2{font-size:19px}
+  .atmosphere-body{grid-template-columns:1fr;gap:16px;padding:12px 14px}
+  .scene-options{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .scene-option{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:5px 2px;min-height:66px}
+  .scene-swatch{width:100%;height:30px;flex:0 0 auto}
+  .scene-option strong{font-size:11px;white-space:nowrap}
+  .scene-option small{display:none}
+  .scene-opacity-row{margin-top:10px}
+  .ambient-option{min-height:76px}
+}
+@media(max-height:600px){
+  .atmosphere-body{gap:12px;padding:10px 14px}
+  .atmosphere-dialog .modal-head{padding:8px 14px}
+  .atmosphere-dialog .modal-head h2{font-size:18px}
+  .atmosphere-eyebrow,.scene-opacity-hint,.motion-option small,.ambient-subtitle{display:none}
+  .atmosphere-body h3{font-size:13px;margin-bottom:7px}
+  .scene-option{min-height:48px}.scene-swatch{height:34px}
+  .ambient-option{min-height:65px;gap:4px;padding:6px 2px}
+  .ambient-option>span{font-size:19px}
+  .ambient-volume-row:not(.scene-opacity-row){margin:12px 0}
+  .motion-option{margin-top:7px;padding:5px 0}
+  .ambient-play-btn{min-height:36px;padding:7px}
+  .ambient-status{margin-top:5px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.scene-artwork{animation:none;will-change:auto}}
+
+/* Garden now shares the same illustrated scene system as the new themes. */
+body[data-scene="nature"] .scene-artwork{display:block;background-image:url('assets/scenes/nature.jpg')}
+.nature-swatch{background:#bcdba6 url('assets/scenes/nature.jpg') center/cover}
+.nature-swatch:before,.nature-swatch:after,.nature-swatch i,.nature-swatch b{display:none}

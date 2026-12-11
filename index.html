@@ -4,9 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261012-zhuyin-number" />
+  <link rel="stylesheet" href="style.css?v=20261211-ensemble-wildlife" />
 </head>
 <body>
+  <div id="sceneArtwork" class="scene-artwork" aria-hidden="true"></div>
+  <canvas id="natureCanvas" class="nature-canvas" aria-hidden="true"></canvas>
   <div class="app-shell">
     <header class="hero-clock">
       <section class="date-block">
@@ -38,7 +40,13 @@
       <section class="panel contact-panel">
         <div class="panel-head">
           <div>
-            <h1><span class="title-icon book">▣</span>今日聯絡簿</h1>
+            <div class="contact-title-row">
+              <h1><span class="title-icon book">▣</span>今日聯絡簿</h1>
+              <button id="copyModeBtn" class="copy-mode-btn" type="button" aria-pressed="false" aria-controls="bookDisplay" title="抄寫模式：單獨放大聯絡簿（Esc 返回）">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/></svg>
+                <span>抄寫</span>
+              </button>
+            </div>
             <div id="selectedDateLabel" class="subtle">----</div>
           </div>
           <div class="head-actions">
@@ -224,6 +232,10 @@
 
     <footer class="footer-bar status-footer">
       <div id="storageStatus" class="save-status-pill" role="status">資料已自動儲存於本機</div>
+      <div class="atmosphere-shortcuts">
+        <button id="atmosphereBtn" class="atmosphere-shortcut" type="button" aria-haspopup="dialog" aria-controls="atmosphereDialog"><span aria-hidden="true">❧</span> 背景與輕音樂</button>
+        <button id="ambientQuickBtn" class="atmosphere-shortcut ambient-quick" type="button" aria-pressed="false">▶ 播放晨光鋼琴</button>
+      </div>
       <div id="lastSaved" class="last-saved-text">尚未儲存</div>
     </footer>
   </div>
@@ -313,6 +325,7 @@
       </section>
       <section class="settings-section">
         <h3>畫面顯示</h3>
+        <button id="atmosphereSettingsBtn" class="outline-btn atmosphere-settings-btn" type="button">❧ 背景與輕音樂</button>
         <label class="display-option-field" for="showMorningToggle">
           <span>
             <strong>顯示早自修專區</strong>
@@ -342,8 +355,43 @@
     </div>
   </dialog>
 
+  <dialog id="atmosphereDialog" class="modal atmosphere-dialog" aria-labelledby="atmosphereTitle">
+    <div class="modal-head">
+      <div><div class="atmosphere-eyebrow">CLASSROOM AMBIENCE</div><h2 id="atmosphereTitle">讓教室慢下來</h2></div>
+      <button class="close-btn" data-close="atmosphereDialog" aria-label="關閉背景與輕音樂">×</button>
+    </div>
+    <div class="atmosphere-body">
+      <section>
+        <h3>窗外的風景</h3>
+        <div class="scene-options" role="group" aria-label="背景風格">
+          <button type="button" class="scene-option" data-scene="nature" aria-pressed="true"><span class="scene-swatch nature-swatch" aria-hidden="true"><i></i><b></b></span><strong>童話花園</strong><small>獨角仙、喜鵲與蜜蜂</small></button>
+          <button type="button" class="scene-option" data-scene="ocean" aria-pressed="false"><span class="scene-swatch ocean-swatch" aria-hidden="true"></span><strong>廣闊海洋</strong><small>水母、鯨鯊、小丑魚、海龜</small></button>
+          <button type="button" class="scene-option" data-scene="forest" aria-pressed="false"><span class="scene-swatch forest-swatch" aria-hidden="true"></span><strong>雲霧森林</strong><small>山羌、飛鳥與梅花鹿</small></button>
+          <button type="button" class="scene-option" data-scene="tides" aria-pressed="false"><span class="scene-swatch tides-swatch" aria-hidden="true"></span><strong>流動潮汐</strong><small>招潮蟹、海鷗、水鳥、彈塗魚</small></button>
+          <button type="button" class="scene-option" data-scene="classic" aria-pressed="false"><span class="scene-swatch classic-swatch" aria-hidden="true"></span><strong>經典靜態</strong><small>原本的深藍背景</small></button>
+        </div>
+        <div class="ambient-volume-row scene-opacity-row"><label for="sceneOpacity">視窗不透明度</label><input id="sceneOpacity" type="range" min="40" max="95" step="1" value="65" /><output id="sceneOpacityLabel" for="sceneOpacity">65%</output></div>
+        <p class="scene-opacity-hint">數值越低，背景越清楚；抄寫模式會保持白底。</p>
+      </section>
+      <section>
+        <h3>陪伴閱讀的聲音</h3>
+        <p class="ambient-subtitle">晨讀輕音樂 · 原創配樂，無人聲</p>
+        <div class="ambient-options" role="group" aria-label="晨讀輕音樂">
+          <button type="button" class="ambient-option" data-sound="morning" aria-pressed="false"><span aria-hidden="true">♩</span><strong>晨光鋼琴</strong><small>慢速鋼琴旋律</small></button>
+          <button type="button" class="ambient-option" data-sound="ensemble" aria-pressed="false"><span aria-hidden="true">♫</span><strong>晨風合奏</strong><small>鋼琴、笛、豎琴與弦樂</small></button>
+          <button type="button" class="ambient-option" data-sound="garden" aria-pressed="false"><span aria-hidden="true">♬</span><strong>花瓣豎琴</strong><small>流動豎琴琶音</small></button>
+        </div>
+        <div class="ambient-volume-row"><label for="ambientVolume">音量</label><input id="ambientVolume" type="range" min="0" max="100" step="1" value="20" /><output id="ambientVolumeLabel" for="ambientVolume">20%</output></div>
+        <button id="ambientPlayBtn" type="button" class="ambient-play-btn" aria-pressed="false">▶ 播放晨光鋼琴</button>
+        <p id="ambientStatus" class="ambient-status" role="status">尚未播放。開啟網頁時會保持靜音。</p>
+      </section>
+    </div>
+  </dialog>
+
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
-  <script src="app.js?v=20261012-zhuyin-wrap"></script>
+  <script src="app.js?v=20261211-copy-mode"></script>
+  <script src="scene-animals.js?v=20261211-ensemble-wildlife"></script>
+  <script src="atmosphere.js?v=20261211-ensemble-wildlife"></script>
 </body>
 </html>
