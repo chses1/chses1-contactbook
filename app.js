@@ -122,6 +122,7 @@ function normalizeState(s={}){
       phoneticMode:normalizePhoneticMode(s.settings || {}),
       textAlign:s.settings?.textAlign || 'center',
       className:s.settings?.className || '',
+      showContact:s.settings?.showContact !== false,
       showAttendance:s.settings?.showAttendance !== false,
       showMorning:s.settings?.showMorning === true,
       quickPhrases:Array.isArray(s.settings?.quickPhrases) ? s.settings.quickPhrases.filter(x=>String(x||'').trim()).map(x=>String(x).trim()).slice(0,24) : [],
@@ -163,8 +164,18 @@ function getEnabledBookFields(key=selectedDate){
   ensureDay(key);
   return {...defaultBookFields(),...(state.bookFields[key]||{})};
 }
+const panelToggles=[
+  [$('showContactToggle'),'showContact'],
+  [refs.showMorningToggle,'showMorning'],
+  [refs.showAttendanceToggle,'showAttendance']
+];
+function syncPanelToggles(){
+  panelToggles.forEach(([toggle,key])=>{toggle.checked=state.settings[key];});
+}
 function init(){
-  refs.datePicker.value=selectedDate; refs.lateTime.value=state.settings.lateTime; refs.fontFamilySelect.value=state.settings.fontFamily||'default'; refs.phoneticModeSelect.value=state.settings.phoneticMode||'none'; refs.classNameInput.value=state.settings.className||''; if(refs.showAttendanceToggle) refs.showAttendanceToggle.checked=state.settings.showAttendance!==false; if(refs.showMorningToggle) refs.showMorningToggle.checked=state.settings.showMorning===true; ensureDay(selectedDate);
+  refs.datePicker.value=selectedDate; refs.lateTime.value=state.settings.lateTime; refs.fontFamilySelect.value=state.settings.fontFamily||'default'; refs.phoneticModeSelect.value=state.settings.phoneticMode||'none'; refs.classNameInput.value=state.settings.className||'';
+  syncPanelToggles();
+  ensureDay(selectedDate);
   applyLayout();
   updateLateTimeDisplay();
   wireEvents(); installLayoutResizers(); installResponsiveSizing(); tick(); setInterval(tick,1000);
@@ -184,20 +195,28 @@ function updateLateTimeDisplay(){
 }
 function clamp(n,min,max){ return Math.max(min,Math.min(max,n)); }
 function getLayout(){ if(!state.settings.layout) state.settings.layout={}; return state.settings.layout; }
-function applyAttendanceVisibility(){
-  const hidden=!cloud.parentShareId && state.settings.showAttendance===false;
-  document.body.classList.toggle('attendance-hidden',hidden);
-  if(refs.swapPanelsBtn) refs.swapPanelsBtn.disabled=hidden;
-}
-function applyMorningVisibility(){
-  const visible=!cloud.parentShareId && state.settings.showMorning===true;
-  document.body.classList.toggle('morning-visible',visible);
-  if(!visible) morningEditMode=false;
+function applyPanelVisibility(){
+  const teacherMode=!cloud.parentShareId;
+  const contact=state.settings.showContact || copyMode;
+  const {showMorning:morning,showAttendance:attendance}=state.settings;
+  document.body.classList.toggle('contact-hidden',teacherMode && !contact);
+  document.body.classList.toggle('morning-visible',teacherMode && morning);
+  document.body.classList.toggle('attendance-hidden',teacherMode && !attendance);
+  document.body.classList.toggle('panels-single',teacherMode && Number(contact)+Number(morning)+Number(attendance)<=1);
+  refs.swapPanelsBtn.disabled=teacherMode && (!attendance || !(contact || morning));
+  if(!teacherMode || !morning) morningEditMode=false;
+  if(teacherMode && !contact) editMode=false;
+
+  // Keep the shared date control available when its usual panel is hidden.
+  const dateField=$('settingsDateField');
+  const showDateInSettings=teacherMode && !contact && (morning || attendance);
+  dateField.hidden=!showDateInSettings;
+  if(showDateInSettings && refs.datePicker.parentElement!==dateField) dateField.append(refs.datePicker);
+  if(!showDateInSettings && refs.datePicker.parentElement===dateField) refs.editBtn.before(refs.datePicker);
 }
 function applyLayout(){
   const layout=getLayout();
-  applyAttendanceVisibility();
-  applyMorningVisibility();
+  applyPanelVisibility();
   if(!layout.topHeight) layout.topHeight=172;
   if(!layout.leftRatio) layout.leftRatio=.5;
   if(!layout.morningRatio) layout.morningRatio=.5;
@@ -334,7 +353,9 @@ function updateWakeLockUi(status=wakeLockStatus){
   wakeLockStatus=status;
   const message=wakeLockMessage(status);
   if(refs.wakeLockStatus){
-    refs.wakeLockStatus.textContent=message;
+    const shortLabels={active:'防休眠開啟',idle:'防休眠準備中',hidden:'防休眠暫停',unsupported:'防休眠不支援',failed:'防休眠失敗',disabled:'防休眠關閉'};
+    refs.wakeLockStatus.textContent=shortLabels[status] || shortLabels.idle;
+    refs.wakeLockStatus.title=message;
     refs.wakeLockStatus.dataset.status=status;
   }
   if(refs.fullscreenBtn){
@@ -463,7 +484,9 @@ function tick(){
     renderAll();
   }
   if(!cloud.parentShareId || cloud.parentShareLoaded) refs.lunarText.textContent=getClassName();
-  const hm=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`; refs.timeStatus.textContent= hm<=state.settings.lateTime ? '目前：準時時段' : '目前：遲到時段';
+  const hm=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+  const timeStatus=hm<=state.settings.lateTime ? '準時時段' : '遲到時段';
+  if(refs.timeStatus.textContent!==timeStatus) refs.timeStatus.textContent=timeStatus;
 }
 function wireEvents(){
   refs.fullscreenBtn.onclick=()=>{ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
@@ -526,14 +549,12 @@ function wireEvents(){
   refs.recordsBtn.onclick=showRecords;
   refs.settingsBtn.onclick=()=>refs.settingsDialog.showModal();
   refs.classNameInput.oninput=()=>{ state.settings.className=refs.classNameInput.value.trim(); refs.lunarText.textContent=getClassName(); save(); };
-  if(refs.showAttendanceToggle) refs.showAttendanceToggle.onchange=()=>{
-    state.settings.showAttendance=refs.showAttendanceToggle.checked;
-    if(!state.settings.showAttendance && state.settings.showMorning===true) getLayout().morningRatio=.5;
+  panelToggles.forEach(([toggle,key])=>toggle.onchange=()=>{
+    state.settings[key]=toggle.checked;
     applyLayout();
     renderAll();
     save();
-  };
-  if(refs.showMorningToggle) refs.showMorningToggle.onchange=()=>{ state.settings.showMorning=refs.showMorningToggle.checked; applyLayout(); renderAll(); save(); };
+  });
   if(refs.morningEditBtn) refs.morningEditBtn.onclick=()=>{ morningEditMode=!morningEditMode; renderMorning(); };
   if(refs.morningMarkPhoneticBtn) refs.morningMarkPhoneticBtn.onclick=openPhoneticEditor;
   if(refs.saveMorningBtn) refs.saveMorningBtn.onclick=()=>{ writeMorningFromInput(); morningEditMode=false; renderMorning(); save(); };
@@ -1195,8 +1216,7 @@ function applyStateFromCloud(nextState){
   refs.fontFamilySelect.value=state.settings.fontFamily || 'default';
   refs.phoneticModeSelect.value=state.settings.phoneticMode || 'none';
   refs.classNameInput.value=state.settings.className || '';
-  if(refs.showAttendanceToggle) refs.showAttendanceToggle.checked=state.settings.showAttendance!==false;
-  if(refs.showMorningToggle) refs.showMorningToggle.checked=state.settings.showMorning===true;
+  syncPanelToggles();
   updateLateTimeDisplay();
   applyLayout();
   renderAll();

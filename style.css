@@ -418,27 +418,12 @@
 .phonetic-guide{grid-column:1/-1;padding:10px 12px;border:1px solid #dbe7f5;border-radius:10px;background:#f8fbff;color:#334155;font-size:15px;font-weight:800;line-height:1.45}
 
 /* space-saving controls */
-.settings-cloud-bar{margin:0;box-shadow:none}
-.settings-body{padding:18px 22px;display:grid;gap:14px}
 .contact-panel .head-actions{grid-template-columns:158px 82px 82px}
 .contact-panel .head-actions #editBtn,.contact-panel .head-actions #formatBtn{width:82px}
 .contact-panel #formatBtn.active{background:#1167df;color:#fff}
 .contact-panel .font-toolbar{margin-top:8px;justify-content:flex-start}
 .contact-panel .font-toolbar #writingModeBtn,.contact-panel .font-toolbar #viewModeBtn{width:64px;height:40px;padding:0;font-size:16px;line-height:1}
 .contact-panel .font-toolbar #writingModeBtn.active,.contact-panel .font-toolbar #viewModeBtn.active{background:#1167df;color:#fff;border-color:#1167df}
-.settings-body{padding:18px 22px 22px}
-.class-name-field{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;padding:10px 12px;border:1px solid #dbe7f5;border-radius:12px;background:#f8fbff;color:#17315c;font-weight:950}
-.class-name-field input{width:100%;height:42px;border:1px solid #cbd9eb;border-radius:10px;background:#fff;padding:0 12px;color:#13284c;font-size:17px;font-weight:900}
-.display-option-field{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:12px;border:1px solid #dbe7f5;border-radius:12px;background:#f8fbff;color:#17315c}
-.display-option-field span{display:grid;gap:3px}.display-option-field strong{font-size:17px;font-weight:950}.display-option-field small{color:#64748b;font-size:14px;font-weight:800}.display-option-field input{width:22px;height:22px;accent-color:#1167df}
-.wake-lock-status{padding:10px 12px;border:1px solid #cbd9eb;border-radius:12px;background:#f8fbff;color:#334155;font-size:15px;font-weight:900;text-align:center}
-.wake-lock-status[data-status="active"]{background:#ecfdf5;border-color:#86efac;color:#166534}
-.wake-lock-status[data-status="failed"],.wake-lock-status[data-status="unsupported"]{background:#fff7ed;border-color:#fdba74;color:#9a3412}
-.wake-lock-status[data-status="hidden"],.wake-lock-status[data-status="disabled"]{background:#f1f5f9;border-color:#cbd5e1;color:#475569}
-.settings-danger-btn{width:100%;min-height:48px;margin:12px 0 10px;font-size:16px}
-.settings-cloud-bar{display:block;padding:0;border:0;background:transparent;box-shadow:none}
-.settings-cloud-bar .cloud-actions{display:grid;grid-template-columns:1fr;gap:10px;justify-content:stretch}
-.settings-cloud-bar .cloud-btn,.settings-cloud-bar .share-attendance-toggle{width:100%;min-height:46px;justify-content:center;font-size:16px}
 .help-list{display:grid;gap:14px;line-height:1.55}
 .help-list section{padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc}
 .help-list h3{margin:0 0 6px;color:#0b2b7e;font-size:18px}
@@ -540,7 +525,6 @@
 }
 
 @media(max-width:900px){
-  .settings-cloud-bar{align-items:stretch}
   .contact-panel .head-actions{grid-template-columns:1fr 1fr 1fr;align-self:stretch}
   .contact-panel .head-actions input[type=date],.contact-panel .head-actions button{width:100%}
 }
@@ -1548,40 +1532,6 @@
   background:#1167df;
   color:#fff;
 }
-.settings-body{
-  gap:12px;
-}
-.settings-section{
-  display:grid;
-  gap:10px;
-  padding:12px;
-  border:1px solid #dbe7f5;
-  border-radius:12px;
-  background:#f8fbff;
-}
-.settings-section h3{
-  margin:0;
-  color:#0b2b7e;
-  font-size:17px;
-  font-weight:950;
-  line-height:1.2;
-}
-.settings-section .class-name-field,
-.settings-section .display-option-field,
-.settings-section .wake-lock-status{
-  background:#fff;
-}
-.danger-settings-section{
-  background:#fff7f8;
-  border-color:#fecdd3;
-}
-.danger-settings-section h3{
-  color:#be123c;
-}
-.settings-danger-btn{
-  margin:0;
-}
-
 @media(max-width:700px) and (orientation:portrait){
   .status-footer{
     align-items:flex-start;
@@ -1867,13 +1817,12 @@ body[data-scenic="true"] .hero-clock{background:linear-gradient(120deg,rgba(16,5
 body[data-scenic="true"] .hero-clock:before{display:none}
 body[data-scenic="true"] .panel{background:rgba(255,255,255,.97)}
 body[data-scenic="true"].copy-mode .contact-panel{background:#fff}
-.copy-mode .nature-canvas,.parent-share-mode .nature-canvas,.parent-share-mode .atmosphere-shortcuts,.parent-share-mode .atmosphere-settings-btn{display:none!important}
+.copy-mode .nature-canvas,.parent-share-mode .nature-canvas,.parent-share-mode .atmosphere-shortcuts,.parent-share-mode .settings-atmosphere{display:none!important}
 .atmosphere-shortcuts{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .atmosphere-shortcut{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;padding:5px 10px;border:1px solid rgba(182,220,211,.3);border-radius:8px;background:rgba(226,246,237,.1);color:#e3f5ec;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
 .atmosphere-shortcut:hover{background:rgba(226,246,237,.2)}
 .atmosphere-shortcut[aria-pressed="true"]{background:#d7eee2;color:#1a5847}
 .atmosphere-shortcut:focus-visible,.scene-option:focus-visible,.ambient-option:focus-visible,.ambient-play-btn:focus-visible{outline:3px solid #51ae87;outline-offset:3px}
-.atmosphere-settings-btn{width:100%;margin-bottom:12px;color:#23654e;border-color:#8ebfa6}
 .atmosphere-dialog{width:580px;max-width:94vw;max-height:90vh;max-height:90dvh;overflow:auto;color:#243e35;background:#fbfdfb}
 .atmosphere-dialog::backdrop{background:rgba(10,35,30,.55)}
 .atmosphere-dialog .modal-head{position:sticky;top:0;z-index:1;padding:22px 24px 18px;background:linear-gradient(120deg,#edf6ee,#f8fbf4);border-color:#dce9dd}
@@ -2067,3 +2016,76 @@ body.window-view.window-view-controls-visible .window-view-controls{opacity:1;po
 .parent-share-mode .window-view-controls{display:none!important}
 @media(max-width:600px){.window-view-hint{display:none}.window-view-controls button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){.window-view-controls{transition:none!important}}
+
+/* Compact settings, with icon tiles and native checkboxes. */
+.settings-dialog{width:600px;max-width:94vw;max-height:94vh;max-height:94dvh;background:#fff;color:#17315c;overflow:auto}
+.settings-dialog .modal-head{gap:10px;padding:10px 16px}
+.settings-dialog .modal-head h2{font-size:20px;white-space:nowrap}
+.settings-dialog .close-btn{width:34px;height:34px;flex:none}
+.settings-wake{display:flex;align-items:center;gap:5px;margin-left:auto;color:#475569;font-size:11px;font-weight:750}
+.settings-wake svg{width:16px;height:16px;flex:none}
+.wake-lock-status[data-status="active"]{color:#166534}
+.wake-lock-status[data-status="failed"],.wake-lock-status[data-status="unsupported"]{color:#9a3412}
+.settings-body{display:grid;gap:10px;padding:12px 16px 16px}
+.settings-display{margin:0;padding:0;min-inline-size:0;border:0}
+.settings-display legend{padding:0;margin-bottom:6px;color:#334c70;font-size:13px;font-weight:850}
+.settings-display-grid,.settings-actions,.settings-fields{display:grid;gap:6px}
+.settings-display-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.settings-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+.settings-fields{grid-template-columns:repeat(auto-fit,minmax(min(140px,44%),1fr))}
+.settings-field,.settings-tile{border:1px solid #dbe5f0;border-radius:10px;background:#fff;color:#17315c;font-weight:750}
+.settings-field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;min-width:0;padding:6px 8px;font-size:12px}
+.settings-field[hidden]{display:none}
+.settings-field input{width:100%;min-width:0;height:30px;border:1px solid #cbd9eb;border-radius:6px;background:#fff;color:#13284c;padding:0 6px;font-size:14px;font-weight:700}
+.settings-time-status{grid-column:2;grid-row:1;align-self:center;justify-self:end;font-size:10px;color:#516482;line-height:1;white-space:nowrap}
+.settings-field input{grid-column:1/-1}
+.settings-tile{position:relative;display:grid;justify-items:center;align-content:center;gap:4px;min-height:57px;padding:5px 3px;font-size:12px;line-height:1.25;text-align:center;cursor:pointer}
+.settings-tile svg{width:22px;height:22px;color:#2559a2}
+.settings-tile:is(:hover,:focus-visible):not(:disabled):not(:has(:disabled)){border-color:#5797ef;background:#eff6ff}
+.settings-tile:focus-within{outline:2px solid #2563eb;outline-offset:1px}
+.settings-toggle:has(input:checked){border-color:#72a9f0;background:#eff6ff}
+.settings-toggle input{position:absolute;right:5px;top:5px;width:15px;height:15px;margin:0;accent-color:#1167df;cursor:inherit}
+.settings-tile:is(:disabled,:has(:disabled)){background:#f1f5f9;color:#596a80;cursor:default}
+.settings-tile:is(:disabled,:has(:disabled)) svg{color:#65758c}
+.settings-tile.settings-danger{border-color:#fecdd3;color:#a61940;background:#fff6f7}
+.settings-tile.settings-danger svg{color:#a61940}
+.settings-tile.settings-danger:is(:hover,:focus-visible){border-color:#e35173;background:#ffe9ee}
+@media(max-width:480px),(max-height:460px){
+  .settings-dialog .modal-head{padding:6px 10px}
+  .settings-dialog .modal-head h2{font-size:17px}
+  .settings-dialog .close-btn{width:30px;height:30px}
+  .settings-body{gap:5px;padding:6px 10px}
+  .settings-display legend{margin-bottom:4px}
+  .settings-field{padding:4px 6px}
+  .settings-tile{min-height:46px;gap:3px;padding:4px 2px;font-size:11px}
+  .settings-tile svg{width:18px;height:18px}
+  .settings-toggle input{width:13px;height:13px;right:4px;top:4px}
+}
+@media(max-width:480px){
+  #settingsDateField{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+  #settingsDateField input{grid-column:2}
+}
+
+/* Keep remaining panels in the available tracks when the contact book is hidden. */
+.contact-hidden .contact-panel,
+.contact-hidden #morningResizeHandle,
+.contact-hidden:not(.morning-visible) #mainResizeHandle,
+.panels-single #mainResizeHandle,
+.panels-single #morningResizeHandle,
+.panels-single #swapPanelsBtn{display:none!important}
+body.panels-single .app-shell .main-grid{grid-template-columns:minmax(0,1fr)!important}
+body.panels-single .app-shell .main-grid > .panel{grid-column:1!important;grid-row:1!important}
+
+@media(min-width:1051px){
+  .contact-hidden.morning-visible:not(.attendance-hidden) .main-grid{grid-template-columns:minmax(0,var(--left-width)) 10px minmax(0,1fr)}
+  .contact-hidden.morning-visible:not(.attendance-hidden) .main-grid:not(.panels-swapped) .morning-panel{grid-column:1!important}
+  .contact-hidden.morning-visible:not(.attendance-hidden) .main-grid #mainResizeHandle{grid-column:2!important}
+  .contact-hidden.morning-visible:not(.attendance-hidden) .main-grid:not(.panels-swapped) .attendance-panel,
+  .contact-hidden.morning-visible:not(.attendance-hidden) .main-grid.panels-swapped .morning-panel{grid-column:3!important}
+}
+@media(max-width:1050px){
+  .contact-hidden .main-grid > .panel{grid-column:1!important;grid-row:auto!important}
+  .contact-hidden .main-grid > #mainResizeHandle{display:none!important}
+  .contact-hidden.morning-visible .morning-panel{order:1}
+  .contact-hidden.morning-visible .attendance-panel{order:2}
+}
