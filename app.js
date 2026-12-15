@@ -333,6 +333,7 @@ function installLayoutResizers(){
   });
   window.addEventListener('resize',()=>{ applyLayout(); fitBookTextSoon(); });
   document.addEventListener('fullscreenchange',()=>setTimeout(()=>{ applyLayout(); fitBookTextSoon(); },80));
+  document.fonts?.ready.then(()=>fitBookTextSoon());
 }
 function installResponsiveSizing(){
   if(!window.ResizeObserver) return;
@@ -1044,7 +1045,7 @@ function fitBookText(){
     const overflows=()=>{
       if(card.scrollHeight>card.clientHeight+1 || card.scrollWidth>card.clientWidth+1 || text.scrollHeight>text.clientHeight+1 || text.scrollWidth>text.clientWidth+1) return true;
       const bounds=text.getBoundingClientRect();
-      return [...text.querySelectorAll('.book-line')].some(line=>{
+      return [...text.querySelectorAll('.book-line,.book-line > span')].some(line=>{
         const rect=line.getBoundingClientRect();
         return rect.left<bounds.left-1 || rect.right>bounds.right+1 || rect.top<bounds.top-1 || rect.bottom>bounds.bottom+1;
       });
@@ -1056,7 +1057,7 @@ function fitBookText(){
       title.style.setProperty('font-size',Math.min(size*.78,34*scale)+'px',priority);
     };
     const display=copyMode ? card.closest('.book-display') : refs.bookDisplay;
-    const minSize=Number(display.dataset.visibleCount)>1 ? 12 : 14;
+    const minSize=copyMode ? .25 : (Number(display.dataset.visibleCount)>1 ? 12 : 14);
     const maxSize=copyMode ? (copyDates.size===1 ? 96 : 60) : 48;
     let low=minSize, high=maxSize*scale, best=low;
     for(let i=0;i<8;i++){
