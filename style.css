@@ -1130,7 +1130,7 @@
   font-size:clamp(18px,2.6vw,28px);
   font-weight:950;
   line-height:1.15;
-  white-space:nowrap;
+  white-space:normal;
   text-align:right;
 }
 .parent-share-mode .week-text{
@@ -1203,7 +1203,7 @@
   font-size:clamp(19px,calc(23px * var(--hero-scale)),27px)!important;
   font-weight:950;
   line-height:1.1!important;
-  white-space:nowrap;
+  white-space:normal;
   text-align:left!important;
 }
 .week-text{
@@ -2101,3 +2101,11 @@ body.panels-single .app-shell .main-grid > .panel{grid-column:1!important;grid-r
 .school-air[data-level="6"]{--air-bg:#742741;--air-border:#f5a3b9}
 .parent-share-mode .school-readings{display:none}
 @media(max-width:1050px){.school-readings{justify-content:center}}
+
+@media(max-width:700px) and (orientation:portrait){
+  .parent-share-mode .date-block{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"class" "date";
+  }
+  .parent-share-mode .date-full{justify-self:start}
+}

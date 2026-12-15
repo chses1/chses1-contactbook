@@ -489,7 +489,8 @@ function tick(){
   const hh=String(n.getHours()).padStart(2,'0'), mm=String(n.getMinutes()).padStart(2,'0'), ss=String(n.getSeconds()).padStart(2,'0');
   refs.clock.setAttribute('aria-label',`${hh}:${mm}:${ss}`);
   refs.clockHours.textContent=hh; refs.clockMinutes.textContent=mm; refs.clockSeconds.textContent=ss;
-  refs.dateFull.textContent=`${String(n.getMonth()+1).padStart(2,'0')}/${String(n.getDate()).padStart(2,'0')}（${'日一二三四五六'[n.getDay()]}）`;
+  const dateLabel=`今天是${n.getMonth()+1}月${n.getDate()}日星期${'日一二三四五六'[n.getDay()]}`;
+  if(refs.dateFull.textContent!==dateLabel) refs.dateFull.textContent=dateLabel;
   if(refs.weekText) refs.weekText.textContent=`星期${'日一二三四五六'[n.getDay()]}`;
   if(cloud.parentShareId && cloud.parentShareLoaded && selectedDate!==currentDateKey){
     selectedDate=currentDateKey;
