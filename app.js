@@ -786,6 +786,7 @@ function renderCopyBooks(){
   for(const key of copyDates) if(!allowedDates.has(key)) copyDates.delete(key);
   const keys=[...copyDates].sort();
   refs.copyBooks.dataset.dayCount=keys.length;
+  refs.copyBooks.dataset.writingMode=state.settings.writingMode==='vertical'?'vertical':'horizontal';
   if(keys.length===0){
     const empty=document.createElement('p');
     empty.className='copy-books-empty';
@@ -821,6 +822,9 @@ function renderCopyBooks(){
       card.removeAttribute('style');
       card.style.setProperty('--card-weight',lines.length);
       card.dataset.lineCount=lines.length;
+      const dateTitle=`${Number(key.slice(5,7))}/${Number(key.slice(8,10))}`;
+      const cardTitle=card.querySelector('h2');
+      cardTitle.textContent=dateTitle+(field==='homework'?'功課':cardTitle.textContent);
       const text=card.querySelector('.book-text');
       text.removeAttribute('id');
       text.innerHTML=formatBookText(lines,lineNumber,field,key);
@@ -1037,13 +1041,13 @@ function fitBookText(){
   const scale=state.settings.fontScale||1;
   const cards=copyMode ? refs.copyBooks.querySelectorAll('.book-card')
     : [refs.homeworkCard,refs.reminderCard,refs.testCard,refs.noteCard,refs.teacherCard,refs.morningCard].filter(card=>card && card.style.display!=='none' && !card.closest('.book-display')?.classList.contains('hidden'));
-  cards.forEach(card=>{
+  const targets=Array.from(cards).map(card=>{
     const text=card.querySelector('.book-text'), title=card.querySelector('h2');
-    if(!text || !title) return;
+    if(!text || !title) return null;
     // Text can overflow inside its clipped container without changing the card's
     // scroll size, especially when vertical columns extend toward the left.
     const overflows=()=>{
-      if(card.scrollHeight>card.clientHeight+1 || card.scrollWidth>card.clientWidth+1 || text.scrollHeight>text.clientHeight+1 || text.scrollWidth>text.clientWidth+1) return true;
+      if(card.scrollHeight>card.clientHeight+1 || card.scrollWidth>card.clientWidth+1 || text.scrollHeight>text.clientHeight+1 || text.scrollWidth>text.clientWidth+1 || title.scrollHeight>title.clientHeight+1 || title.scrollWidth>title.clientWidth+1) return true;
       const bounds=text.getBoundingClientRect();
       return [...text.querySelectorAll('.book-line,.book-line > span')].some(line=>{
         const rect=line.getBoundingClientRect();
@@ -1058,9 +1062,18 @@ function fitBookText(){
     };
     const display=copyMode ? card.closest('.book-display') : refs.bookDisplay;
     const minSize=copyMode ? .25 : (Number(display.dataset.visibleCount)>1 ? 12 : 14);
-    const maxSize=copyMode ? (copyDates.size===1 ? 96 : 60) : 48;
-    let low=minSize, high=maxSize*scale, best=low;
-    for(let i=0;i<8;i++){
+    return {setSize,overflows,minSize};
+  }).filter(Boolean);
+  // Copy dates share one size, measured with every date at that same size.
+  // Ordinary book cards retain their existing independent fitting.
+  const groups=copyMode?[targets]:targets.map(target=>[target]);
+  for(const group of groups){
+    if(!group.length) continue;
+    const setSize=size=>group.forEach(target=>target.setSize(size));
+    const overflows=()=>group.some(target=>target.overflows());
+    const minSize=Math.max(...group.map(target=>target.minSize));
+    let low=minSize,high=(copyMode?(copyDates.size===1?96:60):48)*scale,best=low;
+    for(let i=0;i<12;i++){
       const size=(low+high)/2;
       setSize(size);
       const overflow=overflows();
@@ -1068,11 +1081,11 @@ function fitBookText(){
     }
     setSize(best);
     while(best>minSize && overflows()){
-      best-=1;
+      best=Math.max(minSize,best-.25);
       setSize(best);
     }
     setSize(best);
-  });
+  }
 }
 function bookInputEntries(){
   return [
