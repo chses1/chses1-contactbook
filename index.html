@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261215-date-label" />
+  <link rel="stylesheet" href="style.css?v=20261215-copy-dates" />
 </head>
 <body>
   <div id="sceneArtwork" class="scene-artwork" aria-hidden="true"></div>
@@ -44,8 +44,8 @@
         <div class="panel-head">
           <div>
             <div class="contact-title-row">
-              <h1><span class="title-icon book">▣</span>今日聯絡簿</h1>
-              <button id="copyModeBtn" class="copy-mode-btn" type="button" aria-pressed="false" aria-controls="bookDisplay" title="抄寫模式：單獨放大聯絡簿（Esc 返回）">
+              <h1><span class="title-icon book">▣</span><span id="contactTitle">今日聯絡簿</span></h1>
+              <button id="copyModeBtn" class="copy-mode-btn" type="button" aria-pressed="false" aria-controls="copyDatesPanel copyBooks" title="抄寫模式：放大聯絡簿（Esc 返回）">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/></svg>
                 <span>抄寫</span>
               </button>
@@ -58,6 +58,12 @@
             <button id="formatBtn" class="ghost-btn">格式</button>
           </div>
         </div>
+
+        <fieldset id="copyDatesPanel" class="copy-dates-panel hidden">
+          <legend>勾選抄寫日期</legend>
+          <div id="copyDateOptions" class="copy-date-options"></div>
+        </fieldset>
+        <div id="copyBooks" class="copy-books hidden" role="region" aria-label="抄寫聯絡簿" tabindex="0"></div>
 
         <div id="formatPanel" class="font-toolbar hidden">
           <button id="writingModeBtn" class="outline-btn">橫書</button>
@@ -385,7 +391,7 @@
 
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
-  <script src="app.js?v=20261215-date-label"></script>
+  <script src="app.js?v=20261215-copy-dates"></script>
   <script src="scene-animals.js?v=20261214-natural-poses"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261211-window-3d"></script>

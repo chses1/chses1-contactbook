@@ -47,6 +47,7 @@ const refs = {
   shell:document.querySelector('.app-shell'),hero:document.querySelector('.hero-clock'),mainGrid:document.querySelector('.main-grid'),topResizeHandle:$('topResizeHandle'),morningResizeHandle:$('morningResizeHandle'),mainResizeHandle:$('mainResizeHandle'),
   clock:$('clock'),clockHours:$('clockHours'),clockMinutes:$('clockMinutes'),clockSeconds:$('clockSeconds'),dateFull:$('dateFull'),weekText:$('weekText'),schoolTempLink:$('schoolTempLink'),schoolAirLink:$('schoolAirLink'),lunarText:$('lunarText'),lateTime:$('lateTime'),lateHour:$('lateHour'),lateMinute:$('lateMinute'),timeStatus:$('timeStatus'),lateLegendOnTime:$('lateLegendOnTime'),lateLegendLate:$('lateLegendLate'),calendarBtn:$('calendarBtn'),swapPanelsBtn:$('swapPanelsBtn'),settingsBtn:$('settingsBtn'),fullscreenBtn:$('fullscreenBtn'),formatBtn:$('formatBtn'),formatPanel:$('formatPanel'),fontDownBtn:$('fontDownBtn'),fontUpBtn:$('fontUpBtn'),lineHeightDownBtn:$('lineHeightDownBtn'),lineHeightUpBtn:$('lineHeightUpBtn'),lineHeightLabel:$('lineHeightLabel'),phoneticModeSelect:$('phoneticModeSelect'),alignLeftBtn:$('alignLeftBtn'),alignCenterBtn:$('alignCenterBtn'),alignRightBtn:$('alignRightBtn'),fontScaleLabel:$('fontScaleLabel'),fontFamilySelect:$('fontFamilySelect'),
   datePicker:$('datePicker'),selectedDateLabel:$('selectedDateLabel'),editBtn:$('editBtn'),copyModeBtn:$('copyModeBtn'),writingModeBtn:$('writingModeBtn'),viewModeBtn:$('viewModeBtn'),bookDisplay:$('bookDisplay'),editor:$('editor'),
+  copyDatesPanel:$('copyDatesPanel'),copyDateOptions:$('copyDateOptions'),copyBooks:$('copyBooks'),
   homeworkCard:$('homeworkCard'),reminderCard:$('reminderCard'),testCard:$('testCard'),noteCard:$('noteCard'),teacherCard:$('teacherCard'),emptyBookMessage:$('emptyBookMessage'),
   homeworkView:$('homeworkView'),reminderView:$('reminderView'),testView:$('testView'),noteView:$('noteView'),teacherView:$('teacherView'),
   bookFieldToggles:$('bookFieldToggles'),homeworkToggle:$('homeworkToggle'),reminderToggle:$('reminderToggle'),testToggle:$('testToggle'),noteToggle:$('noteToggle'),teacherToggle:$('teacherToggle'),
@@ -61,6 +62,7 @@ let state = loadState();
 let selectedDate = dateKey(new Date());
 let editMode = false;
 let copyMode = false;
+const copyDates = new Set();
 let morningEditMode = false;
 let selectedSeat = null;
 let selectedPhoneticTarget = null;
@@ -161,8 +163,7 @@ function ensureDay(key){
   if(!state.bookPhonetics[key]) state.bookPhonetics[key]={};
 }
 function getEnabledBookFields(key=selectedDate){
-  ensureDay(key);
-  return {...defaultBookFields(),...(state.bookFields[key]||{})};
+  return {...defaultBookFields(),...state.bookFields?.[key]};
 }
 const panelToggles=[
   [$('showContactToggle'),'showContact'],
@@ -506,6 +507,13 @@ function tick(){
 function wireEvents(){
   refs.fullscreenBtn.onclick=()=>{ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
   refs.copyModeBtn.onclick=()=>setCopyMode(!copyMode);
+  refs.copyDateOptions.onchange=event=>{
+    const checkbox=event.target;
+    if(!checkbox.matches('input[type="checkbox"]')) return;
+    if(checkbox.checked) copyDates.add(checkbox.value);
+    else copyDates.delete(checkbox.value);
+    renderCopyBooks();
+  };
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape' && copyMode){
       event.preventDefault();
@@ -732,16 +740,108 @@ function applyBookAlign(){
     btn.setAttribute('aria-pressed',String(align===value));
   });
 }
+function getCopyBookEntries(key){
+  const fields=getEnabledBookFields(key);
+  const book=state.books[key];
+  const entries=[];
+  for(const [field] of BOOK_FIELDS){
+    if(!fields[field]) continue;
+    const lines=getBookLineEntries(book?.[field]);
+    if(lines.length) entries.push({field,lines});
+  }
+  return entries;
+}
+function renderCopyDateOptions(){
+  const dates=new Set([selectedDate,...copyDates]);
+  for(const key of Object.keys(state.books)){
+    if(/^\d{4}-\d{2}-\d{2}$/.test(key) && getCopyBookEntries(key).length) dates.add(key);
+  }
+  const keys=[selectedDate,...[...dates].filter(key=>key!==selectedDate).sort().reverse()].filter(Boolean);
+  const focusedDate=refs.copyDateOptions.contains(document.activeElement) ? document.activeElement.value : null;
+  const options=keys.map(key=>{
+    const label=document.createElement('label');
+    label.className='copy-date-option';
+    const checkbox=document.createElement('input');
+    checkbox.type='checkbox';
+    checkbox.value=key;
+    checkbox.checked=copyDates.has(key);
+    label.append(checkbox,displayDate(key));
+    return label;
+  });
+  refs.copyDateOptions.replaceChildren(...options);
+  if(focusedDate) [...refs.copyDateOptions.querySelectorAll('input')].find(input=>input.value===focusedDate)?.focus({preventScroll:true});
+}
+function renderCopyBooks(){
+  const keys=[...copyDates].sort();
+  refs.copyBooks.dataset.dayCount=keys.length;
+  if(keys.length===0){
+    const empty=document.createElement('p');
+    empty.className='copy-books-empty';
+    empty.textContent='請勾選上方的抄寫日期。';
+    refs.copyBooks.replaceChildren(empty);
+    return;
+  }
+  const days=keys.map(key=>{
+    const day=document.createElement('section');
+    day.className='copy-day';
+    const heading=document.createElement('h2');
+    heading.className='copy-day-title';
+    heading.textContent=displayDate(key);
+    day.append(heading);
+    const entries=getCopyBookEntries(key);
+    if(!entries.length){
+      const empty=document.createElement('p');
+      empty.className='copy-books-empty';
+      empty.textContent='這天尚未填寫聯絡簿';
+      day.append(empty);
+      return day;
+    }
+    // Use the same card presentation and format settings as the regular book.
+    const book=refs.bookDisplay.cloneNode(false);
+    book.removeAttribute('id');
+    book.classList.remove('hidden');
+    book.classList.add('copy-book-display');
+    book.dataset.visibleCount=entries.length;
+    let lineNumber=1;
+    for(const {field,lines} of entries){
+      const card=refs[field+'Card'].cloneNode(true);
+      card.removeAttribute('id');
+      card.removeAttribute('style');
+      card.style.setProperty('--card-weight',lines.length);
+      card.dataset.lineCount=lines.length;
+      const text=card.querySelector('.book-text');
+      text.removeAttribute('id');
+      text.innerHTML=formatBookText(lines,lineNumber,field,key);
+      lineNumber+=lines.length;
+      book.append(card);
+    }
+    day.append(book);
+    return day;
+  });
+  refs.copyBooks.replaceChildren(...days);
+  fitBookTextSoon();
+}
 function setCopyMode(enabled){
   copyMode=enabled;
-  // Inputs already autosave; render the current date's latest content for copying.
-  if(copyMode && editMode){ editMode=false; renderBook(); }
+  copyDates.clear();
+  if(copyMode){
+    copyDates.add(selectedDate || todayKey());
+    editMode=false;
+  }
   document.body.classList.toggle('copy-mode',copyMode);
+  refs.copyDatesPanel.classList.toggle('hidden',!copyMode);
+  refs.copyBooks.classList.toggle('hidden',!copyMode);
+  $('contactTitle').textContent=copyMode ? '聯絡簿抄寫' : '今日聯絡簿';
   refs.copyModeBtn.setAttribute('aria-pressed',String(copyMode));
   refs.copyModeBtn.querySelector('span').textContent=copyMode ? '返回' : '抄寫';
-  refs.copyModeBtn.title=copyMode ? '返回完整畫面（Esc）' : '抄寫模式：單獨放大聯絡簿（Esc 返回）';
+  refs.copyModeBtn.title=copyMode ? '返回完整畫面（Esc）' : '抄寫模式：放大聯絡簿（Esc 返回）';
   applyLayout();
-  fitBookTextSoon();
+  if(!copyMode){
+    refs.copyDateOptions.replaceChildren();
+    refs.copyBooks.replaceChildren();
+  }
+  renderBook();
+  refs.copyBooks.scrollTop=0;
   refs.copyModeBtn.focus({preventScroll:true});
 }
 function renderAll(){ refs.selectedDateLabel.textContent=displayDate(selectedDate); if(refs.morningDateLabel) refs.morningDateLabel.textContent=displayDate(selectedDate); applyFontScale(); applyBookAlign(); renderBook(); renderMorning(); renderAttendance(); }
@@ -780,10 +880,10 @@ function getBookLineEntries(text){
   });
   return entries;
 }
-function formatBookText(entries,startNo=1,fieldKey=''){
+function formatBookText(entries,startNo=1,fieldKey='',key=selectedDate){
   const mode=state.settings.phoneticMode;
   return entries.map((line,index)=>{
-    const body=mode==='zhuyin' ? renderZhuyinOnlyText(line.text,fieldKey,line.start) : (mode==='font' ? renderIvsText(line.text,fieldKey,line.start) : formatInlineText(line.text));
+    const body=mode==='zhuyin' ? renderZhuyinOnlyText(line.text,fieldKey,line.start,key) : (mode==='font' ? renderIvsText(line.text,fieldKey,line.start,key) : formatInlineText(line.text));
     return `<div class="book-line"><span class="line-no">${startNo+index}.</span><span>${body}</span></div>`;
   }).join('');
 }
@@ -802,8 +902,8 @@ function formatInlineText(text){
     return escapeHtml(part);
   }).join('');
 }
-function getValidPhoneticMap(fieldKey,fullText){
-  const day=state.bookPhonetics?.[selectedDate] || {};
+function getValidPhoneticMap(fieldKey,fullText,key=selectedDate){
+  const day=state.bookPhonetics?.[key] || {};
   const list=Array.isArray(day[fieldKey]) ? day[fieldKey] : [];
   const map=new Map();
   list.forEach(item=>{
@@ -813,13 +913,13 @@ function getValidPhoneticMap(fieldKey,fullText){
   });
   return map;
 }
-function getTextForField(fieldKey){
-  if(fieldKey==='morning') return state.morningNotes?.[selectedDate] || '';
-  return state.books[selectedDate]?.[fieldKey] || '';
+function getTextForField(fieldKey,key=selectedDate){
+  if(fieldKey==='morning') return state.morningNotes?.[key] || '';
+  return state.books[key]?.[fieldKey] || '';
 }
-function renderIvsText(text,fieldKey,lineStart){
-  const fullText=getTextForField(fieldKey);
-  const notes=getValidPhoneticMap(fieldKey,fullText);
+function renderIvsText(text,fieldKey,lineStart,key){
+  const fullText=getTextForField(fieldKey,key);
+  const notes=getValidPhoneticMap(fieldKey,fullText,key);
   return String(text).split(/([A-Za-zＡ-Ｚａ-ｚ]+(?:\s*[．.・‧·]?\s*)[0-9０-９]+(?:\s*[－—–～〜~-]\s*[0-9０-９]+)?|[A-Za-zＡ-Ｚａ-ｚ]+|[0-9０-９]+(?:\s*[－—–～〜~-]\s*[0-9０-９]+)*)/g).map((part,partIndex,parts)=>{
     if(!part) return '';
     if(/[A-Za-zＡ-Ｚａ-ｚ0-9０-９]/.test(part)) return `<span class="inline-token">${escapeHtml(normalizeToken(part))}</span>`;
@@ -850,9 +950,9 @@ function renderZhuyinOnlyToken(note){
   const {body,tone}=splitZhuyinTone(note);
   return `<span class="zhuyin-only-token"><span class="zhuyin-body">${escapeHtml(body)}</span><span class="zhuyin-tone">${escapeHtml(tone)}</span></span>`;
 }
-function renderZhuyinOnlyText(text,fieldKey,lineStart){
-  const fullText=getTextForField(fieldKey);
-  const notes=getValidPhoneticMap(fieldKey,fullText);
+function renderZhuyinOnlyText(text,fieldKey,lineStart,key){
+  const fullText=getTextForField(fieldKey,key);
+  const notes=getValidPhoneticMap(fieldKey,fullText,key);
   return String(text).split(/([A-Za-zＡ-Ｚａ-ｚ]+(?:\s*[．.・‧·]?\s*)[0-9０-９]+(?:\s*[－—–～〜~-]\s*[0-9０-９]+)?|[A-Za-zＡ-Ｚａ-ｚ]+|[0-9０-９]+(?:\s*[－—–～〜~-]\s*[0-9０-９]+)*)/g).map((part,partIndex,parts)=>{
     if(!part) return '';
     if(/[A-Za-zＡ-Ｚａ-ｚ0-9０-９]/.test(part)) return `<span class="inline-token">${escapeHtml(normalizeToken(part))}</span>`;
@@ -889,7 +989,11 @@ function renderBook(){
   });
   let any=false, visibleCount=0, nextNo=1; items.forEach(([k,card,view,input],order)=>{ const val=b[k]||''; const entries=getBookLineEntries(val); const weight=Math.max(1,entries.length); view.innerHTML=formatBookText(entries,nextNo,k); input.value=val; card.style.order=order; card.style.setProperty('--card-weight',weight); card.dataset.lineCount=entries.length; card.style.display=enabled[k]&&entries.length?'':'none'; if(enabled[k]&&entries.length){ any=true; visibleCount++; nextNo+=entries.length; } });
   refs.bookDisplay.dataset.visibleCount=visibleCount;
-  refs.emptyBookMessage.style.display= any ? 'none':'grid'; refs.editor.classList.toggle('hidden',!editMode); refs.bookDisplay.classList.toggle('hidden',editMode); refs.editBtn.textContent=editMode?'返回':'編輯'; fitBookTextSoon();
+  refs.emptyBookMessage.style.display= any ? 'none':'grid'; refs.editor.classList.toggle('hidden',!editMode); refs.bookDisplay.classList.toggle('hidden',editMode || copyMode); refs.editBtn.textContent=editMode?'返回':'編輯';
+  if(copyMode){
+    renderCopyDateOptions();
+    renderCopyBooks();
+  }else fitBookTextSoon();
 }
 function renderMorning(){
   if(!refs.morningPanel) return;
@@ -916,10 +1020,10 @@ function renderMorning(){
 }
 function fitBookTextSoon(){ requestAnimationFrame(()=>requestAnimationFrame(fitBookText)); }
 function fitBookText(){
-  if(editMode || refs.bookDisplay.classList.contains('hidden')) return;
+  if(!copyMode && (editMode || refs.bookDisplay.classList.contains('hidden'))) return;
   const scale=state.settings.fontScale||1;
-  const visibleCount=Number(refs.bookDisplay.dataset.visibleCount||0);
-  const cards=[refs.homeworkCard,refs.reminderCard,refs.testCard,refs.noteCard,refs.teacherCard,refs.morningCard].filter(card=>card && card.style.display!=='none' && !card.closest('.book-display')?.classList.contains('hidden'));
+  const cards=copyMode ? refs.copyBooks.querySelectorAll('.book-card')
+    : [refs.homeworkCard,refs.reminderCard,refs.testCard,refs.noteCard,refs.teacherCard,refs.morningCard].filter(card=>card && card.style.display!=='none' && !card.closest('.book-display')?.classList.contains('hidden'));
   cards.forEach(card=>{
     const text=card.querySelector('.book-text'), title=card.querySelector('h2');
     if(!text || !title) return;
@@ -939,8 +1043,10 @@ function fitBookText(){
       text.style.setProperty('font-size',size+'px',priority);
       title.style.setProperty('font-size',Math.min(size*.78,34*scale)+'px',priority);
     };
-    const minSize=visibleCount>1 ? 12 : 14;
-    let low=minSize, high=(copyMode && card.closest('.contact-panel') ? 96 : 48)*scale, best=low;
+    const display=copyMode ? card.closest('.book-display') : refs.bookDisplay;
+    const minSize=Number(display.dataset.visibleCount)>1 ? 12 : 14;
+    const maxSize=copyMode ? (copyDates.size===1 ? 96 : 60) : 48;
+    let low=minSize, high=maxSize*scale, best=low;
     for(let i=0;i<8;i++){
       const size=(low+high)/2;
       setSize(size);

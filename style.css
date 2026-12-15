@@ -1799,13 +1799,27 @@ body.copy-mode{overflow:hidden!important}
 }
 .copy-mode .contact-panel .panel-head{display:block!important;flex:0 0 auto}
 .copy-mode .contact-title-row{width:100%;flex-wrap:nowrap}
-.copy-mode .contact-panel #selectedDateLabel{display:block;margin-top:6px;font-size:18px}
-.copy-mode #bookDisplay{display:flex;flex:1;min-height:0;overflow:auto}
-.copy-mode #bookDisplay .book-card{min-height:0;overflow:auto;margin:0}
-.copy-mode #bookDisplay .book-text{overflow:visible}
+.copy-dates-panel{flex:0 0 auto;min-inline-size:0;margin:10px 0;padding:5px 8px 8px;border:1px solid #dbe5f0;border-radius:10px}
+.copy-dates-panel legend{padding:0 4px;color:#17315c;font-weight:800;font-size:14px}
+.copy-date-options{display:flex;gap:6px;overflow-x:auto;padding:2px}
+.copy-date-option{display:inline-flex;flex:none;align-items:center;gap:5px;min-height:34px;padding:4px 9px;border:1px solid #cdd9e9;border-radius:8px;font-size:14px;font-weight:750;cursor:pointer}
+.copy-date-option:has(input:checked){border-color:#6aa6ee;background:#eff6ff;color:#0b56c6}
+.copy-date-option:focus-within{outline:2px solid #2563eb;outline-offset:-2px}
+.copy-date-option input{width:16px;height:16px;margin:0;accent-color:#1167df}
+.copy-books{--copy-columns:3;display:grid;flex:1;min-height:0;grid-template-columns:repeat(var(--copy-columns),minmax(0,1fr));grid-auto-rows:minmax(100%,auto);gap:12px;overflow:auto}
+.copy-books:is([data-day-count="0"],[data-day-count="1"]){--copy-columns:1}
+.copy-books[data-day-count="2"]{--copy-columns:2}
+.copy-day{display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px;border:1px solid #dbe5f0;border-radius:12px}
+.copy-day-title{flex:none;margin:0;color:#17315c;font-size:clamp(17px,2vw,26px);font-weight:900}
+.copy-book-display{display:flex;margin-top:8px;overflow:auto}
+.copy-book-display .book-card{min-height:0;overflow:auto;margin:0}
+.copy-book-display .book-text{overflow:visible}
+.copy-books-empty{margin:auto;padding:12px;color:#516482;text-align:center;font-size:clamp(17px,2.2vw,30px);font-weight:800}
+@media(max-width:1050px){.copy-books{--copy-columns:2}}
 @media(max-width:700px) and (orientation:portrait){
   .copy-mode .contact-panel{padding:16px 12px}
-  .copy-mode #bookDisplay{flex-direction:column}
+  .copy-books,.copy-books[data-day-count="2"]{--copy-columns:1}
+  .copy-book-display{flex-direction:column}
 }
 
 /* A quiet landscape behind the classroom's solid, readable work areas. */
