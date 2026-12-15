@@ -440,7 +440,7 @@
 .contact-panel .panel-head{flex-wrap:wrap}
 .date-display-control{height:46px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:#fff;color:#13284c;font-size:17px;font-weight:900;white-space:nowrap}
 .morning-panel .panel-head{align-items:center;gap:8px;flex-wrap:wrap}.morning-panel h1{font-size:32px;white-space:nowrap}.morning-panel .head-actions{display:grid;grid-template-columns:158px 82px;gap:8px;align-items:center}.morning-panel .head-actions #morningEditBtn{width:82px;height:46px;padding:0;font-size:17px;white-space:nowrap;line-height:1}
-.attendance-hidden .attendance-panel,.attendance-hidden #mainResizeHandle,.attendance-hidden #swapPanelsBtn{display:none!important}
+.attendance-hidden .attendance-panel,.attendance-hidden #mainResizeHandle{display:none!important}
 .attendance-hidden .main-grid{grid-template-columns:1fr!important}
 .attendance-hidden .contact-panel{grid-column:1!important}
 .morning-panel{display:none}
@@ -1818,7 +1818,8 @@ body.copy-mode{overflow:hidden!important}
 .copy-books[data-writing-mode="horizontal"] .copy-day-title{align-self:center}
 .copy-books[data-writing-mode="horizontal"] .copy-book-display{margin-top:0;min-width:0}
 .copy-day{display:flex;flex-direction:column;min-width:0;min-height:0;padding:clamp(2px,.6vw,10px);border:1px solid #dbe5f0;border-radius:12px;overflow:hidden;container-type:size}
-.copy-day-title{flex:none;margin:0;color:#17315c;font-size:min(26px,7cqw,14cqh);font-weight:900;white-space:nowrap}
+.copy-day-title{flex:none;margin:0;color:#17315c;font-size:min(30px,7cqw,20cqh);font-weight:900;white-space:nowrap;text-align:center}
+.copy-books[data-writing-mode="vertical"] .copy-day-title{width:100%;font-size:min(36px,10cqw,18cqh)}
 .copy-book-display{display:flex!important;flex:1;min-height:0!important;margin-top:6px;gap:4px;overflow:hidden}
 .copy-book-display .book-card{min-height:0!important;min-width:0;overflow:hidden;margin:0;padding:clamp(1px,.4vw,8px)!important;border-width:1px;gap:0}
 .copy-book-display.horizontal-mode .book-card{display:flex;flex-direction:column;flex:var(--card-weight,1) 1 0}
@@ -1836,7 +1837,7 @@ body.copy-mode{overflow:hidden!important}
 .copy-book-display.vertical-mode .book-card h2{writing-mode:vertical-rl;margin:0}
 .copy-book-display.vertical-mode .book-text{display:flex;flex:1;flex-direction:row-reverse;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;justify-content:flex-start;gap:.5em;height:100%}
 .copy-book-display.vertical-mode .book-line{display:flex;flex:none;flex-direction:column;height:max-content!important;max-height:100%;min-height:0;margin:0}
-.copy-book-display.vertical-mode .line-no{align-self:flex-end}
+.copy-book-display.vertical-mode .book-line>.line-no{align-self:center!important;width:auto!important;min-width:0;text-align:center}
 .copy-book-display.vertical-mode .book-line>span:last-child{display:block;flex:0 0 auto;height:auto!important;max-height:calc(var(--copy-text-height) - 1.63em);min-height:0;writing-mode:vertical-rl;text-orientation:mixed;text-align:start;white-space:normal;overflow-wrap:anywhere}
 .copy-books-empty{margin:auto;padding:clamp(1px,1cqw,12px);color:#516482;text-align:center;font-size:min(30px,8cqw,14cqh);font-weight:800;overflow-wrap:anywhere}
 @media(max-width:700px) and (orientation:portrait){
@@ -2110,8 +2111,8 @@ body.window-view.window-view-controls-visible .window-view-controls{opacity:1;po
 .contact-hidden #morningResizeHandle,
 .contact-hidden:not(.morning-visible) #mainResizeHandle,
 .panels-single #mainResizeHandle,
-.panels-single #morningResizeHandle,
-.panels-single #swapPanelsBtn{display:none!important}
+.panels-single #morningResizeHandle{display:none!important}
+#swapPanelsBtn:disabled{opacity:.65;cursor:not-allowed;box-shadow:none}
 body.panels-single .app-shell .main-grid{grid-template-columns:minmax(0,1fr)!important}
 body.panels-single .app-shell .main-grid > .panel{grid-column:1!important;grid-row:1!important}
 

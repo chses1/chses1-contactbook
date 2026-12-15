@@ -205,6 +205,9 @@ function applyPanelVisibility(){
   document.body.classList.toggle('attendance-hidden',teacherMode && !attendance);
   document.body.classList.toggle('panels-single',teacherMode && Number(contact)+Number(morning)+Number(attendance)<=1);
   refs.swapPanelsBtn.disabled=teacherMode && (!attendance || !(contact || morning));
+  refs.swapPanelsBtn.title=refs.swapPanelsBtn.disabled
+    ? '開啟簽到區，以及聯絡簿或早自修後，即可左右對調'
+    : '左右對調目前顯示的窗格';
   if(!teacherMode || !morning) morningEditMode=false;
   if(teacherMode && !contact) editMode=false;
 
