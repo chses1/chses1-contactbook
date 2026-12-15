@@ -499,6 +499,10 @@ function tick(){
     refs.datePicker.value=selectedDate;
     renderAll();
   }
+  if(copyMode && refs.copyDateOptions.dataset.startDate!==currentDateKey){
+    renderCopyDateOptions();
+    renderCopyBooks();
+  }
   if(!cloud.parentShareId || cloud.parentShareLoaded) refs.lunarText.textContent=getClassName();
   const hm=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
   const timeStatus=hm<=state.settings.lateTime ? '準時時段' : '遲到時段';
@@ -751,12 +755,17 @@ function getCopyBookEntries(key){
   }
   return entries;
 }
+function getCopyDateKeys(){
+  const start=new Date(todayKey()+'T12:00:00');
+  return Array.from({length:5},(_,offset)=>{
+    const date=new Date(start);
+    date.setDate(start.getDate()+offset);
+    return dateKey(date);
+  });
+}
 function renderCopyDateOptions(){
-  const dates=new Set([selectedDate,...copyDates]);
-  for(const key of Object.keys(state.books)){
-    if(/^\d{4}-\d{2}-\d{2}$/.test(key) && getCopyBookEntries(key).length) dates.add(key);
-  }
-  const keys=[selectedDate,...[...dates].filter(key=>key!==selectedDate).sort().reverse()].filter(Boolean);
+  const keys=getCopyDateKeys();
+  refs.copyDateOptions.dataset.startDate=keys[0];
   const focusedDate=refs.copyDateOptions.contains(document.activeElement) ? document.activeElement.value : null;
   const options=keys.map(key=>{
     const label=document.createElement('label');
@@ -772,6 +781,8 @@ function renderCopyDateOptions(){
   if(focusedDate) [...refs.copyDateOptions.querySelectorAll('input')].find(input=>input.value===focusedDate)?.focus({preventScroll:true});
 }
 function renderCopyBooks(){
+  const allowedDates=new Set(getCopyDateKeys());
+  for(const key of copyDates) if(!allowedDates.has(key)) copyDates.delete(key);
   const keys=[...copyDates].sort();
   refs.copyBooks.dataset.dayCount=keys.length;
   if(keys.length===0){
@@ -825,7 +836,8 @@ function setCopyMode(enabled){
   copyMode=enabled;
   copyDates.clear();
   if(copyMode){
-    copyDates.add(selectedDate || todayKey());
+    const dates=getCopyDateKeys();
+    copyDates.add(dates.includes(selectedDate) ? selectedDate : dates[0]);
     editMode=false;
   }
   document.body.classList.toggle('copy-mode',copyMode);
