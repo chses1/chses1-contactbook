@@ -6,7 +6,7 @@
   const canvas=$('natureCanvas'), ctx=canvas.getContext('2d');
   const dialog=$('atmosphereDialog');
   const storageKey='cses-classroom-atmosphere-v1';
-  const soundNames={morning:'晨光鋼琴',ensemble:'晨風合奏',garden:'花瓣豎琴',spring:'春日新芽',summer:'夏日微光',winter:'秋冬暖光'};
+  const soundNames={morning:'晨光鋼琴',ensemble:'晨風合奏',garden:'花瓣豎琴',spring:'春日新芽',summer:'夏日微光',winter:'秋冬暖光',crystal:'水晶留白',teahouse:'山窗茶語',storybook:'雲上書店'};
   const scenicThemes=['nature','ocean','forest','tides','christmas','snoopy'];
   const sceneInterval=5*60*1000;
   let sceneTimer=null, sceneRemaining=sceneInterval, sceneStarted=0;
@@ -42,6 +42,16 @@
   musicScores.winter={instrument:'ensemble',season:'winter',bpm:50,meter:4,
     chords:[[51,58,67],[48,55,63],[44,51,60],[46,53,62],[51,55,62],[43,50,58],[44,51,63],[46,53,65],[48,55,63],[44,51,60],[51,58,67],[46,53,62],[44,51,63],[46,53,62],[51,55,62],[51,58,63]],
     melody:[[0,67,2.5,'piano'],[3,65,1,'piano'],[4,63,3,'piano'],[8,60,2.5,'strings'],[11,63,1,'piano'],[12,65,3,'piano'],[16,70,2,'piano'],[18.5,67,1.2,'piano'],[20,65,3,'strings'],[24,63,2,'piano'],[27,60,1,'piano'],[28,62,3,'piano'],[32,67,2,'piano'],[34.5,70,1,'piano'],[36,72,3,'strings'],[40,70,2,'piano'],[43,67,1,'piano'],[44,65,3,'piano'],[48,68,2,'strings'],[51,67,1,'piano'],[52,65,3,'piano'],[56,67,2,'piano'],[59,65,1,'piano'],[60,63,3.5,'strings']]};
+  // Original reading pieces: different scales, phrase spacing and instruments.
+  musicScores.crystal={instrument:'crystal',style:'crystal',bpm:48,meter:4,
+    chords:Array.from({length:24},(_,i)=>[[43,54,62],[40,55,62],[36,52,59],[38,54,64]][Math.floor(i/2)%4]),
+    melody:Array.from({length:6},(_,phrase)=>[[0,79],[3,74],[7,78],[10,81],[14,phrase%2?83:79]].map(([at,note])=>[phrase*16+at,note,4,'crystal'])).flat()};
+  musicScores.teahouse={instrument:'guzheng',style:'teahouse',bpm:56,meter:4,
+    chords:Array.from({length:20},(_,i)=>[[50,57,62],[47,54,62],[43,50,59],[45,52,59],[50,57,64]][i%5]),
+    melody:Array.from({length:4},(_,phrase)=>[[0,74,2.4,'xiao'],[3,76,1,'guzheng'],[4.5,78,2.7,'xiao'],[8,81,2.5,'xiao'],[11,78,1,'guzheng'],[12,76,2.8,'xiao'],[16,phrase%2?71:74,3,'xiao']].map(([at,note,held,voice])=>[phrase*20+at,note,held,voice])).flat()};
+  musicScores.storybook={instrument:'clarinet',style:'storybook',bpm:72,meter:3,
+    chords:Array.from({length:24},(_,i)=>[[48,55,64],[45,52,60],[41,53,60],[43,55,62],[40,55,59],[45,57,64],[50,57,65],[43,55,59]][i%8]),
+    melody:Array.from({length:3},(_,phrase)=>[[0,67,1.6],[2,72,.7],[3,71,1.5],[5,69,.7],[6,64,2.5],[9,65,1.5],[11,69,.7],[12,74,2.3],[15,72,1.8],[17,67,.8],[18,phrase===1?76:69,1.6],[20,67,.7],[21,phrase===2?60:64,2.6]].map(([at,note,held])=>[phrase*24+at,note,held,'clarinet'])).flat()};
   const musicBuffers=new Map();
   let stored={};
   try{ stored=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}; }catch(e){}
@@ -260,11 +270,32 @@
     function note(midi,start,amplitude,pan,heldBeats=1.6,voice=score.instrument){
       if(!midi) return;
       const frequency=440*2**((midi-69)/12), flute=voice==='flute';
-      const duration=(flute||voice==='strings')?heldBeats*beat:7, first=Math.round(start*rate);
+      const sustained=['strings','xiao','clarinet','airpad'].includes(voice)||flute;
+      const duration=sustained?heldBeats*beat:voice==='crystal'?10:voice==='guzheng'?5:voice==='nylon'?4:7, first=Math.round(start*rate);
       for(let i=0;i<duration*rate;i++){
         const t=i/rate, phase=2*Math.PI*frequency*t;
         let value;
-        if(flute){
+        if(voice==='crystal'){
+          const envelope=(1-Math.exp(-t*35))*Math.exp(-t*.42)*(1-t/duration);
+          value=envelope*(Math.sin(phase+.48*Math.sin(phase*2.756)*Math.exp(-t*1.4))+.19*Math.sin(phase*2.01)*Math.exp(-t*.9));
+        }else if(voice==='airpad'){
+          const envelope=Math.sin(Math.PI*t/duration)**2;
+          value=envelope*(Math.sin(phase)+.2*Math.sin(phase*1.002)+.08*Math.sin(phase*2));
+        }else if(voice==='guzheng'){
+          const bend=.035*frequency*(1-Math.exp(-t*3));
+          const p=phase+bend;
+          value=(1-Math.exp(-t*180))*(1-t/duration)*(Math.sin(p)*Math.exp(-t*1.3)+.5*Math.sin(p*2)*Math.exp(-t*2.4)+.22*Math.sin(p*3.01)*Math.exp(-t*4));
+        }else if(voice==='xiao'){
+          const envelope=(1-Math.exp(-t*5))*Math.min(1,(duration-t)/.55);
+          const p=phase+.17*Math.sin(2*Math.PI*4.7*t)*(1-Math.exp(-t*2));
+          value=envelope*(.8*Math.sin(p)+.14*Math.sin(p*2)+.04*Math.sin(p*3.02));
+        }else if(voice==='clarinet'){
+          const envelope=(1-Math.exp(-t*10))*Math.min(1,(duration-t)/.25);
+          const p=phase+.08*Math.sin(2*Math.PI*4*t);
+          value=envelope*(Math.sin(p)+.32*Math.sin(p*3)+.09*Math.sin(p*5));
+        }else if(voice==='nylon'){
+          value=(1-Math.exp(-t*90))*(1-t/duration)*(Math.sin(phase)*Math.exp(-t*2.1)+.22*Math.sin(phase*2)*Math.exp(-t*3.5)+.08*Math.sin(phase*3)*Math.exp(-t*5));
+        }else if(flute){
           const release=Math.min(1,(duration-t)/.32);
           const envelope=(1-Math.exp(-t*13))*Math.exp(-t*.12)*(.5-.5*Math.cos(Math.PI*release));
           const breathVibrato=frequency*.0023/5.1*Math.sin(2*Math.PI*5.1*t)*(1-Math.exp(-t*3));
@@ -288,6 +319,23 @@
     }
     score.chords.forEach((chord,bar)=>{
       const start=bar*score.meter*beat;
+      if(score.style==='crystal'){
+        if(bar%2===0) chord.forEach((midi,i)=>note(midi,start,.023,(i-1)*.45,7.8,'airpad'));
+        if(bar%3===1) note(chord[2]+12,start+2*beat,.07,-.4,2,'crystal');
+        return;
+      }
+      if(score.style==='teahouse'){
+        note(chord[0],start,.12,-.3,2,'guzheng');
+        note(chord[2],start+1.75*beat,.065,.3,2,'guzheng');
+        if(bar%4===2) [0,1,2].forEach(i=>note(chord[i]+12,start+(2.8+i*.16)*beat,.04,-.15+i*.15,1,'guzheng'));
+        return;
+      }
+      if(score.style==='storybook'){
+        note(chord[0]-12,start,.13,-.15,1,'nylon');
+        [1,2].forEach(at=>chord.slice(1).forEach((midi,i)=>note(midi,start+(at+i*.055)*beat,.055,(i?1:-1)*.3,1,'nylon')));
+        if(bar%2===1) note(chord[2]+12,start+2.5*beat,.04,.45,1,'crystal');
+        return;
+      }
       if(score.season==='spring'){
         [chord[0],chord[1],chord[2],chord[1]+12].forEach((midi,i)=>note(midi,start+i*.65*beat,.06,(i-1.5)*.2,1.6,'harp'));
         if(bar%2===0) note(chord[0]-12,start,.035,-.25,2.8,'strings');
@@ -327,14 +375,15 @@
         note(chord[2],start+2.5*beat,.08,.1);
       }
     });
-    score.melody.forEach(([at,midi,held,voice])=>note(midi,(at+.3)*beat,score.instrument==='piano' ? .20 : score.instrument==='ensemble' ? (voice==='flute' ? .12 : .16) : .13,.22,held,voice));
+    score.melody.forEach(([at,midi,held,voice])=>note(midi,(at+.3)*beat,score.style==='crystal'?.13:score.style==='teahouse'?.105:score.style==='storybook'?.09:score.instrument==='piano' ? .20 : score.instrument==='ensemble' ? (voice==='flute' ? .12 : .16) : .13,.22,held,voice));
     // A small stereo room reflection and matched loudness avoid jumps on switching.
     const dryLeft=left.slice(),dryRight=right.slice();
-    const delay=Math.round(rate*.17);
+    const delay=Math.round(rate*(score.style==='crystal'?.61:score.style==='teahouse'?.29:.17));
     let sum=0,peak=0;
     for(let i=0;i<left.length;i++){
       const prior=(i-delay+left.length)%left.length;
-      left[i]+=.09*dryRight[prior];right[i]+=.09*dryLeft[prior];
+      const reflection=score.style==='crystal'?.24:score.style==='teahouse'?.14:.09;
+      left[i]+=reflection*dryRight[prior];right[i]+=reflection*dryLeft[prior];
       sum+=left[i]*left[i]+right[i]*right[i];peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]));
     }
     const gain=Math.min(.064/Math.sqrt(sum/(left.length*2)),.65/Math.max(peak,.001));
