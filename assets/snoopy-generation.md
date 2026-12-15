@@ -1,5 +1,15 @@
 # 史努比慢生活素材
 
+## 人物比例與萊納斯招手修正
+
+查理布朗、露西與萊納斯的顯示尺寸調整為原本的兩倍，移動邊界以放大後的尺寸重新計算。
+
+`assets/characters/linus-wave-v3.png` 為內建 imagegen 製作的透明招手姿勢，僅有兩隻手：一手招呼、一手抱毯子。它替代舊圖集第四列第二欄的錯誤姿勢；該舊格不再用於畫面。新圖未載入時使用正常的雙手站姿。
+
+修正提示詞：
+
+Create one single transparent-background cartoon game sprite of Linus van Pelt from Peanuts, matching the character in the bottom row of the reference image. He has fine short black hair, a red shirt with thin black horizontal stripes, black shorts and white shoes. He smiles and greets the viewer. He has exactly two arms: one hand holds his small blue blanket against his chest, and his other hand is raised to wave. Both arms are fully visible and clearly connected to his shoulders. His feet are together and planted flat. Clean black outlines and gentle rounded cartoon shading matching the reference. Full body centered with generous transparent padding. Just this one character and pose, no other figures, no text or scenery, truly transparent background.
+
 ## 五角色走路圖集提示詞（內建 imagegen）
 
 Create a friendly Peanuts cartoon game sprite sheet on a transparent background. Landscape image, 6 columns by 4 rows, 24 separate full-body figures, equal cells with generous clear padding. No text or scenery. Row 1 Snoopy in his red collar; row 2 Charlie Brown in yellow zigzag shirt and black shorts; row 3 Lucy in blue dress; row 4 Linus in red striped shirt, black shorts, carrying a small blue blanket. All are cheerful and fully clothed as usual, with clean black outlines and gentle rounded shading. In each row show six consistent animation poses at equal size: standing, waving, walking with left foot forward, a passing step, walking with right foot forward, the opposite passing step. Walking poses face right, clearly alternate the two feet, keep head and torso steady, and keep feet at a common baseline. Keep every figure fully within its cell. No bird. Truly transparent background.

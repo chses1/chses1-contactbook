@@ -10,8 +10,9 @@
     tides:['fiddler-crab','seagull','waterbird','mudskipper'],
     nature:['rhinoceros-beetle','magpie','bee','butterfly']
   });
-  const atlasFiles={nature:'garden',forest:'forest',ocean:'ocean',tides:'tides',christmas:'christmas',snoopy:'snoopy-friends-v2',snoopyBird:'snoopy'};
+  const atlasFiles={nature:'garden',forest:'forest',ocean:'ocean',tides:'tides',christmas:'christmas',snoopy:'snoopy-friends-v2',snoopyBird:'snoopy',linusWave:'linus-wave-v3'};
   const atlases=new Map();
+  const linusWaveFrame=[262,164,611,1088,542,1252];
   // Alpha bounds and head/foot anchors measured from the 1536×1024 atlas.
   // Cropping each pose independently keeps its scale and planted foot stable.
   const peanutsFrames=[
@@ -73,7 +74,7 @@
     }
   }
   function preload(scene){
-    if(scene==='snoopy') preload('snoopyBird');
+    if(scene==='snoopy'){preload('snoopyBird');preload('linusWave');}
     if(!atlasFiles[scene]||atlases.has(scene)) return;
     const image=new Image();
     const entry={image,loaded:false,failed:false};atlases.set(scene,entry);
@@ -111,7 +112,8 @@
   }
   function position(a,t,w,h,motion=isGrounded(a)?groundMotion(a,t):null){
     const mobile=w<600,scale=clamp(w/1300,.55,1.25);
-    const size=Math.min(a.size*scale,w*.35,h*.30);
+    const characterScale=['charlie-brown','lucy','linus'].includes(a.kind)?2:1;
+    const size=Math.min(a.size*scale,w*.35,h*.30)*characterScale;
     const margin=size*.52;
     const routeWidth=Math.max(1,w-margin*2);
     const route=motion?.route??(a.routeStart+t/groundLegSeconds+(paceOffset(t+a.seed)-a.initialPaceOffset)*.018);
@@ -229,6 +231,17 @@
     ctx.restore();
   }
   function paintPeanuts(ctx,image,a,p,f){
+    if(a.kind==='linus'&&f.col===1){
+      const correction=atlases.get('linusWave');
+      if(correction?.loaded){
+        const [x,y,w,h,anchorX,footY]=linusWaveFrame;
+        const scale=p.size*.9/h;
+        ctx.drawImage(correction.image,x,y,w,h,(x-anchorX)*scale,p.size*.43+(y-footY)*scale,w*scale,h*scale);
+        return;
+      }
+      // Use the two-arm standing pose until the replacement has loaded.
+      f={...f,col:0};
+    }
     const [x,y,w,h,anchorX,footY]=peanutsFrames[f.row][f.col];
     const scale=p.size*.9/Math.max(...peanutsFrames[f.row].map(frame=>frame[3]));
     const dx=(x-anchorX)*scale,dy=p.size*.43+(y-footY)*scale;
