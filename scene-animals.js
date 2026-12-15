@@ -32,45 +32,47 @@
   // stay away from both edges, where the animal should turn straight back.
   const groundStages=[
     {action:'roam',seconds:11,distance:.23},
-    {action:'look',seconds:3,distance:0},
+    {action:'look',seconds:5,distance:0},
     {action:'roam',seconds:8,distance:.19},
-    {action:'idle',seconds:4,distance:0},
+    {action:'idle',seconds:5,distance:0},
     {action:'chase',seconds:10,distance:.26},
-    {action:'wave',seconds:3,distance:0},
+    {action:'wave',seconds:5,distance:0},
     {action:'roam',seconds:9,distance:.20},
     {action:'roll',seconds:2.5,distance:0},
     {action:'roam',seconds:5,distance:.12}
   ];
-  const groundLegSeconds=groundStages.reduce((sum,stage)=>sum+stage.seconds,0);
-  // In the water, buoyant characters can drift during a pose.
-  const actions=['roam','look','roam','wave','chase','idle','nod','roam','roll','look'];
-  const spans=[12,4,10,4,12,5,3,11,5,4];
-  const cycleLength=spans.reduce((a,b)=>a+b,0);
-  const pace=actions.map(action=>action==='chase'?1.25:action==='roam'?1:.75);
-  const averagePace=spans.reduce((sum,duration,i)=>sum+duration*pace[i],0)/cycleLength;
+  function motionStages(a){
+    const stages=groundStages.map(stage=>{
+      if(stage.action==='idle'&&a.kind==='capybara') return {...stage,action:'sleep',seconds:10};
+      if(stage.action==='roll'&&!canRoll(a.kind)) return {...stage,action:'nod',seconds:5};
+      return stage;
+    });
+    // The capybara atlas also has a seated pose, separate from sleeping.
+    if(a.kind==='capybara') stages.splice(6,0,{action:'sit',seconds:10,distance:0});
+    return stages;
+  }
   function actionState(a,t,action,progress){
     if(action==='roll'&&!canRoll(a.kind)) action='nod';
     const blinkPhase=(t+a.seed*.43)%(4.6+a.seed%3*.4);
     return {action,progress,blink:blinkPhase<.17};
   }
   function behavior(a,t){
-    const offset=a.seed;
-    const clock=(t+offset)%cycleLength;
-    let at=clock,index=0;
-    while(at>=spans[index]) at-=spans[index++];
-    return actionState(a,t,actions[index],at/spans[index]);
+    return groundMotion(a,t).state;
   }
   function groundMotion(a,t){
-    const clock=t+a.routeStart*groundLegSeconds;
-    const leg=Math.floor(clock/groundLegSeconds);
-    let remaining=clock%groundLegSeconds,distance=0;
-    for(const stage of groundStages){
+    const clock=t+a.routeStart*a.motionSeconds;
+    const leg=Math.floor(clock/a.motionSeconds);
+    let remaining=clock%a.motionSeconds,distance=0,movingTime=leg*a.movingSeconds;
+    for(const stage of a.stages){
       if(remaining<stage.seconds){
         const progress=remaining/stage.seconds;
-        return {route:leg+distance+stage.distance*progress,state:actionState(a,t,stage.action,progress)};
+        return {route:leg+distance+stage.distance*progress,
+          movingTime:movingTime+(stage.distance?remaining:0),
+          state:actionState(a,t,stage.action,progress)};
       }
       remaining-=stage.seconds;
       distance+=stage.distance;
+      if(stage.distance) movingTime+=stage.seconds;
     }
   }
   function preload(scene){
@@ -96,27 +98,18 @@
     a.routeStart=(2*index+.5)/actors.length;
     const lane=actors.filter(other=>other.lane===a.lane);
     a.lanePosition=(lane.indexOf(a)+.5)/lane.length;
-    a.initialPaceOffset=paceOffset(a.seed);
+    a.stages=motionStages(a);
+    a.motionSeconds=a.stages.reduce((sum,stage)=>sum+stage.seconds,0);
+    a.movingSeconds=a.stages.reduce((sum,stage)=>sum+(stage.distance?stage.seconds:0),0);
   });
-  function paceOffset(clock){
-    // Offset from the average pace stays bounded, so different actions won't
-    // gradually bunch the actors together.
-    let remaining=clock%cycleLength,offset=0;
-    for(let i=0;i<spans.length;i++){
-      const duration=Math.min(remaining,spans[i]);
-      offset+=duration*(pace[i]-averagePace);
-      remaining-=duration;
-      if(remaining<=0) break;
-    }
-    return offset;
-  }
-  function position(a,t,w,h,motion=isGrounded(a)?groundMotion(a,t):null){
+  function position(a,t,w,h,motion=groundMotion(a,t)){
+    motion??=groundMotion(a,t);
     const mobile=w<600,scale=clamp(w/1300,.55,1.25);
     const characterScale=['charlie-brown','lucy','linus'].includes(a.kind)?2:1;
     const size=Math.min(a.size*scale,w*.35,h*.30)*characterScale;
     const margin=size*.52;
     const routeWidth=Math.max(1,w-margin*2);
-    const route=motion?.route??(a.routeStart+t/groundLegSeconds+(paceOffset(t+a.seed)-a.initialPaceOffset)*.018);
+    const route=motion.route;
     const phase=((route%2)+2)%2;
     const facing=phase<1?1:-1;
     // Reflect any distance past an edge and face the return direction at once.
@@ -124,8 +117,8 @@
     const x=margin+routeWidth*across;
     const turning=across<.04||across>.96;
     let y;
-    if(a.lane==='water') y=h*(.20+a.lanePosition*.60+Math.sin(t*.13+a.seed)*.045);
-    else if(a.lane==='air') y=h*(.16+a.lanePosition*.43+Math.sin(t*.20+a.seed)*.045);
+    if(a.lane==='water') y=h*(.20+a.lanePosition*.60+Math.sin(motion.movingTime*.13+a.seed)*.045);
+    else if(a.lane==='air') y=h*(.16+a.lanePosition*.43+Math.sin(motion.movingTime*.20+a.seed)*.045);
     else if(a.lane==='shore') y=h*(.87-.46*x/w+(a.lanePosition-.5)*.13);
     else y=h*(.63+a.lanePosition*.27+Math.sin(x/w*TAU+a.seed)*.025);
     // Keep all characters within view, including on phones and short screens.
@@ -145,7 +138,7 @@
     let row=a.row,col=state.blink?1:0,rotation=0,stretch=1,bob=0,stride=0;
     const moving=state.action==='roam'||state.action==='chase';
     const gait=t*(state.action==='chase'?9:6)+a.seed;
-    if(isBird(a)){
+    if(isBird(a)&&moving){
       // The other three bird frames depict standing or greeting on land.
       const flap=Math.sin(t*7+a.seed);
       return {row,col:3,rotation:Math.sin(t*.9+a.seed)*.085,stretch:1+flap*.055,bob:flap*2,stride};
@@ -175,7 +168,8 @@
       if(state.action==='roam') col=Math.sin(t*1.3+a.seed)>.45?3:state.blink?1:0;
     }
     if(a.kind==='capybara'){
-      if(state.action==='idle'){row=1;col=3;}
+      if(state.action==='sleep'){row=1;col=3;}
+      if(state.action==='sit'){row=2;col=state.blink?1:0;}
       if(state.action==='nod'){row=1;col=2;}
       if(moving){row=1;col=Math.sin(gait)>0?0:1;}
       if(state.action==='wave'&&wave>.35){row=2;col=2;}
@@ -203,7 +197,7 @@
     }
   }
   function paint(ctx,image,a,p,state,t){
-    const visibleState=p.turning&&!isPeanutsWalker(a)?{...state,action:'roam'}:state;
+    const visibleState=state;
     const f=isPeanutsWalker(a)?walkingPose(a,p,visibleState):pose(a,visibleState,t);
     const columns=isPeanutsWalker(a)?6:4;
     const cellW=image.naturalWidth/columns,cellH=image.naturalHeight/4;
@@ -270,15 +264,9 @@
     if(!ctx||!cast[scene]||w<=0||h<=0) return;
     preload(scene);const atlas=atlases.get(scene);if(!atlas?.loaded) return;
     const actors=cast[scene].map(a=>{
-      const motion=isGrounded(a)?groundMotion(a,t):null;
-      return {a,p:position(a,t,w,h,motion),state:motion?.state??behavior(a,t)};
+      const motion=groundMotion(a,t);
+      return {a,p:position(a,t,w,h,motion),state:motion.state};
     });
-    // Keep synchronized swimming poses without overriding any ground stops.
-    for(const item of actors){
-      if(item.a.lane!=='water') continue;
-      const leader=item.a.pair?actors.find(other=>other.a.pair===item.a.pair):null;
-      if(leader?.state.action==='chase') item.state={...item.state,action:'chase'};
-    }
     actors.sort((a,b)=>a.p.y-b.p.y);
     for(const item of actors){
       const artwork=scene==='snoopy'&&item.a.kind==='woodstock'?atlases.get('snoopyBird'):atlas;
