@@ -10,7 +10,10 @@ const FONT_STACKS = {
   default:'"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif',
   rounded:'"jf open 粉圓 2.1","GenJyuuGothic","M PLUS Rounded 1c","Noto Sans TC","Microsoft JhengHei",sans-serif',
   kai:'"BiauKai","DFKai-SB","標楷體","KaiTi","Noto Serif TC",serif',
-  iansui:'"Bpmf Iansui","Noto Sans TC","Microsoft JhengHei",sans-serif'
+  iansui:'"Bpmf Iansui","Noto Sans TC","Microsoft JhengHei",sans-serif',
+  naikai:'"Naikai Font","Noto Sans TC","Microsoft JhengHei",sans-serif',
+  chenyu:'"ChenYuluoyan","Noto Sans TC","Microsoft JhengHei",sans-serif',
+  maoken:'"Maoken Assorted Sans TC","Noto Sans TC","Microsoft JhengHei",sans-serif'
 };
 const BOOK_FIELDS = [
   ['homework','今日功課'],
@@ -105,7 +108,7 @@ function normalizePhoneticMode(settings={}){
 }
 function normalizeFontFamily(settings={}){
   const key=settings.fontFamily || 'default';
-  return ['default','rounded','kai'].includes(key) ? key : 'default';
+  return ['default','rounded','kai','naikai','chenyu','maoken'].includes(key) ? key : 'default';
 }
 function normalizeState(s={}){
   return {
@@ -337,6 +340,7 @@ function installLayoutResizers(){
   window.addEventListener('resize',()=>{ applyLayout(); fitBookTextSoon(); });
   document.addEventListener('fullscreenchange',()=>setTimeout(()=>{ applyLayout(); fitBookTextSoon(); },80));
   document.fonts?.ready.then(()=>fitBookTextSoon());
+  document.fonts?.addEventListener('loadingdone',()=>fitBookTextSoon());
 }
 function installResponsiveSizing(){
   if(!window.ResizeObserver) return;
@@ -544,7 +548,11 @@ function wireEvents(){
   refs.alignLeftBtn.onclick=()=>setBookAlign('left');
   refs.alignCenterBtn.onclick=()=>setBookAlign('center');
   refs.alignRightBtn.onclick=()=>setBookAlign('right');
-  refs.fontFamilySelect.onchange=()=>{ state.settings.fontFamily=refs.fontFamilySelect.value; applyFontScale(); fitBookTextSoon(); save(); };
+  refs.fontFamilySelect.onchange=()=>{
+    state.settings.fontFamily=refs.fontFamilySelect.value;
+    if(['naikai','chenyu','maoken'].includes(state.settings.fontFamily)&&normalizePhoneticMode(state.settings)==='font') state.settings.phoneticMode='none';
+    applyFontScale();renderBook();renderMorning();fitBookTextSoon();save();
+  };
   refs.formatBtn.onclick=()=>toggleFormatPanel();
 
   refs.editBtn.onclick=()=>{ editMode=!editMode; renderBook(); };
@@ -716,6 +724,8 @@ function applyFormatSettings(){
   const family=FONT_STACKS[effectiveFontKey]||FONT_STACKS.default;
   refs.bookDisplay.dataset.fontFamily=effectiveFontKey;
   refs.editor.dataset.fontFamily=fontKey;
+  if(refs.morningDisplay) refs.morningDisplay.dataset.fontFamily=effectiveFontKey;
+  if(refs.morningEditor) refs.morningEditor.dataset.fontFamily=fontKey;
   refs.bookDisplay.dataset.phoneticMode=mode;
   refs.editor.dataset.phoneticMode=mode;
   if(refs.morningDisplay) refs.morningDisplay.dataset.phoneticMode=mode;
