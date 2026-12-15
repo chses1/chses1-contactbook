@@ -8,7 +8,6 @@ const firebaseConfig = window.CSES_FIREBASE_CONFIG || {};
 const classConfig = window.CSES_CLASS_CONFIG || {};
 const FONT_STACKS = {
   default:'"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif',
-  rounded:'"jf open 粉圓 2.1","GenJyuuGothic","M PLUS Rounded 1c","Noto Sans TC","Microsoft JhengHei",sans-serif',
   kai:'"BiauKai","DFKai-SB","標楷體","KaiTi","Noto Serif TC",serif',
   iansui:'"Bpmf Iansui","Noto Sans TC","Microsoft JhengHei",sans-serif',
   naikai:'"Naikai Font","Noto Sans TC","Microsoft JhengHei",sans-serif',
@@ -108,7 +107,10 @@ function normalizePhoneticMode(settings={}){
 }
 function normalizeFontFamily(settings={}){
   const key=settings.fontFamily || 'default';
-  return ['default','rounded','kai','naikai','chenyu','maoken'].includes(key) ? key : 'default';
+  return ['default','kai','naikai','chenyu','maoken'].includes(key) ? key : 'default';
+}
+function normalizeTitleFontFamily(settings={}){
+  return !settings.titleFontFamily||settings.titleFontFamily==='inherit'?'inherit':normalizeFontFamily({fontFamily:settings.titleFontFamily});
 }
 function normalizeState(s={}){
   return {
@@ -124,6 +126,7 @@ function normalizeState(s={}){
       fontScale:s.settings?.fontScale || 1,
       lineHeightScale:s.settings?.lineHeightScale || 1,
       fontFamily:normalizeFontFamily(s.settings || {}),
+      titleFontFamily:normalizeTitleFontFamily(s.settings || {}),
       phoneticMode:normalizePhoneticMode(s.settings || {}),
       textAlign:s.settings?.textAlign || 'center',
       className:s.settings?.className || '',
@@ -553,6 +556,7 @@ function wireEvents(){
     if(['naikai','chenyu','maoken'].includes(state.settings.fontFamily)&&normalizePhoneticMode(state.settings)==='font') state.settings.phoneticMode='none';
     applyFontScale();renderBook();renderMorning();fitBookTextSoon();save();
   };
+  $('titleFontFamilySelect').onchange=()=>{state.settings.titleFontFamily=$('titleFontFamilySelect').value;applyTitleFont();save();};
   refs.formatBtn.onclick=()=>toggleFormatPanel();
 
   refs.editBtn.onclick=()=>{ editMode=!editMode; renderBook(); };
@@ -713,6 +717,15 @@ function setPhoneticMode(mode){
   save();
 }
 function applyFontScale(){ applyFormatSettings(); }
+function applyTitleFont(){
+  const key=normalizeTitleFontFamily(state.settings);
+  state.settings.titleFontFamily=key;
+  const effectiveKey=key==='inherit'?(normalizePhoneticMode(state.settings)==='font'?'iansui':normalizeFontFamily(state.settings)):key;
+  refs.lunarText.style.fontFamily=FONT_STACKS[effectiveKey]||FONT_STACKS.default;
+  refs.lunarText.style.fontSynthesis='none';
+  refs.lunarText.style.fontWeight=effectiveKey==='chenyu'?'100':'';
+  $('titleFontFamilySelect').value=key;
+}
 function applyFormatSettings(){
   const scale=state.settings.fontScale||1;
   const lineHeightScale=state.settings.lineHeightScale||1;
@@ -745,6 +758,7 @@ function applyFormatSettings(){
   refs.fontScaleLabel.textContent=Math.round(scale*100)+'%';
   refs.lineHeightLabel.textContent=Math.round(lineHeightScale*100)+'%';
   refs.fontFamilySelect.value=fontKey;
+  applyTitleFont();
   refs.phoneticModeSelect.value=mode;
 }
 function setBookAlign(align){ state.settings.textAlign=align; applyBookAlign(); fitBookTextSoon(); save(); }
@@ -1355,6 +1369,7 @@ function serializePublicShare(){
       fontScale:state.settings.fontScale,
       lineHeightScale:state.settings.lineHeightScale,
       fontFamily:state.settings.fontFamily,
+      titleFontFamily:state.settings.titleFontFamily,
       phoneticMode:'none',
       textAlign:'left',
       className:state.settings.className || ''
