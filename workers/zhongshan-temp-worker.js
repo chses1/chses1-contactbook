@@ -20,22 +20,33 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
   });
 }
 
-function parseTemperature(payload) {
+function parseDashboard(payload) {
   const data = typeof payload?.d?.Data === 'string' ? JSON.parse(payload.d.Data) : payload?.d?.Data;
-  const rawValue = String(data?.TempData?.Value ?? '').trim();
-  if (!/^-?\d+(?:\.\d+)?$/.test(rawValue)) return null;
-  const temperature = Number(rawValue);
-  if (!Number.isFinite(temperature) || temperature <= 0 || temperature > 60) return null;
+  const temperature = parseReading(data?.TempData?.Value);
+  const pm = data?.RtPmData;
+  const pm25 = parseReading(pm?.Value);
+  const level = Number(pm?.Status);
   return {
-    temperature: Math.round(temperature * 10) / 10,
+    temperature: temperature !== null && temperature > 0 && temperature <= 60
+      ? Math.round(temperature * 10) / 10 : null,
     observedAt: data?.TempData?.ObsTime || '',
     status: data?.TempData?.Status ?? null,
+    // The school's real-time PM2.5 status is separate from the city AQI forecast.
+    airQuality: pm25 !== null && pm25 >= 0 && Number.isInteger(level) && level >= 1 && level <= 6
+      ? { pm25, level, observedAt: pm.ObsTime || '' } : null,
     source: 'Clean Air TaoYuan',
     sourceUrl: DASHBOARD_URL
   };
 }
 
-async function fetchTemperature() {
+function parseReading(value) {
+  const rawValue = String(value ?? '').trim();
+  if (!/^-?\d+(?:\.\d+)?$/.test(rawValue)) return null;
+  const reading = Number(rawValue);
+  return Number.isFinite(reading) ? reading : null;
+}
+
+async function fetchDashboard() {
   const response = await fetch(DASHBOARD_DATA_URL, {
     method: 'POST',
     headers: {
@@ -46,8 +57,8 @@ async function fetchTemperature() {
     body: JSON.stringify({ school_id: '4' })
   });
   if (!response.ok) throw new Error(`upstream ${response.status}`);
-  const result = parseTemperature(await response.json());
-  if (!result) throw new Error('temperature not found');
+  const result = parseDashboard(await response.json());
+  if (result.temperature === null && !result.airQuality) throw new Error('school readings not found');
   return result;
 }
 
@@ -62,12 +73,12 @@ export default {
     }
 
     const cache = caches.default;
-    const cacheKey = new Request(new URL('/zhongshan-temp-cache-v1', request.url), { method: 'GET' });
+    const cacheKey = new Request(new URL('/zhongshan-temp-cache-v2', request.url), { method: 'GET' });
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
 
     try {
-      const data = await fetchTemperature();
+      const data = await fetchDashboard();
       const response = jsonResponse(data, 200, {
         'Cache-Control': `public, max-age=60, s-maxage=${CACHE_TTL_SECONDS}`
       });
@@ -76,7 +87,8 @@ export default {
     } catch (error) {
       return jsonResponse({
         temperature: null,
-        error: 'temperature_unavailable',
+        airQuality: null,
+        error: 'school_readings_unavailable',
         sourceUrl: DASHBOARD_URL
       }, 502, { 'Cache-Control': 'no-store' });
     }

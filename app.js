@@ -2,7 +2,7 @@ const STORAGE_KEY = 'cses-contactbook-attendance-v4';
 const OLD_KEYS = [];
 const CALENDAR_URL = 'https://docs.google.com/spreadsheets/d/1ZM1uJnE8VpXP-l4fADQ1fBhnINAu_ogUOjLC_BYznQs/edit?gid=0#gid=0';
 const AIR_DASHBOARD_URL = 'https://tyn-air.tydep.gov.tw/Dashboard/Dashboard.aspx?Id=4';
-const TEMP_REFRESH_MS = 10 * 60 * 1000;
+const SCHOOL_READINGS_REFRESH_MS = 10 * 60 * 1000;
 const FIREBASE_CDN_VERSION = '10.12.5';
 const firebaseConfig = window.CSES_FIREBASE_CONFIG || {};
 const classConfig = window.CSES_CLASS_CONFIG || {};
@@ -45,7 +45,7 @@ const $ = id => document.getElementById(id);
 const refs = {
   cloudModeLabel:$('cloudModeLabel'),cloudHint:$('cloudHint'),signInBtn:$('signInBtn'),shareAttendanceToggle:$('shareAttendanceToggle'),publishShareBtn:$('publishShareBtn'),copyShareBtn:$('copyShareBtn'),helpBtn:$('helpBtn'),signOutBtn:$('signOutBtn'),storageStatus:$('storageStatus'),
   shell:document.querySelector('.app-shell'),hero:document.querySelector('.hero-clock'),mainGrid:document.querySelector('.main-grid'),topResizeHandle:$('topResizeHandle'),morningResizeHandle:$('morningResizeHandle'),mainResizeHandle:$('mainResizeHandle'),
-  clock:$('clock'),clockHours:$('clockHours'),clockMinutes:$('clockMinutes'),clockSeconds:$('clockSeconds'),dateFull:$('dateFull'),weekText:$('weekText'),schoolTempLink:$('schoolTempLink'),lunarText:$('lunarText'),lateTime:$('lateTime'),lateHour:$('lateHour'),lateMinute:$('lateMinute'),timeStatus:$('timeStatus'),lateLegendOnTime:$('lateLegendOnTime'),lateLegendLate:$('lateLegendLate'),calendarBtn:$('calendarBtn'),swapPanelsBtn:$('swapPanelsBtn'),settingsBtn:$('settingsBtn'),fullscreenBtn:$('fullscreenBtn'),formatBtn:$('formatBtn'),formatPanel:$('formatPanel'),fontDownBtn:$('fontDownBtn'),fontUpBtn:$('fontUpBtn'),lineHeightDownBtn:$('lineHeightDownBtn'),lineHeightUpBtn:$('lineHeightUpBtn'),lineHeightLabel:$('lineHeightLabel'),phoneticModeSelect:$('phoneticModeSelect'),alignLeftBtn:$('alignLeftBtn'),alignCenterBtn:$('alignCenterBtn'),alignRightBtn:$('alignRightBtn'),fontScaleLabel:$('fontScaleLabel'),fontFamilySelect:$('fontFamilySelect'),
+  clock:$('clock'),clockHours:$('clockHours'),clockMinutes:$('clockMinutes'),clockSeconds:$('clockSeconds'),dateFull:$('dateFull'),weekText:$('weekText'),schoolTempLink:$('schoolTempLink'),schoolAirLink:$('schoolAirLink'),lunarText:$('lunarText'),lateTime:$('lateTime'),lateHour:$('lateHour'),lateMinute:$('lateMinute'),timeStatus:$('timeStatus'),lateLegendOnTime:$('lateLegendOnTime'),lateLegendLate:$('lateLegendLate'),calendarBtn:$('calendarBtn'),swapPanelsBtn:$('swapPanelsBtn'),settingsBtn:$('settingsBtn'),fullscreenBtn:$('fullscreenBtn'),formatBtn:$('formatBtn'),formatPanel:$('formatPanel'),fontDownBtn:$('fontDownBtn'),fontUpBtn:$('fontUpBtn'),lineHeightDownBtn:$('lineHeightDownBtn'),lineHeightUpBtn:$('lineHeightUpBtn'),lineHeightLabel:$('lineHeightLabel'),phoneticModeSelect:$('phoneticModeSelect'),alignLeftBtn:$('alignLeftBtn'),alignCenterBtn:$('alignCenterBtn'),alignRightBtn:$('alignRightBtn'),fontScaleLabel:$('fontScaleLabel'),fontFamilySelect:$('fontFamilySelect'),
   datePicker:$('datePicker'),selectedDateLabel:$('selectedDateLabel'),editBtn:$('editBtn'),copyModeBtn:$('copyModeBtn'),writingModeBtn:$('writingModeBtn'),viewModeBtn:$('viewModeBtn'),bookDisplay:$('bookDisplay'),editor:$('editor'),
   homeworkCard:$('homeworkCard'),reminderCard:$('reminderCard'),testCard:$('testCard'),noteCard:$('noteCard'),teacherCard:$('teacherCard'),emptyBookMessage:$('emptyBookMessage'),
   homeworkView:$('homeworkView'),reminderView:$('reminderView'),testView:$('testView'),noteView:$('noteView'),teacherView:$('teacherView'),
@@ -182,7 +182,7 @@ function init(){
   if(cloud.parentShareId) renderParentShareLoading();
   else renderAll();
   installScreenWakeLock();
-  initSchoolTemperature();
+  initSchoolReadings();
   initCloud();
 }
 function updateLateTimeDisplay(){
@@ -451,23 +451,37 @@ function parseProxyTemperature(payload){
   const value=Number(rawValue);
   return Number.isFinite(value) && value>0 && value<=60 ? value : null;
 }
-async function fetchSchoolTemperature(){
-  const proxyUrl=getTemperatureProxyUrl();
-  if(!proxyUrl){ setSchoolTemperature(null); return; }
-  try{
-    const response=await fetch(proxyUrl,{cache:'no-store'});
-    if(!response.ok) throw new Error(`temperature source ${response.status}`);
-    const temperature=parseProxyTemperature(await response.json());
-    if(temperature===null) throw new Error('temperature not found');
-    setSchoolTemperature(temperature);
-  }catch(err){
-    setSchoolTemperature(null);
-  }
+const AIR_LEVEL_LABELS = ['暫無資料', '良好', '普通', '偏差', '不良', '很差', '危害'];
+function setSchoolAirQuality(reading){
+  const link=refs.schoolAirLink;
+  if(!link) return;
+  const level=reading?.level;
+  const valid=Number.isInteger(level) && level>=1 && level<=6
+    && Number.isFinite(reading?.pm25) && reading.pm25>=0;
+  link.dataset.level=String(valid ? level : 0);
+  link.textContent=`空氣品質 · ${AIR_LEVEL_LABELS[valid ? level : 0]}`;
+  link.title=valid
+    ? `中山國小 PM₂.₅ ${reading.pm25} μg/m³${reading.observedAt ? ' · '+reading.observedAt : ''}`
+    : '點擊查看中山國小空氣品質';
 }
-function initSchoolTemperature(){
+async function fetchSchoolReadings(){
+  const proxyUrl=getTemperatureProxyUrl();
+  let payload=null;
+  if(proxyUrl){
+    try{
+      const response=await fetch(proxyUrl,{cache:'no-store'});
+      if(response.ok) payload=await response.json();
+    }catch(err){}
+  }
+  setSchoolTemperature(parseProxyTemperature(payload));
+  setSchoolAirQuality(payload?.airQuality);
+}
+function initSchoolReadings(){
+  if(cloud.parentShareId) return;
   setSchoolTemperature(null);
-  fetchSchoolTemperature();
-  setInterval(fetchSchoolTemperature,TEMP_REFRESH_MS);
+  setSchoolAirQuality(null);
+  fetchSchoolReadings();
+  setInterval(fetchSchoolReadings,SCHOOL_READINGS_REFRESH_MS);
 }
 function tick(){
   const n=new Date();

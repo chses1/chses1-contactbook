@@ -2089,3 +2089,15 @@ body.panels-single .app-shell .main-grid > .panel{grid-column:1!important;grid-r
   .contact-hidden.morning-visible .morning-panel{order:1}
   .contact-hidden.morning-visible .attendance-panel{order:2}
 }
+
+.school-readings{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;max-width:100%}
+.school-readings .school-temp{font-size:clamp(13px,calc(16px * var(--hero-scale)),18px)!important;padding:5px 9px!important}
+.school-air{background:var(--air-bg,#475569);color:var(--air-text,#fff);border-color:var(--air-border,#94a3b8)}
+.school-air[data-level="1"]{--air-bg:#216449;--air-border:#6ee7a5}
+.school-air[data-level="2"]{--air-bg:#f9d85d;--air-text:#392d02;--air-border:#ffe897}
+.school-air[data-level="3"]{--air-bg:#ed8c45;--air-text:#3b1c07;--air-border:#ffc292}
+.school-air[data-level="4"]{--air-bg:#aa2534;--air-border:#fda4af}
+.school-air[data-level="5"]{--air-bg:#713b93;--air-border:#d8b4fe}
+.school-air[data-level="6"]{--air-bg:#742741;--air-border:#f5a3b9}
+.parent-share-mode .school-readings{display:none}
+@media(max-width:1050px){.school-readings{justify-content:center}}

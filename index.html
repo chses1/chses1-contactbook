@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261214-settings" />
+  <link rel="stylesheet" href="style.css?v=20261215-school-air" />
 </head>
 <body>
   <div id="sceneArtwork" class="scene-artwork" aria-hidden="true"></div>
@@ -14,7 +14,10 @@
       <section class="date-block">
         <div id="lunarText" class="lunar-pill">班級聯絡簿</div>
         <div id="dateFull" class="date-full">----</div>
-        <a id="schoolTempLink" class="school-temp temp-unknown" href="https://tyn-air.tydep.gov.tw/Dashboard/Dashboard.aspx?Id=4" target="_blank" rel="noopener">氣溫暫無資料</a>
+        <div class="school-readings">
+          <a id="schoolTempLink" class="school-temp temp-unknown" href="https://tyn-air.tydep.gov.tw/Dashboard/Dashboard.aspx?Id=4" target="_blank" rel="noopener">氣溫暫無資料</a>
+          <a id="schoolAirLink" class="school-temp school-air" data-level="0" href="https://tyn-air.tydep.gov.tw/Dashboard/Dashboard.aspx?Id=4" target="_blank" rel="noopener">空氣品質 · 暫無資料</a>
+        </div>
       </section>
       <section class="clock-block">
         <div class="clock-card">
@@ -382,7 +385,7 @@
 
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
-  <script src="app.js?v=20261214-settings"></script>
+  <script src="app.js?v=20261215-school-air"></script>
   <script src="scene-animals.js?v=20261214-natural-poses"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261211-window-3d"></script>
