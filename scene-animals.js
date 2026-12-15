@@ -1,21 +1,30 @@
 (() => {
   'use strict';
-  // Transparent character atlases: four poses per row, four rows.
+  // Transparent character atlases; the Peanuts walking cast uses six poses.
   // Characters use their own textures, soft lighting and expressions, rather
   // than geometric icons. Only the current scene's atlas is loaded.
   const species=Object.freeze({
-    snoopy:['snoopy','woodstock'],
+    snoopy:['snoopy','woodstock','charlie-brown','lucy','linus'],
     christmas:['capybara'],forest:['muntjac','forest-bird','sika-deer','butterfly'],
     ocean:['jellyfish','whale-shark','clownfish','sea-turtle'],
     tides:['fiddler-crab','seagull','waterbird','mudskipper'],
     nature:['rhinoceros-beetle','magpie','bee','butterfly']
   });
-  const atlasFiles={nature:'garden',forest:'forest',ocean:'ocean',tides:'tides',christmas:'christmas',snoopy:'snoopy'};
+  const atlasFiles={nature:'garden',forest:'forest',ocean:'ocean',tides:'tides',christmas:'christmas',snoopy:'snoopy-friends-v2',snoopyBird:'snoopy'};
   const atlases=new Map();
+  // Alpha bounds and head/foot anchors measured from the 1536×1024 atlas.
+  // Cropping each pose independently keeps its scale and planted foot stable.
+  const peanutsFrames=[
+    [[90,23,145,215,162,238],[337,23,141,215,407,238],[584,24,145,213,656,237],[831,24,145,213,903,237],[1081,24,146,212,1154,236],[1321,24,143,213,1392,237]],
+    [[89,267,130,239,154,506],[333,267,148,239,398,506],[585,265,136,240,649,505],[829,265,135,240,896,505],[1073,265,144,240,1144,505],[1323,265,132,241,1387,506]],
+    [[77,529,140,240,146,769],[318,530,157,239,387,769],[565,529,145,239,633,768],[810,529,142,239,880,768],[1064,529,148,239,1133,768],[1312,530,143,239,1383,769]],
+    [[91,792,144,224,148,1016],[334,792,142,223,390,1015],[573,792,144,223,632,1015],[824,791,139,224,884,1015],[1075,791,139,224,1135,1015],[1325,792,139,223,1386,1015]]
+  ];
   const TAU=Math.PI*2;
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   const smooth=n=>n*n*(3-2*n);
   const isGrounded=a=>a.lane==='ground'||a.lane==='shore';
+  const isPeanutsWalker=a=>['snoopy','charlie-brown','lucy','linus'].includes(a.kind);
   const isBird=a=>['forest-bird','magpie','seagull','woodstock'].includes(a.kind);
   const canRoll=kind=>['capybara','sea-turtle','mudskipper','bee','butterfly'].includes(kind);
   // Each leg covers the full width. Stops are part of the route so they
@@ -64,6 +73,7 @@
     }
   }
   function preload(scene){
+    if(scene==='snoopy') preload('snoopyBird');
     if(!atlasFiles[scene]||atlases.has(scene)) return;
     const image=new Image();
     const entry={image,loaded:false,failed:false};atlases.set(scene,entry);
@@ -73,7 +83,7 @@
   }
   const actor=(kind,row,lane,size,seed,pair=0)=>({kind,row,lane,size,seed,pair});
   const cast={
-    snoopy:[actor('snoopy',0,'ground',200,0),actor('woodstock',1,'air',88,12),actor('woodstock',3,'air',72,32)],
+    snoopy:[actor('snoopy',0,'ground',200,0),actor('woodstock',1,'air',88,12),actor('charlie-brown',1,'ground',188,21),actor('lucy',2,'ground',185,38),actor('linus',3,'ground',182,53)],
     christmas:[actor('capybara',0,'ground',190,0,1),actor('capybara',0,'ground',166,27,1),actor('capybara',0,'ground',151,44),actor('capybara',0,'ground',174,62)],
     forest:[actor('muntjac',0,'ground',170,2,1),actor('sika-deer',2,'ground',188,10,1),actor('forest-bird',1,'air',110,21),actor('forest-bird',1,'air',92,33),actor('butterfly',3,'air',85,41),actor('butterfly',3,'air',70,57)],
     ocean:[actor('jellyfish',0,'water',145,0),actor('jellyfish',0,'water',110,26),actor('whale-shark',1,'water',265,12),actor('clownfish',2,'water',112,3,2),actor('clownfish',2,'water',88,10,2),actor('sea-turtle',3,'water',177,36)],
@@ -118,7 +128,16 @@
     else y=h*(.63+a.lanePosition*.27+Math.sin(x/w*TAU+a.seed)*.025);
     // Keep all characters within view, including on phones and short screens.
     y=clamp(y,size*.65,h-size*.54-(mobile?12:8));
-    return {x,y,size,facing,turning};
+    return {x,y,size,facing,turning,travel:route*routeWidth};
+  }
+  function walkingPose(a,p,state){
+    // A complete left/right step advances a fixed distance on the ground.
+    // Pausing freezes travel, so feet and the body both stop immediately.
+    const phase=((p.travel/(p.size*.42))%1+1)%1;
+    const moving=state.action==='roam'||state.action==='chase';
+    const frame=moving ? 2+Math.floor(phase*4) : ['wave','look'].includes(state.action)?1:0;
+    return {row:a.row,col:frame,rotation:0,stretch:1,stride:moving?Math.sin(phase*TAU):0,
+      bob:moving ? -(Math.sin(phase*TAU*2)**2)*p.size*.006 : 0};
   }
   function pose(a,state,t){
     let row=a.row,col=state.blink?1:0,rotation=0,stretch=1,bob=0,stride=0;
@@ -160,11 +179,6 @@
       if(state.action==='wave'&&wave>.35){row=2;col=2;}
       if(state.action==='roll'){row=0;col=3;}
     }
-    if(a.kind==='snoopy'){
-      if(moving){col=3;rotation=Math.sin(gait)*.025;}
-      if(state.action==='idle'){row=2;col=state.blink?1:0;}
-      if(state.action==='nod'){row=2;col=3;bob-=Math.abs(Math.sin(gait*.5))*5;}
-    }
     return {row,col,rotation,stretch,bob,stride};
   }
   function drawFrame(ctx,image,sx,sy,sw,sh,size,stride,drawHeight=size){
@@ -187,28 +201,57 @@
     }
   }
   function paint(ctx,image,a,p,state,t){
-    const visibleState=p.turning?{...state,action:'roam'}:state;
-    const f=pose(a,visibleState,t),cellW=image.naturalWidth/4,cellH=image.naturalHeight/4;
+    const visibleState=p.turning&&!isPeanutsWalker(a)?{...state,action:'roam'}:state;
+    const f=isPeanutsWalker(a)?walkingPose(a,p,visibleState):pose(a,visibleState,t);
+    const columns=isPeanutsWalker(a)?6:4;
+    const cellW=image.naturalWidth/columns,cellH=image.naturalHeight/4;
     const breathing=isGrounded(a)?1:1+Math.sin(t*1.4+a.seed)*.009;
     // A soft ground contact shadow joins the textured character to the scene.
     if(isGrounded(a)){
       ctx.save();ctx.fillStyle='rgba(62,53,47,.13)';ctx.beginPath();
-      ctx.ellipse(p.x,p.y+p.size*.35,p.size*.27,p.size*.038,0,0,TAU);ctx.fill();ctx.restore();
+      ctx.ellipse(p.x,p.y+p.size*(isPeanutsWalker(a)?.43:.35),p.size*.27,p.size*.038,0,0,TAU);ctx.fill();ctx.restore();
     }
     ctx.save();ctx.translate(p.x,p.y+f.bob);
     ctx.scale(p.facing,1);ctx.rotate(f.rotation);
     ctx.scale(breathing*(2-f.stretch),breathing*f.stretch);
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    if(a.kind==='snoopy'||a.kind==='woodstock'){
+    if(isPeanutsWalker(a)){
+      paintPeanuts(ctx,image,a,p,f);
+    }else if(a.kind==='woodstock'){
       // The generated atlas has unequal row padding; keep every pose whole.
       const rows=[0,.28,.5,.78,1];
       const sourceY=rows[f.row]*image.naturalHeight;
       const sourceH=(rows[f.row+1]-rows[f.row])*image.naturalHeight;
       drawFrame(ctx,image,f.col*cellW+.5,sourceY+.5,cellW-1,sourceH-1,p.size,0,p.size*sourceH/cellW);
     }else{
-      drawFrame(ctx,image,f.col*cellW+.5,f.row*cellH+.5,cellW-1,cellH-1,p.size,f.stride);
+      drawFrame(ctx,image,f.col*cellW+.5,f.row*cellH+.5,cellW-1,cellH-1,p.size,f.stride,isPeanutsWalker(a)?p.size*cellH/cellW:p.size);
     }
     ctx.restore();
+  }
+  function paintPeanuts(ctx,image,a,p,f){
+    const [x,y,w,h,anchorX,footY]=peanutsFrames[f.row][f.col];
+    const scale=p.size*.9/Math.max(...peanutsFrames[f.row].map(frame=>frame[3]));
+    const dx=(x-anchorX)*scale,dy=p.size*.43+(y-footY)*scale;
+    if(!f.stride){ctx.drawImage(image,x,y,w,h,dx,dy,w*scale,h*scale);return;}
+    // Preserve the head and torso. Below the hips the two legs swing in
+    // opposite directions; only the advancing foot lifts off the ground.
+    const hip=.73,bands=12,split=clamp(anchorX-x,w*.25,w*.75);
+    ctx.drawImage(image,x,y,w,h*hip,dx,dy,w*scale,h*hip*scale);
+    for(let band=0;band<bands;band++){
+      const top=hip+(1-hip)*band/bands;
+      const height=Math.min(1-top,(1-hip)/bands+.002);
+      const blend=((band+1)/bands)**1.5;
+      for(const side of [-1,1]){
+        const sourceX=side===-1?x:x+split;
+        const sourceWidth=side===-1?split:w-split;
+        const offsetX=side===-1?0:split*scale;
+        const swing=f.stride*side;
+        ctx.drawImage(image,sourceX,y+top*h,sourceWidth,height*h,
+          dx+offsetX+swing*p.size*.028*blend,
+          dy+top*h*scale-Math.max(0,swing)*p.size*.016*blend,
+          sourceWidth*scale,height*h*scale);
+      }
+    }
   }
   function draw(ctx,scene,w,h,t){
     if(!ctx||!cast[scene]||w<=0||h<=0) return;
@@ -224,7 +267,10 @@
       if(leader?.state.action==='chase') item.state={...item.state,action:'chase'};
     }
     actors.sort((a,b)=>a.p.y-b.p.y);
-    for(const item of actors) paint(ctx,atlas.image,item.a,item.p,item.state,t);
+    for(const item of actors){
+      const artwork=scene==='snoopy'&&item.a.kind==='woodstock'?atlases.get('snoopyBird'):atlas;
+      if(artwork?.loaded) paint(ctx,artwork.image,item.a,item.p,item.state,t);
+    }
   }
   window.CSES_SCENE_ANIMALS=Object.freeze({draw,preload,species});
 })();
