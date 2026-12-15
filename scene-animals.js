@@ -1,21 +1,22 @@
 (() => {
   'use strict';
-  // Original transparent 3D character atlases: four poses per row, four rows.
+  // Transparent character atlases: four poses per row, four rows.
   // Characters use their own textures, soft lighting and expressions, rather
   // than geometric icons. Only the current scene's atlas is loaded.
   const species=Object.freeze({
+    snoopy:['snoopy','woodstock'],
     christmas:['capybara'],forest:['muntjac','forest-bird','sika-deer','butterfly'],
     ocean:['jellyfish','whale-shark','clownfish','sea-turtle'],
     tides:['fiddler-crab','seagull','waterbird','mudskipper'],
     nature:['rhinoceros-beetle','magpie','bee','butterfly']
   });
-  const atlasFiles={nature:'garden',forest:'forest',ocean:'ocean',tides:'tides',christmas:'christmas'};
+  const atlasFiles={nature:'garden',forest:'forest',ocean:'ocean',tides:'tides',christmas:'christmas',snoopy:'snoopy'};
   const atlases=new Map();
   const TAU=Math.PI*2;
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   const smooth=n=>n*n*(3-2*n);
   const isGrounded=a=>a.lane==='ground'||a.lane==='shore';
-  const isBird=a=>['forest-bird','magpie','seagull'].includes(a.kind);
+  const isBird=a=>['forest-bird','magpie','seagull','woodstock'].includes(a.kind);
   const canRoll=kind=>['capybara','sea-turtle','mudskipper','bee','butterfly'].includes(kind);
   // Each leg covers the full width. Stops are part of the route so they
   // stay away from both edges, where the animal should turn straight back.
@@ -72,6 +73,7 @@
   }
   const actor=(kind,row,lane,size,seed,pair=0)=>({kind,row,lane,size,seed,pair});
   const cast={
+    snoopy:[actor('snoopy',0,'ground',200,0),actor('woodstock',1,'air',88,12),actor('woodstock',3,'air',72,32)],
     christmas:[actor('capybara',0,'ground',190,0,1),actor('capybara',0,'ground',166,27,1),actor('capybara',0,'ground',151,44),actor('capybara',0,'ground',174,62)],
     forest:[actor('muntjac',0,'ground',170,2,1),actor('sika-deer',2,'ground',188,10,1),actor('forest-bird',1,'air',110,21),actor('forest-bird',1,'air',92,33),actor('butterfly',3,'air',85,41),actor('butterfly',3,'air',70,57)],
     ocean:[actor('jellyfish',0,'water',145,0),actor('jellyfish',0,'water',110,26),actor('whale-shark',1,'water',265,12),actor('clownfish',2,'water',112,3,2),actor('clownfish',2,'water',88,10,2),actor('sea-turtle',3,'water',177,36)],
@@ -158,12 +160,17 @@
       if(state.action==='wave'&&wave>.35){row=2;col=2;}
       if(state.action==='roll'){row=0;col=3;}
     }
+    if(a.kind==='snoopy'){
+      if(moving){col=3;rotation=Math.sin(gait)*.025;}
+      if(state.action==='idle'){row=2;col=state.blink?1:0;}
+      if(state.action==='nod'){row=2;col=3;bob-=Math.abs(Math.sin(gait*.5))*5;}
+    }
     return {row,col,rotation,stretch,bob,stride};
   }
-  function drawFrame(ctx,image,sx,sy,sw,sh,size,stride){
+  function drawFrame(ctx,image,sx,sy,sw,sh,size,stride,drawHeight=size){
     const half=size/2;
     if(!stride){
-      ctx.drawImage(image,sx,sy,sw,sh,-half,-half,size,size);
+      ctx.drawImage(image,sx,sy,sw,sh,-half,-drawHeight/2,size,drawHeight);
       return;
     }
     // Keep the torso fixed and animate the legs in opposite directions.
@@ -192,7 +199,15 @@
     ctx.scale(p.facing,1);ctx.rotate(f.rotation);
     ctx.scale(breathing*(2-f.stretch),breathing*f.stretch);
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    drawFrame(ctx,image,f.col*cellW+.5,f.row*cellH+.5,cellW-1,cellH-1,p.size,f.stride);
+    if(a.kind==='snoopy'||a.kind==='woodstock'){
+      // The generated atlas has unequal row padding; keep every pose whole.
+      const rows=[0,.28,.5,.78,1];
+      const sourceY=rows[f.row]*image.naturalHeight;
+      const sourceH=(rows[f.row+1]-rows[f.row])*image.naturalHeight;
+      drawFrame(ctx,image,f.col*cellW+.5,sourceY+.5,cellW-1,sourceH-1,p.size,0,p.size*sourceH/cellW);
+    }else{
+      drawFrame(ctx,image,f.col*cellW+.5,f.row*cellH+.5,cellW-1,cellH-1,p.size,f.stride);
+    }
     ctx.restore();
   }
   function draw(ctx,scene,w,h,t){

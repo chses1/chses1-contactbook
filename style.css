@@ -1977,6 +1977,9 @@ body[data-scene="nature"] .scene-artwork{display:block;background-image:url('ass
 body[data-scene="christmas"]{background:#b4cfcc}
 body[data-scene="christmas"] .scene-artwork{display:block;background-image:url('assets/scenes/christmas.jpg')}
 .christmas-swatch{background:#c6d8d5 url('assets/scenes/christmas.jpg') center/cover}
+body[data-scene="snoopy"]{background:#c9e8d0}
+body[data-scene="snoopy"] .scene-artwork{display:block;background-image:url('assets/scenes/snoopy.jpg')}
+.snoopy-swatch{background:#c9e8d0 url('assets/scenes/snoopy.jpg') left bottom/cover}
 .shuffle-option{display:flex;align-items:center;gap:8px;margin-top:9px;color:#3d5c4c;font-size:12px;font-weight:800;cursor:pointer}
 .shuffle-option input{width:16px;height:16px;accent-color:#4b9271;flex:none;margin:0}
 .shuffle-option span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

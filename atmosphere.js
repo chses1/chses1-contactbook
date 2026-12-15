@@ -7,7 +7,7 @@
   const dialog=$('atmosphereDialog');
   const storageKey='cses-classroom-atmosphere-v1';
   const soundNames={morning:'晨光鋼琴',ensemble:'晨風合奏',garden:'花瓣豎琴',spring:'春日新芽',summer:'夏日微光',winter:'秋冬暖光'};
-  const scenicThemes=['nature','ocean','forest','tides','christmas'];
+  const scenicThemes=['nature','ocean','forest','tides','christmas','snoopy'];
   const sceneInterval=5*60*1000;
   let sceneTimer=null, sceneRemaining=sceneInterval, sceneStarted=0;
   const shuffleBags={scene:[],sound:[]};
@@ -179,6 +179,14 @@
     }
     window.CSES_SCENE_ANIMALS?.draw(ctx,'christmas',width,height,elapsed);
   }
+  function drawSnoopy(){
+    // A light breeze carries tiny petals across the quiet neighborhood.
+    for(let i=0;i<12;i++){
+      const x=(width*(i*.193%1)+elapsed*(5+i%3))%(width+30)-15;
+      const y=height*(.13+(i*.137)%.74)+Math.sin(elapsed*.4+i)*12;
+      oval(x,y,3+i%2,1.8,'rgba(255,249,214,.65)',Math.sin(elapsed*.3+i));
+    }
+  }
   function draw(){
     if(!ctx) return;
     ctx.clearRect(0,0,width,height);
@@ -187,6 +195,7 @@
     else if(prefs.scene==='forest') drawForest();
     else if(prefs.scene==='tides') drawTides();
     else if(prefs.scene==='christmas'){drawChristmas();return;}
+    else if(prefs.scene==='snoopy') drawSnoopy();
     window.CSES_SCENE_ANIMALS?.draw(ctx,prefs.scene,width,height,elapsed);
   }
   function canAnimate(){
