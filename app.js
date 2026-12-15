@@ -822,9 +822,8 @@ function renderCopyBooks(){
       card.removeAttribute('style');
       card.style.setProperty('--card-weight',lines.length);
       card.dataset.lineCount=lines.length;
-      const dateTitle=`${Number(key.slice(5,7))}/${Number(key.slice(8,10))}`;
       const cardTitle=card.querySelector('h2');
-      cardTitle.textContent=dateTitle+(field==='homework'?'功課':cardTitle.textContent);
+      if(field==='homework') cardTitle.remove();
       const text=card.querySelector('.book-text');
       text.removeAttribute('id');
       text.innerHTML=formatBookText(lines,lineNumber,field,key);
@@ -1043,22 +1042,23 @@ function fitBookText(){
     : [refs.homeworkCard,refs.reminderCard,refs.testCard,refs.noteCard,refs.teacherCard,refs.morningCard].filter(card=>card && card.style.display!=='none' && !card.closest('.book-display')?.classList.contains('hidden'));
   const targets=Array.from(cards).map(card=>{
     const text=card.querySelector('.book-text'), title=card.querySelector('h2');
-    if(!text || !title) return null;
+    if(!text || (!title&&!copyMode)) return null;
     // Text can overflow inside its clipped container without changing the card's
     // scroll size, especially when vertical columns extend toward the left.
     const overflows=()=>{
-      if(card.scrollHeight>card.clientHeight+1 || card.scrollWidth>card.clientWidth+1 || text.scrollHeight>text.clientHeight+1 || text.scrollWidth>text.clientWidth+1 || title.scrollHeight>title.clientHeight+1 || title.scrollWidth>title.clientWidth+1) return true;
+      if(card.scrollHeight>card.clientHeight+1 || card.scrollWidth>card.clientWidth+1 || text.scrollHeight>text.clientHeight+1 || text.scrollWidth>text.clientWidth+1 || (title&&(title.scrollHeight>title.clientHeight+1 || title.scrollWidth>title.clientWidth+1))) return true;
       const bounds=text.getBoundingClientRect();
       return [...text.querySelectorAll('.book-line,.book-line > span')].some(line=>{
         const rect=line.getBoundingClientRect();
         return rect.left<bounds.left-1 || rect.right>bounds.right+1 || rect.top<bounds.top-1 || rect.bottom>bounds.bottom+1;
       });
     };
-    text.style.fontSize=''; title.style.fontSize='';
+    text.style.fontSize=''; if(title) title.style.fontSize='';
     const setSize=size=>{
       const priority=copyMode ? 'important' : '';
       text.style.setProperty('font-size',size+'px',priority);
-      title.style.setProperty('font-size',Math.min(size*.78,34*scale)+'px',priority);
+      title?.style.setProperty('font-size',Math.min(size*.78,34*scale)+'px',priority);
+      if(copyMode) text.style.setProperty('--copy-text-height',text.clientHeight+'px');
     };
     const display=copyMode ? card.closest('.book-display') : refs.bookDisplay;
     const minSize=copyMode ? .25 : (Number(display.dataset.visibleCount)>1 ? 12 : 14);
@@ -1072,7 +1072,7 @@ function fitBookText(){
     const setSize=size=>group.forEach(target=>target.setSize(size));
     const overflows=()=>group.some(target=>target.overflows());
     const minSize=Math.max(...group.map(target=>target.minSize));
-    let low=minSize,high=(copyMode?(copyDates.size===1?96:60):48)*scale,best=low;
+    let low=minSize,high=(copyMode?(copyDates.size===1||state.settings.writingMode!=='vertical'?96:60):48)*scale,best=low;
     for(let i=0;i<12;i++){
       const size=(low+high)/2;
       setSize(size);

@@ -1828,14 +1828,16 @@ body.copy-mode{overflow:hidden!important}
 .copy-book-display.horizontal-mode .book-card>div:not(.circle-icon){display:flex;flex-direction:column}
 .copy-book-display .book-card h2{flex:none;line-height:1.1;margin:0 0 3px}
 .copy-book-display .book-text{min-width:0;min-height:0;overflow:hidden}
-.copy-book-display.horizontal-mode .book-text{flex:1}
+.copy-book-display.horizontal-mode .book-text{flex:1;display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-start;justify-content:flex-start;gap:.12em .8em}
+.copy-book-display.horizontal-mode .book-line{flex:none;width:max-content;max-width:100%;margin:0;break-inside:avoid}
 .copy-book-display.vertical-mode{flex-direction:row-reverse;align-items:stretch}
 .copy-book-display.vertical-mode .book-card{display:flex;flex:var(--card-weight,1) 1 0;flex-direction:row-reverse;align-items:stretch;height:100%}
 .copy-book-display.vertical-mode .book-card>div:not(.circle-icon){display:flex;flex-direction:row-reverse;gap:1px;height:100%}
 .copy-book-display.vertical-mode .book-card h2{writing-mode:vertical-rl;margin:0}
-.copy-book-display.vertical-mode .book-text{display:flex;flex:1;flex-direction:row-reverse;height:100%}
-.copy-book-display.vertical-mode .book-line{display:flex;flex-direction:column}
-.copy-book-display.vertical-mode .book-line>span:last-child{writing-mode:vertical-rl}
+.copy-book-display.vertical-mode .book-text{display:flex;flex:1;flex-direction:row-reverse;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;justify-content:flex-start;gap:.5em;height:100%}
+.copy-book-display.vertical-mode .book-line{display:flex;flex:none;flex-direction:column;height:max-content!important;max-height:100%;min-height:0;margin:0}
+.copy-book-display.vertical-mode .line-no{align-self:flex-end}
+.copy-book-display.vertical-mode .book-line>span:last-child{display:block;flex:0 0 auto;height:auto!important;max-height:calc(var(--copy-text-height) - 1.63em);min-height:0;writing-mode:vertical-rl;text-orientation:mixed;text-align:start;white-space:normal;overflow-wrap:anywhere}
 .copy-books-empty{margin:auto;padding:clamp(1px,1cqw,12px);color:#516482;text-align:center;font-size:min(30px,8cqw,14cqh);font-weight:800;overflow-wrap:anywhere}
 @media(max-width:700px) and (orientation:portrait){
   .copy-mode .contact-panel{padding:16px 12px}
