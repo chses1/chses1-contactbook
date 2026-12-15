@@ -222,6 +222,9 @@
 .vertical-mode .book-line>span:last-child{display:inline;writing-mode:vertical-rl;text-orientation:mixed;text-align:center}
 .vertical-mode .line-no{display:block;margin:0 0 .18em;writing-mode:horizontal-tb;line-height:1;text-align:center}
 .vertical-mode .inline-token{display:inline-flex;writing-mode:horizontal-tb;line-height:1;align-items:center;justify-content:center;text-align:center;min-width:max-content}
+/* Use native font metrics for vertical text and horizontal digits. Fixed
+   line boxes can clip glyphs, falsely triggering font fitting at every size. */
+.vertical-mode .line-no,.vertical-mode .inline-token,.vertical-mode .book-line>span:last-child{line-height:normal}
 .vertical-mode[data-phonetic-mode="zhuyin"] .book-text{gap:calc(.85em * var(--book-line-height-scale,1))}
 .book-card>div:not(.circle-icon),.book-line>span:last-child{min-width:0}
 .horizontal-mode .book-line>span:last-child{overflow-wrap:anywhere}
