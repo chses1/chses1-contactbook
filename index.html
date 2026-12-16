@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261215-vertical-font-metrics" />
+  <link rel="stylesheet" href="style.css?v=20261216-format-settings" />
 </head>
 <body>
   <div id="sceneArtwork" class="scene-artwork" aria-hidden="true"></div>
@@ -55,7 +55,7 @@
           <div class="head-actions">
             <input id="datePicker" type="date" aria-label="顯示日期" />
             <button id="editBtn" class="primary-btn">編輯聯絡簿</button>
-            <button id="formatBtn" class="ghost-btn">格式</button>
+            <button id="formatBtn" class="ghost-btn" type="button" aria-haspopup="dialog" aria-controls="formatPanel" aria-expanded="false">格式</button>
           </div>
         </div>
 
@@ -64,51 +64,6 @@
           <div id="copyDateOptions" class="copy-date-options"></div>
         </fieldset>
         <div id="copyBooks" class="copy-books hidden" role="region" aria-label="抄寫聯絡簿" tabindex="0"></div>
-
-        <div id="formatPanel" class="font-toolbar hidden">
-          <button id="writingModeBtn" class="outline-btn">橫書</button>
-          <button id="viewModeBtn" class="ghost-btn">直書</button>
-          <button id="fontDownBtn" class="font-btn">A−</button>
-          <strong id="fontScaleLabel">100%</strong>
-          <button id="fontUpBtn" class="font-btn">A+</button>
-          <button id="lineHeightDownBtn" class="font-btn">行−</button>
-          <strong id="lineHeightLabel">100%</strong>
-          <button id="lineHeightUpBtn" class="font-btn">行+</button>
-          <label class="font-select-label">
-            注音
-            <select id="phoneticModeSelect" class="font-select phonetic-select">
-              <option value="none">顯示國字</option>
-              <option value="font">顯示注音</option>
-              <option value="zhuyin">全注音</option>
-            </select>
-          </label>
-          <div class="align-toolbar" aria-label="聯絡簿對齊方式">
-            <button id="alignLeftBtn" class="align-btn" type="button">置左</button>
-            <button id="alignCenterBtn" class="align-btn" type="button">置中</button>
-            <button id="alignRightBtn" class="align-btn" type="button">置右</button>
-          </div>
-          <label class="font-select-label">
-            <span>內文字體</span>
-            <select id="fontFamilySelect" class="font-select">
-              <option value="default">預設黑體</option>
-              <option value="kai">標楷體</option>
-              <option value="naikai">內海字體</option>
-              <option value="chenyu">辰宇落雁體</option>
-              <option value="maoken">貓啃什錦黑</option>
-            </select>
-          </label>
-          <label class="font-select-label">
-            <span>上方標題字體</span>
-            <select id="titleFontFamilySelect" class="font-select">
-              <option value="inherit">跟隨內文字體</option>
-              <option value="default">預設黑體</option>
-              <option value="kai">標楷體</option>
-              <option value="naikai">內海字體</option>
-              <option value="chenyu">辰宇落雁體</option>
-              <option value="maoken">貓啃什錦黑</option>
-            </select>
-          </label>
-        </div>
 
         <div id="bookDisplay" class="book-display horizontal-mode">
           <article id="homeworkCard" class="book-card blue-card">
@@ -188,6 +143,7 @@
           <div class="head-actions">
             <div id="morningDateLabel" class="date-display-control">----</div>
             <button id="morningEditBtn" class="primary-btn">編輯</button>
+            <button id="morningFormatBtn" class="ghost-btn" type="button" aria-haspopup="dialog" aria-controls="formatPanel" aria-expanded="false" hidden>格式</button>
           </div>
         </div>
         <div id="morningDisplay" class="book-display morning-display horizontal-mode">
@@ -322,6 +278,63 @@
     </div>
   </dialog>
 
+  <dialog id="formatPanel" class="modal settings-dialog format-dialog" aria-labelledby="formatTitle" aria-describedby="formatHint">
+    <div class="modal-head">
+      <h2 id="formatTitle">文字格式</h2>
+      <button class="close-btn" data-close="formatPanel" aria-label="關閉文字格式">×</button>
+    </div>
+    <div class="settings-body format-body">
+      <p id="formatHint" class="format-hint">套用於聯絡簿與早自修內容，調整後自動儲存。</p>
+      <fieldset class="settings-display">
+        <legend>文字大小</legend>
+        <div class="format-stepper">
+          <button id="fontDownBtn" class="settings-tile" type="button" aria-label="縮小文字" title="縮小文字"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 18 5-12 5 12M5 14h6m5-2h6"/></svg></button>
+          <output id="fontScaleLabel" aria-live="polite" aria-label="文字大小">100%</output>
+          <button id="fontUpBtn" class="settings-tile" type="button" aria-label="放大文字" title="放大文字"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 18 5-12 5 12M5 14h6m5-2h6m-3-3v6"/></svg></button>
+        </div>
+      </fieldset>
+      <fieldset class="settings-display">
+        <legend>行距</legend>
+        <div class="format-stepper">
+          <button id="lineHeightDownBtn" class="settings-tile" type="button" aria-label="縮小行距" title="縮小行距"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5h11M10 12h11M10 19h11M4 2v7m-2-2 2 2 2-2M4 22v-7m-2 2 2-2 2 2"/></svg></button>
+          <output id="lineHeightLabel" aria-live="polite" aria-label="行距">100%</output>
+          <button id="lineHeightUpBtn" class="settings-tile" type="button" aria-label="放大行距" title="放大行距"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5h11M10 12h11M10 19h11M4 9V2M2 4l2-2 2 2M4 15v7m-2-2 2 2 2-2"/></svg></button>
+        </div>
+      </fieldset>
+      <label class="settings-field format-select-field">
+        <span class="settings-field-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 19 6-14 6 14M6 14h8m3-6h5m-2.5 0v11"/></svg><span>內文字體</span></span>
+        <select id="fontFamilySelect"><option value="default">預設黑體</option>
+              <option value="kai">標楷體</option>
+              <option value="naikai">內海字體</option>
+              <option value="chenyu">辰宇落雁體</option>
+              <option value="maoken">貓啃什錦黑</option></select>
+      </label>
+      <label class="settings-field format-select-field">
+        <span class="settings-field-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14M12 5v14m-5 0h10"/><circle cx="19" cy="15" r="1"/><path d="m17 19 2-1 2 1"/></svg><span>注音顯示</span></span>
+        <select id="phoneticModeSelect">
+          <option value="none">顯示國字</option>
+          <option value="font">顯示注音</option>
+          <option value="zhuyin">全注音</option>
+        </select>
+      </label>
+      <fieldset class="settings-display">
+        <legend>書寫方向</legend>
+        <div class="format-options format-writing">
+          <button id="writingModeBtn" class="settings-tile" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16m-3-3 3 3-3 3M4 13h16M4 19h10"/></svg><span>橫書</span></button>
+          <button id="viewModeBtn" class="settings-tile" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 4v16m-3-3 3 3 3-3M11 4v16M4 4v10"/></svg><span>直書</span></button>
+        </div>
+      </fieldset>
+      <fieldset class="settings-display">
+        <legend>文字對齊</legend>
+        <div class="format-options format-alignment">
+          <button id="alignLeftBtn" class="settings-tile" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 10h10M4 15h16M4 20h10"/></svg><span>置左</span></button>
+          <button id="alignCenterBtn" class="settings-tile" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M7 10h10M4 15h16M7 20h10"/></svg><span>置中</span></button>
+          <button id="alignRightBtn" class="settings-tile" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M10 10h10M4 15h16M10 20h10"/></svg><span>置右</span></button>
+        </div>
+      </fieldset>
+    </div>
+  </dialog>
+
   <dialog id="settingsDialog" class="modal settings-dialog" aria-labelledby="settingsTitle">
     <div class="modal-head">
       <h2 id="settingsTitle">系統設定</h2>
@@ -351,6 +364,15 @@
           <label for="datePicker">顯示日期</label>
         </div>
       </div>
+      <label class="settings-field settings-system-font">
+        <span class="settings-field-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 19 6-14 6 14M6 14h8m3-6h5m-2.5 0v11"/></svg><span>系統文字字體</span></span>
+        <select id="systemFontFamilySelect" aria-describedby="systemFontHint"><option value="default">預設黑體</option>
+              <option value="kai">標楷體</option>
+              <option value="naikai">內海字體</option>
+              <option value="chenyu">辰宇落雁體</option>
+              <option value="maoken">貓啃什錦黑</option></select>
+        <small id="systemFontHint">調整標題、日期、按鈕等介面文字。</small>
+      </label>
       <div class="settings-actions">
         <button id="signInBtn" class="settings-tile" type="button" title="教師 Google 登入" aria-label="教師 Google 登入"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12h11m-4-4 4 4-4 4"/></svg><span>教師登入</span></button>
         <label class="settings-tile settings-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-14a3 3 0 0 1 0 6m4 8v-2a4 4 0 0 0-3-4"/></svg><span>分享出席</span><input id="shareAttendanceToggle" type="checkbox" /></label>
@@ -409,7 +431,7 @@
 
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
-  <script src="app.js?v=20261215-title-font"></script>
+  <script src="app.js?v=20261216-format-settings"></script>
   <script src="scene-animals.js?v=20261215-character-rest"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261215-reading-music"></script>

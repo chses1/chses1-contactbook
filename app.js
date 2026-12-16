@@ -47,7 +47,7 @@ const $ = id => document.getElementById(id);
 const refs = {
   cloudModeLabel:$('cloudModeLabel'),cloudHint:$('cloudHint'),signInBtn:$('signInBtn'),shareAttendanceToggle:$('shareAttendanceToggle'),publishShareBtn:$('publishShareBtn'),copyShareBtn:$('copyShareBtn'),helpBtn:$('helpBtn'),signOutBtn:$('signOutBtn'),storageStatus:$('storageStatus'),
   shell:document.querySelector('.app-shell'),hero:document.querySelector('.hero-clock'),mainGrid:document.querySelector('.main-grid'),topResizeHandle:$('topResizeHandle'),morningResizeHandle:$('morningResizeHandle'),mainResizeHandle:$('mainResizeHandle'),
-  clock:$('clock'),clockHours:$('clockHours'),clockMinutes:$('clockMinutes'),clockSeconds:$('clockSeconds'),dateFull:$('dateFull'),weekText:$('weekText'),schoolTempLink:$('schoolTempLink'),schoolAirLink:$('schoolAirLink'),lunarText:$('lunarText'),lateTime:$('lateTime'),lateHour:$('lateHour'),lateMinute:$('lateMinute'),timeStatus:$('timeStatus'),lateLegendOnTime:$('lateLegendOnTime'),lateLegendLate:$('lateLegendLate'),calendarBtn:$('calendarBtn'),swapPanelsBtn:$('swapPanelsBtn'),settingsBtn:$('settingsBtn'),fullscreenBtn:$('fullscreenBtn'),formatBtn:$('formatBtn'),formatPanel:$('formatPanel'),fontDownBtn:$('fontDownBtn'),fontUpBtn:$('fontUpBtn'),lineHeightDownBtn:$('lineHeightDownBtn'),lineHeightUpBtn:$('lineHeightUpBtn'),lineHeightLabel:$('lineHeightLabel'),phoneticModeSelect:$('phoneticModeSelect'),alignLeftBtn:$('alignLeftBtn'),alignCenterBtn:$('alignCenterBtn'),alignRightBtn:$('alignRightBtn'),fontScaleLabel:$('fontScaleLabel'),fontFamilySelect:$('fontFamilySelect'),
+  clock:$('clock'),clockHours:$('clockHours'),clockMinutes:$('clockMinutes'),clockSeconds:$('clockSeconds'),dateFull:$('dateFull'),weekText:$('weekText'),schoolTempLink:$('schoolTempLink'),schoolAirLink:$('schoolAirLink'),lunarText:$('lunarText'),lateTime:$('lateTime'),lateHour:$('lateHour'),lateMinute:$('lateMinute'),timeStatus:$('timeStatus'),lateLegendOnTime:$('lateLegendOnTime'),lateLegendLate:$('lateLegendLate'),calendarBtn:$('calendarBtn'),swapPanelsBtn:$('swapPanelsBtn'),settingsBtn:$('settingsBtn'),fullscreenBtn:$('fullscreenBtn'),formatBtn:$('formatBtn'),morningFormatBtn:$('morningFormatBtn'),systemFontFamilySelect:$('systemFontFamilySelect'),formatPanel:$('formatPanel'),fontDownBtn:$('fontDownBtn'),fontUpBtn:$('fontUpBtn'),lineHeightDownBtn:$('lineHeightDownBtn'),lineHeightUpBtn:$('lineHeightUpBtn'),lineHeightLabel:$('lineHeightLabel'),phoneticModeSelect:$('phoneticModeSelect'),alignLeftBtn:$('alignLeftBtn'),alignCenterBtn:$('alignCenterBtn'),alignRightBtn:$('alignRightBtn'),fontScaleLabel:$('fontScaleLabel'),fontFamilySelect:$('fontFamilySelect'),
   datePicker:$('datePicker'),selectedDateLabel:$('selectedDateLabel'),editBtn:$('editBtn'),copyModeBtn:$('copyModeBtn'),writingModeBtn:$('writingModeBtn'),viewModeBtn:$('viewModeBtn'),bookDisplay:$('bookDisplay'),editor:$('editor'),
   copyDatesPanel:$('copyDatesPanel'),copyDateOptions:$('copyDateOptions'),copyBooks:$('copyBooks'),
   homeworkCard:$('homeworkCard'),reminderCard:$('reminderCard'),testCard:$('testCard'),noteCard:$('noteCard'),teacherCard:$('teacherCard'),emptyBookMessage:$('emptyBookMessage'),
@@ -109,8 +109,9 @@ function normalizeFontFamily(settings={}){
   const key=settings.fontFamily || 'default';
   return ['default','kai','naikai','chenyu','maoken'].includes(key) ? key : 'default';
 }
-function normalizeTitleFontFamily(settings={}){
-  return !settings.titleFontFamily||settings.titleFontFamily==='inherit'?'inherit':normalizeFontFamily({fontFamily:settings.titleFontFamily});
+function normalizeSystemFontFamily(settings={}){
+  // Preserve a previously chosen title font; system text now has its own setting.
+  return normalizeFontFamily({fontFamily:settings.systemFontFamily ?? settings.titleFontFamily});
 }
 function normalizeState(s={}){
   return {
@@ -126,7 +127,7 @@ function normalizeState(s={}){
       fontScale:s.settings?.fontScale || 1,
       lineHeightScale:s.settings?.lineHeightScale || 1,
       fontFamily:normalizeFontFamily(s.settings || {}),
-      titleFontFamily:normalizeTitleFontFamily(s.settings || {}),
+      systemFontFamily:normalizeSystemFontFamily(s.settings || {}),
       phoneticMode:normalizePhoneticMode(s.settings || {}),
       textAlign:s.settings?.textAlign || 'center',
       className:s.settings?.className || '',
@@ -214,6 +215,9 @@ function applyPanelVisibility(){
   refs.swapPanelsBtn.title=refs.swapPanelsBtn.disabled
     ? '開啟簽到區，以及聯絡簿或早自修後，即可左右對調'
     : '左右對調目前顯示的窗格';
+  const showMorningFormat=teacherMode && !contact && morning;
+  refs.morningFormatBtn.hidden=!showMorningFormat;
+  refs.morningFormatBtn.parentElement.classList.toggle('has-format',showMorningFormat);
   if(!teacherMode || !morning) morningEditMode=false;
   if(teacherMode && !contact) editMode=false;
 
@@ -556,8 +560,9 @@ function wireEvents(){
     if(['naikai','chenyu','maoken'].includes(state.settings.fontFamily)&&normalizePhoneticMode(state.settings)==='font') state.settings.phoneticMode='none';
     applyFontScale();renderBook();renderMorning();fitBookTextSoon();save();
   };
-  $('titleFontFamilySelect').onchange=()=>{state.settings.titleFontFamily=$('titleFontFamilySelect').value;applyTitleFont();save();};
-  refs.formatBtn.onclick=()=>toggleFormatPanel();
+  refs.systemFontFamilySelect.onchange=()=>{state.settings.systemFontFamily=refs.systemFontFamilySelect.value;applySystemFont();fitBookTextSoon();save();};
+  refs.formatBtn.onclick=refs.morningFormatBtn.onclick=()=>toggleFormatPanel();
+  refs.formatPanel.addEventListener('close',syncFormatButtons);
 
   refs.editBtn.onclick=()=>{ editMode=!editMode; renderBook(); };
   refs.saveBookBtn.onclick=saveBookAndPublishShare;
@@ -581,8 +586,8 @@ function wireEvents(){
   if(refs.morningMarkPhoneticBtn) refs.morningMarkPhoneticBtn.onmousedown=e=>e.preventDefault();
   refs.savePhoneticBtn.onclick=savePhoneticAnnotation;
   refs.clearPhoneticBtn.onclick=clearPhoneticAnnotation;
-  refs.writingModeBtn.onclick=()=>{ state.settings.writingMode='horizontal'; renderBook(); save(); };
-  refs.viewModeBtn.onclick=()=>{ state.settings.writingMode='vertical'; renderBook(); save(); };
+  refs.writingModeBtn.onclick=()=>{ state.settings.writingMode='horizontal'; renderBook(); renderMorning(); save(); };
+  refs.viewModeBtn.onclick=()=>{ state.settings.writingMode='vertical'; renderBook(); renderMorning(); save(); };
   refs.namesBtn.onclick=openNames;
   refs.saveNamesBtn.onclick=saveNames;
   refs.resetNamesBtn.onclick=()=>{state.students=defaultStudents; refs.namesInput.value=studentsToText(); renderAttendance(); save();};
@@ -702,11 +707,16 @@ function removeQuickPhrase(kind,index){
   renderQuickPhrases();
   save();
 }
+function syncFormatButtons(){
+  [refs.formatBtn,refs.morningFormatBtn].forEach(button=>{
+    button.classList.toggle('active',refs.formatPanel.open);
+    button.setAttribute('aria-expanded',String(refs.formatPanel.open));
+  });
+}
 function toggleFormatPanel(){
-  const open=refs.formatPanel.classList.toggle('hidden')===false;
-  refs.formatBtn.classList.toggle('active',open);
-  refs.formatBtn.setAttribute('aria-expanded',String(open));
-  setTimeout(()=>fitBookTextSoon(),0);
+  if(refs.formatPanel.open) refs.formatPanel.close();
+  else refs.formatPanel.showModal();
+  syncFormatButtons();
 }
 function changeFontScale(delta){ state.settings.fontScale=Math.max(0.75,Math.min(2.2,Number((state.settings.fontScale+delta).toFixed(2)))); applyFormatSettings(); fitBookTextSoon(); save(); }
 function changeLineHeight(delta){ state.settings.lineHeightScale=Math.max(0.9,Math.min(2.2,Number(((state.settings.lineHeightScale||1)+delta).toFixed(2)))); applyFormatSettings(); fitBookTextSoon(); save(); }
@@ -714,17 +724,16 @@ function setPhoneticMode(mode){
   state.settings.phoneticMode=['none','font','zhuyin'].includes(mode) ? mode : 'none';
   applyFormatSettings();
   renderBook();
+  renderMorning();
   save();
 }
 function applyFontScale(){ applyFormatSettings(); }
-function applyTitleFont(){
-  const key=normalizeTitleFontFamily(state.settings);
-  state.settings.titleFontFamily=key;
-  const effectiveKey=key==='inherit'?(normalizePhoneticMode(state.settings)==='font'?'iansui':normalizeFontFamily(state.settings)):key;
-  refs.lunarText.style.fontFamily=FONT_STACKS[effectiveKey]||FONT_STACKS.default;
-  refs.lunarText.style.fontSynthesis='none';
-  refs.lunarText.style.fontWeight=effectiveKey==='chenyu'?'100':'';
-  $('titleFontFamilySelect').value=key;
+function applySystemFont(){
+  const key=normalizeSystemFontFamily(state.settings);
+  state.settings.systemFontFamily=key;
+  document.documentElement.style.setProperty('--system-font-family',FONT_STACKS[key]);
+  document.body.dataset.systemFontFamily=key;
+  refs.systemFontFamilySelect.value=key;
 }
 function applyFormatSettings(){
   const scale=state.settings.fontScale||1;
@@ -756,9 +765,13 @@ function applyFormatSettings(){
   refs.morningDisplay?.style.setProperty('--book-font-family',family);
   refs.morningEditor?.style.setProperty('--book-font-family',FONT_STACKS[fontKey]||FONT_STACKS.default);
   refs.fontScaleLabel.textContent=Math.round(scale*100)+'%';
+  refs.fontDownBtn.disabled=scale<=0.75;
+  refs.fontUpBtn.disabled=scale>=2.2;
+  refs.lineHeightDownBtn.disabled=lineHeightScale<=0.9;
+  refs.lineHeightUpBtn.disabled=lineHeightScale>=2.2;
   refs.lineHeightLabel.textContent=Math.round(lineHeightScale*100)+'%';
   refs.fontFamilySelect.value=fontKey;
-  applyTitleFont();
+  applySystemFont();
   refs.phoneticModeSelect.value=mode;
 }
 function setBookAlign(align){ state.settings.textAlign=align; applyBookAlign(); fitBookTextSoon(); save(); }
@@ -1017,7 +1030,6 @@ function renderBook(){
   refs.bookDisplay.closest('.contact-panel')?.classList.toggle('editing',editMode);
   applyBookAlign();
   refs.bookDisplay.classList.toggle('vertical-mode',state.settings.writingMode==='vertical'); refs.bookDisplay.classList.toggle('horizontal-mode',state.settings.writingMode!=='vertical');
-  refs.writingModeBtn.textContent='橫書'; refs.viewModeBtn.textContent='直書';
   refs.writingModeBtn.classList.toggle('active',state.settings.writingMode!=='vertical');
   refs.viewModeBtn.classList.toggle('active',state.settings.writingMode==='vertical');
   refs.writingModeBtn.setAttribute('aria-pressed',String(state.settings.writingMode!=='vertical'));
@@ -1369,7 +1381,7 @@ function serializePublicShare(){
       fontScale:state.settings.fontScale,
       lineHeightScale:state.settings.lineHeightScale,
       fontFamily:state.settings.fontFamily,
-      titleFontFamily:state.settings.titleFontFamily,
+      systemFontFamily:state.settings.systemFontFamily,
       phoneticMode:'none',
       textAlign:'left',
       className:state.settings.className || ''
@@ -1666,7 +1678,7 @@ function showHelp(){
   showInfo('使用說明',`
     <div class="help-list">
       <section><h3>Q：如何編輯今天的聯絡簿？</h3><p>A：選好日期後按「編輯聯絡簿」，填寫功課、提醒、考試、攜帶物品或老師的話，再按「完成編輯」。</p></section>
-      <section><h3>Q：如何調整聯絡簿顯示？</h3><p>A：按「格式」可切換橫書、直書，也能調整字級、行距、對齊與字體。</p></section>
+      <section><h3>Q：如何調整聯絡簿與早自修顯示？</h3><p>A：按「格式」可切換橫書、直書，也能調整字級、行距、對齊、注音與內文字體。關閉聯絡簿、開啟早自修時，「格式」會顯示在早自修專區。介面標題、日期與按鈕的字體可在「系統設定」的「系統文字字體」單獨調整。</p></section>
       <section><h3>Q：如何放大聯絡簿讓學生抄寫？</h3><p>A：按標題旁的「抄寫」，即可單獨放大目前日期的聯絡簿，文字會依空間自動調整大小。按「返回」或 Esc 可恢復完整畫面。</p></section>
       <section><h3>Q：破音字注音怎麼處理？</h3><p>A：按「編輯聯絡簿」，先反白一個中文字，再按「標注破音」，直接點候選讀音即可，例如：重 ㄔㄨㄥˊ、樂 ㄩㄝˋ。格式裡可切換「顯示國字、顯示注音、全注音」。</p></section>
       <section><h3>Q：如何設定學生名單？</h3><p>A：按「名單設定」，可貼上校務系統或教師手冊名冊，也可每行輸入「座號,姓名」。空號會自動略過。</p></section>
