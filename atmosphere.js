@@ -7,7 +7,7 @@
   const dialog=$('atmosphereDialog');
   const storageKey='cses-classroom-atmosphere-v1';
   const soundNames={morning:'晨光鋼琴',ensemble:'晨風合奏',garden:'花瓣豎琴',spring:'春日新芽',summer:'夏日微光',winter:'秋冬暖光',crystal:'水晶留白',teahouse:'山窗茶語',storybook:'雲上書店'};
-  const scenicThemes=['nature','ocean','forest','tides','christmas','snoopy'];
+  const scenicThemes=['nature','ocean','forest','tides','christmas','snoopy','maruko'];
   const sceneInterval=5*60*1000;
   let sceneTimer=null, sceneRemaining=sceneInterval, sceneStarted=0;
   const shuffleBags={scene:[],sound:[]};
@@ -197,6 +197,15 @@
       oval(x,y,3+i%2,1.8,'rgba(255,249,214,.65)',Math.sin(elapsed*.3+i));
     }
   }
+  function drawMaruko(){
+    // Separate blossoms drift over the artwork while the five friends stroll.
+    for(let i=0;i<18;i++){
+      const x=(width*(i*.193%1)+elapsed*(7+i%4))%(width+40)-20;
+      const y=(height*(i*.137%1)+elapsed*(4+i%3))%(height+30)-15;
+      const sway=Math.sin(elapsed*.55+i);
+      oval(x+sway*14,y,3+i%3,1.8,'rgba(255,182,202,.78)',sway+i);
+    }
+  }
   function draw(){
     if(!ctx) return;
     ctx.clearRect(0,0,width,height);
@@ -206,6 +215,7 @@
     else if(prefs.scene==='tides') drawTides();
     else if(prefs.scene==='christmas'){drawChristmas();return;}
     else if(prefs.scene==='snoopy') drawSnoopy();
+    else if(prefs.scene==='maruko') drawMaruko();
     window.CSES_SCENE_ANIMALS?.draw(ctx,prefs.scene,width,height,elapsed);
   }
   function canAnimate(){
