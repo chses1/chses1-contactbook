@@ -49,7 +49,7 @@ const refs = {
   shell:document.querySelector('.app-shell'),hero:document.querySelector('.hero-clock'),mainGrid:document.querySelector('.main-grid'),topResizeHandle:$('topResizeHandle'),morningResizeHandle:$('morningResizeHandle'),mainResizeHandle:$('mainResizeHandle'),
   clock:$('clock'),clockHours:$('clockHours'),clockMinutes:$('clockMinutes'),clockSeconds:$('clockSeconds'),dateFull:$('dateFull'),weekText:$('weekText'),schoolTempLink:$('schoolTempLink'),schoolAirLink:$('schoolAirLink'),lunarText:$('lunarText'),lateTime:$('lateTime'),lateHour:$('lateHour'),lateMinute:$('lateMinute'),timeStatus:$('timeStatus'),lateLegendOnTime:$('lateLegendOnTime'),lateLegendLate:$('lateLegendLate'),calendarBtn:$('calendarBtn'),swapPanelsBtn:$('swapPanelsBtn'),settingsBtn:$('settingsBtn'),fullscreenBtn:$('fullscreenBtn'),formatBtn:$('formatBtn'),morningFormatBtn:$('morningFormatBtn'),systemFontFamilySelect:$('systemFontFamilySelect'),formatPanel:$('formatPanel'),fontDownBtn:$('fontDownBtn'),fontUpBtn:$('fontUpBtn'),lineHeightDownBtn:$('lineHeightDownBtn'),lineHeightUpBtn:$('lineHeightUpBtn'),lineHeightLabel:$('lineHeightLabel'),phoneticModeSelect:$('phoneticModeSelect'),alignLeftBtn:$('alignLeftBtn'),alignCenterBtn:$('alignCenterBtn'),alignRightBtn:$('alignRightBtn'),fontScaleLabel:$('fontScaleLabel'),fontFamilySelect:$('fontFamilySelect'),
   datePicker:$('datePicker'),selectedDateLabel:$('selectedDateLabel'),editBtn:$('editBtn'),copyModeBtn:$('copyModeBtn'),writingModeBtn:$('writingModeBtn'),viewModeBtn:$('viewModeBtn'),bookDisplay:$('bookDisplay'),editor:$('editor'),
-  copyFormatBtn:$('copyFormatBtn'),copyFitField:$('copyFitField'),copyAutoFitToggle:$('copyAutoFitToggle'),formatTitle:$('formatTitle'),formatHint:$('formatHint'),fontSizeLegend:$('fontSizeLegend'),systemFontDownBtn:$('systemFontDownBtn'),systemFontUpBtn:$('systemFontUpBtn'),systemFontResetBtn:$('systemFontResetBtn'),systemFontScaleLabel:$('systemFontScaleLabel'),
+  copyFormatBtn:$('copyFormatBtn'),copyFitField:$('copyFitField'),copyAutoFitToggle:$('copyAutoFitToggle'),formatTitle:$('formatTitle'),fontSizeLegend:$('fontSizeLegend'),systemFontDownBtn:$('systemFontDownBtn'),systemFontUpBtn:$('systemFontUpBtn'),systemFontResetBtn:$('systemFontResetBtn'),systemFontScaleLabel:$('systemFontScaleLabel'),
   copyDatesPanel:$('copyDatesPanel'),copyDateOptions:$('copyDateOptions'),copyBooks:$('copyBooks'),
   homeworkCard:$('homeworkCard'),reminderCard:$('reminderCard'),testCard:$('testCard'),noteCard:$('noteCard'),teacherCard:$('teacherCard'),emptyBookMessage:$('emptyBookMessage'),
   homeworkView:$('homeworkView'),reminderView:$('reminderView'),testView:$('testView'),noteView:$('noteView'),teacherView:$('teacherView'),
@@ -295,6 +295,7 @@ function updateResponsiveSizing(){
   };
   refs.shell.style.setProperty('--viewport-scale',viewportScale.toFixed(3));
   refs.shell.style.setProperty('--hero-scale',heroScale.toFixed(3));
+  fitTopButtonLabels();
   const clockBox=refs.clock?.closest('.clock-block');
   if(clockBox){
     const boxWidth=Math.max(1,clockBox.clientWidth-12);
@@ -309,6 +310,10 @@ function updateResponsiveSizing(){
 }
 function updateAttendanceTileSizing(){
   if(!refs.studentGrid) return;
+  const scale=normalizeScale(state.settings.systemFontScale,1,.8,1.6);
+  document.querySelectorAll('.summary-card').forEach(card=>{
+    fitAttendanceTextPair(card,card.querySelector('strong'),card.querySelector('span'),28*scale,20*scale);
+  });
   const gridRect=refs.studentGrid.getBoundingClientRect();
   const count=Math.max(1,state.students?.length || 30);
   const columns=window.innerWidth<1050 ? Math.min(6,Math.max(3,Math.ceil(Math.sqrt(count)))) : 6;
@@ -320,6 +325,85 @@ function updateAttendanceTileSizing(){
   refs.studentGrid.style.setProperty('--student-columns',columns);
   refs.studentGrid.style.setProperty('--student-rows',rows);
   refs.studentGrid.style.setProperty('--student-seat-size',seatSize+'px');
+  updateAttendanceScrollLayout(rows,gap);
+  refs.studentGrid.querySelectorAll('.student-btn').forEach(button=>{
+    const width=button.clientWidth,height=button.clientHeight;
+    if(!width||!height) return;
+    const seat=clamp(Math.min(width*.42,height*.48),16,42)*scale;
+    const name=clamp(Math.min(height*.23,width*.16),12,18)*scale;
+    fitAttendanceTextPair(button,button.querySelector('.seat'),button.querySelector('.name'),seat,name,32);
+  });
+}
+function fitTopButtonLabels(){
+  document.querySelectorAll('.top-buttons .icon-btn').forEach(button=>{
+    const label=button.querySelector('span');
+    if(!label||!button.clientWidth||!button.clientHeight) return;
+    label.style.removeProperty('font-size');
+    const style=getComputedStyle(button);
+    const number=value=>parseFloat(value)||0;
+    const width=button.clientWidth-number(style.paddingLeft)-number(style.paddingRight);
+    const height=button.clientHeight-number(style.paddingTop)-number(style.paddingBottom);
+    const iconSize=Math.max(16,Math.min(36,width*.5,height*.38));
+    button.style.setProperty('--top-icon-size',iconSize+'px');
+    const available=height-iconSize-number(style.rowGap)-2;
+    let low=1,high=parseFloat(getComputedStyle(label).fontSize)||18,best=low;
+    for(let i=0;i<12;i++){
+      const size=(low+high)/2;
+      label.style.setProperty('font-size',size+'px','important');
+      if(label.getBoundingClientRect().height<=available&&label.scrollWidth<=label.clientWidth+1){best=size;low=size;}
+      else high=size;
+    }
+    label.style.setProperty('font-size',(Math.floor(best*10)/10)+'px','important');
+  });
+}
+function updateAttendanceScrollLayout(rows,gap){
+  const panel=refs.studentGrid.closest('.attendance-panel');
+  if(window.innerWidth<=1050||copyMode||!panel?.clientWidth){
+    document.body.classList.remove('attendance-scroll');
+    return;
+  }
+  const number=value=>parseFloat(value)||0;
+  const outerHeight=element=>{
+    const style=getComputedStyle(element);
+    return element.getBoundingClientRect().height+number(style.marginTop)+number(style.marginBottom);
+  };
+  const panelStyle=getComputedStyle(panel),shellStyle=getComputedStyle(refs.shell);
+  const children=[...panel.children].filter(child=>child!==refs.studentGrid&&getComputedStyle(child).display!=='none');
+  const gridStyle=getComputedStyle(refs.studentGrid);
+  const gridHeight=rows*48+Math.max(0,rows-1)*gap+number(gridStyle.paddingTop)+number(gridStyle.paddingBottom);
+  const minHeight=Math.ceil(gridHeight+children.reduce((sum,child)=>sum+outerHeight(child),0)
+    +number(panelStyle.paddingTop)+number(panelStyle.paddingBottom)+number(panelStyle.borderTopWidth)+number(panelStyle.borderBottomWidth)
+    +children.length*number(panelStyle.rowGap));
+  const footer=document.querySelector('.footer-bar');
+  const pageHeight=refs.mainGrid.getBoundingClientRect().top+window.scrollY+minHeight
+    +(footer?outerHeight(footer):0)+number(shellStyle.rowGap)+number(shellStyle.paddingBottom);
+  refs.shell.style.setProperty('--attendance-min-height',minHeight+'px');
+  document.body.classList.toggle('attendance-scroll',pageHeight>window.innerHeight+2);
+}
+function fitAttendanceTextPair(container,first,second,firstSize,secondSize,secondInset=0){
+  if(!first||!container.clientWidth||!container.clientHeight) return;
+  const style=getComputedStyle(container);
+  const number=value=>parseFloat(value)||0;
+  const showSecond=second&&second.textContent.trim()&&getComputedStyle(second).display!=='none';
+  const horizontal=style.flexDirection==='row'||style.flexDirection==='row-reverse';
+  const gap=showSecond?number(horizontal?style.columnGap:style.rowGap):0;
+  const width=Math.max(1,container.clientWidth-number(style.paddingLeft)-number(style.paddingRight)-4);
+  const height=Math.max(1,container.clientHeight-number(style.paddingTop)-number(style.paddingBottom)-(horizontal?0:gap)-4);
+  const setSize=(element,size)=>element.style.fontSize=Math.max(1,Math.floor(size*10)/10)+'px';
+  setSize(first,firstSize);
+  if(showSecond) setSize(second,secondSize);
+  const firstRect=first.getBoundingClientRect();
+  const secondRect=showSecond?second.getBoundingClientRect():{width:0,height:0};
+  if(horizontal){
+    const ratio=Math.min(1,Math.max(1,width-gap)/Math.max(1,firstRect.width+secondRect.width),height/Math.max(1,firstRect.height,secondRect.height));
+    setSize(first,firstSize*ratio);
+    if(showSecond) setSize(second,secondSize*ratio);
+    return;
+  }
+  const heightRatio=Math.min(1,height/Math.max(1,firstRect.height+secondRect.height));
+  setSize(first,firstSize*Math.min(heightRatio,width/Math.max(1,firstRect.width)));
+  const secondWidth=width-Math.min(secondInset,width*.3);
+  if(showSecond) setSize(second,secondSize*Math.min(heightRatio,secondWidth/Math.max(1,secondRect.width)));
 }
 function installLayoutResizers(){
   const drag=(handle,onMove)=>{
@@ -366,13 +450,14 @@ function installLayoutResizers(){
   });
   window.addEventListener('resize',()=>{ applyLayout(); fitBookTextSoon(); });
   document.addEventListener('fullscreenchange',()=>setTimeout(()=>{ applyLayout(); fitBookTextSoon(); },80));
-  document.fonts?.ready.then(()=>fitBookTextSoon());
-  document.fonts?.addEventListener('loadingdone',()=>fitBookTextSoon());
+  const refitFonts=()=>updateResponsiveSizing();
+  document.fonts?.ready.then(refitFonts);
+  document.fonts?.addEventListener('loadingdone',refitFonts);
 }
 function installResponsiveSizing(){
   if(!window.ResizeObserver) return;
   const observer=new ResizeObserver(()=>updateResponsiveSizing());
-  [refs.hero,refs.mainGrid,refs.homeworkCard?.closest('.panel'),refs.studentGrid?.closest('.panel')].filter(Boolean).forEach(el=>observer.observe(el));
+  [refs.hero,refs.mainGrid,refs.homeworkCard?.closest('.panel'),refs.studentGrid?.closest('.panel'),refs.studentGrid].filter(Boolean).forEach(el=>observer.observe(el));
 }
 function wakeLockMessage(status=wakeLockStatus){
   const messages={
@@ -581,7 +666,7 @@ function wireEvents(){
     if(['naikai','chenyu','maoken'].includes(settings.fontFamily)&&normalizePhoneticMode(settings)==='font') settings.phoneticMode='none';
     updateFormatSettings();
   };
-  refs.systemFontFamilySelect.onchange=()=>{state.settings.systemFontFamily=refs.systemFontFamilySelect.value;applySystemFont();fitBookTextSoon();save();};
+  refs.systemFontFamilySelect.onchange=()=>{state.settings.systemFontFamily=refs.systemFontFamilySelect.value;applySystemFont();updateResponsiveSizing();save();};
   refs.systemFontDownBtn.onclick=()=>changeSystemFontScale(-.1);
   refs.systemFontUpBtn.onclick=()=>changeSystemFontScale(.1);
   refs.systemFontResetBtn.onclick=()=>changeSystemFontScale(1-state.settings.systemFontScale);
@@ -753,7 +838,6 @@ function syncFormatButtons(){
 function syncFormatControls(){
   const settings=getFormatSettings(),isCopy=formatContext==='copy';
   refs.formatTitle.textContent=isCopy?'抄寫格式':'文字格式';
-  refs.formatHint.textContent=isCopy?'僅套用於抄寫區，調整後自動儲存。':'套用於聯絡簿與晨光時間內容，調整後自動儲存。';
   refs.fontSizeLegend.textContent=isCopy?'抄寫字級':'文字大小';
   refs.copyFitField.hidden=!isCopy;
   refs.copyAutoFitToggle.checked=state.settings.copyFormat.autoFit;
@@ -967,6 +1051,7 @@ function setCopyMode(enabled){
   copyMode=enabled;
   copyDates.clear();
   if(copyMode){
+    state.settings.copyFormat.autoFit=true;
     const dates=getCopyDateKeys();
     copyDates.add(dates.includes(selectedDate) ? selectedDate : dates[0]);
     editMode=false;
@@ -1766,8 +1851,8 @@ function showHelp(){
   showInfo('使用說明',`
     <div class="help-list">
       <section><h3>Q：如何編輯今天的聯絡簿？</h3><p>A：選好日期後按「編輯聯絡簿」，填寫功課、提醒、考試、攜帶物品或老師的話，再按「完成編輯」。</p></section>
-      <section><h3>Q：如何調整聯絡簿與晨光時間顯示？</h3><p>A：按「格式」可切換橫書、直書，也能調整字級、行距、對齊、注音與內文字體。關閉聯絡簿、開啟晨光時間時，「格式」會顯示在晨光時間。介面標題、日期、按鈕及座號可在「系統設定」單獨更換系統文字字體，或將系統文字字級調為 80%～160%；按「還原 100%」可恢復原本大小。</p></section>
-      <section><h3>Q：如何放大聯絡簿讓學生抄寫？</h3><p>A：按標題旁的「抄寫」，可勾選今天起五天內的抄寫日期。抄寫區有獨立「格式」，字體、字級、行距、注音、方向與對齊都會分開儲存。「自動符合畫面」會依空間調整大小；按字級加減可改為 12～160 px 的手動大小，超出時可捲動閱讀。格式視窗內按 Esc 只會關閉視窗；在抄寫畫面按「返回」或 Esc 可恢復完整畫面。</p></section>
+      <section><h3>Q：如何調整聯絡簿與晨光時間顯示？</h3><p>A：按「格式」可切換橫書、直書，也能調整字級、行距、對齊、注音與內文字體。關閉聯絡簿、開啟晨光時間時，「格式」會顯示在晨光時間。介面標題、日期、按鈕及座號可在「系統設定」單獨更換系統文字字體，或將系統文字字級調為 80%～160%；按還原圖示可恢復 100% 大小。</p></section>
+      <section><h3>Q：如何放大聯絡簿讓學生抄寫？</h3><p>A：按標題旁的「抄寫」，可勾選今天起五天內的抄寫日期。抄寫區有獨立「格式」，字體、字級、行距、注音、方向與對齊都會分開儲存。每次進入抄寫區都預設「自動符合畫面」，依空間調整大小；按字級加減可改為 12～160 px 的手動大小，超出時可捲動閱讀。格式視窗內按 Esc 只會關閉視窗；在抄寫畫面按「返回」或 Esc 可恢復完整畫面。</p></section>
       <section><h3>Q：破音字注音怎麼處理？</h3><p>A：按「編輯聯絡簿」，先反白一個中文字，再按「標注破音」，直接點候選讀音即可，例如：重 ㄔㄨㄥˊ、樂 ㄩㄝˋ。格式裡可切換「顯示國字、顯示注音、全注音」。</p></section>
       <section><h3>Q：如何設定學生名單？</h3><p>A：按「名單設定」，可貼上校務系統或教師手冊名冊，也可每行輸入「座號,姓名」。空號會自動略過。</p></section>
       <section><h3>Q：如何登記學生到校？</h3><p>A：點學生座號即可依目前時間記為準時或遲到；再次點同一位學生可改為準時、遲到、請假或未到。</p></section>
