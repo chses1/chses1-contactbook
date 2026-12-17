@@ -48,7 +48,7 @@ const refs = {
   cloudModeLabel:$('cloudModeLabel'),cloudHint:$('cloudHint'),signInBtn:$('signInBtn'),shareAttendanceToggle:$('shareAttendanceToggle'),publishShareBtn:$('publishShareBtn'),copyShareBtn:$('copyShareBtn'),helpBtn:$('helpBtn'),signOutBtn:$('signOutBtn'),storageStatus:$('storageStatus'),
   shell:document.querySelector('.app-shell'),hero:document.querySelector('.hero-clock'),mainGrid:document.querySelector('.main-grid'),topResizeHandle:$('topResizeHandle'),morningResizeHandle:$('morningResizeHandle'),mainResizeHandle:$('mainResizeHandle'),
   clock:$('clock'),clockHours:$('clockHours'),clockMinutes:$('clockMinutes'),clockSeconds:$('clockSeconds'),dateFull:$('dateFull'),weekText:$('weekText'),schoolTempLink:$('schoolTempLink'),schoolAirLink:$('schoolAirLink'),lunarText:$('lunarText'),lateTime:$('lateTime'),lateHour:$('lateHour'),lateMinute:$('lateMinute'),timeStatus:$('timeStatus'),calendarBtn:$('calendarBtn'),swapPanelsBtn:$('swapPanelsBtn'),settingsBtn:$('settingsBtn'),fullscreenBtn:$('fullscreenBtn'),formatBtn:$('formatBtn'),morningFormatBtn:$('morningFormatBtn'),systemFontFamilySelect:$('systemFontFamilySelect'),formatPanel:$('formatPanel'),fontDownBtn:$('fontDownBtn'),fontUpBtn:$('fontUpBtn'),lineHeightDownBtn:$('lineHeightDownBtn'),lineHeightUpBtn:$('lineHeightUpBtn'),lineHeightLabel:$('lineHeightLabel'),phoneticModeSelect:$('phoneticModeSelect'),alignLeftBtn:$('alignLeftBtn'),alignCenterBtn:$('alignCenterBtn'),alignRightBtn:$('alignRightBtn'),fontScaleLabel:$('fontScaleLabel'),fontFamilySelect:$('fontFamilySelect'),
-  datePicker:$('datePicker'),selectedDateLabel:$('selectedDateLabel'),editBtn:$('editBtn'),copyModeBtn:$('copyModeBtn'),writingModeBtn:$('writingModeBtn'),viewModeBtn:$('viewModeBtn'),bookDisplay:$('bookDisplay'),editor:$('editor'),
+  dateControl:$('dateControl'),datePickerLabel:$('datePickerLabel'),datePicker:$('datePicker'),selectedDateLabel:$('selectedDateLabel'),editBtn:$('editBtn'),copyModeBtn:$('copyModeBtn'),writingModeBtn:$('writingModeBtn'),viewModeBtn:$('viewModeBtn'),bookDisplay:$('bookDisplay'),editor:$('editor'),
   copyFormatBtn:$('copyFormatBtn'),copyFitField:$('copyFitField'),copyAutoFitToggle:$('copyAutoFitToggle'),formatTitle:$('formatTitle'),fontSizeLegend:$('fontSizeLegend'),systemFontDownBtn:$('systemFontDownBtn'),systemFontUpBtn:$('systemFontUpBtn'),systemFontResetBtn:$('systemFontResetBtn'),systemFontScaleLabel:$('systemFontScaleLabel'),
   copyDatesPanel:$('copyDatesPanel'),copyDateOptions:$('copyDateOptions'),copyBooks:$('copyBooks'),
   homeworkCard:$('homeworkCard'),reminderCard:$('reminderCard'),testCard:$('testCard'),noteCard:$('noteCard'),teacherCard:$('teacherCard'),emptyBookMessage:$('emptyBookMessage'),
@@ -93,6 +93,8 @@ const cloud = {
 
 function dateKey(d){ const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
 function todayKey(){ return dateKey(new Date()); }
+function compactDate(key){const d=new Date(key+'T00:00:00');return `${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`;}
+function syncCompactDate(){refs.datePickerLabel.textContent=compactDate(selectedDate);refs.dateControl.title=displayDate(selectedDate);}
 function displayDate(key){ const d = new Date(key+'T00:00:00'); const w='日一二三四五六'[d.getDay()]; return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}（${w}）`; }
 function nowTime(){ return new Date().toLocaleTimeString('zh-TW',{hour12:false}); }
 function isFirebaseConfigured(){ return ['apiKey','authDomain','projectId','appId'].every(k=>String(firebaseConfig[k]||'').trim()); }
@@ -243,8 +245,8 @@ function applyPanelVisibility(){
   const dateField=$('settingsDateField');
   const showDateInSettings=teacherMode && !contact && (morning || attendance);
   dateField.hidden=!showDateInSettings;
-  if(showDateInSettings && refs.datePicker.parentElement!==dateField) dateField.append(refs.datePicker);
-  if(!showDateInSettings && refs.datePicker.parentElement===dateField) refs.editBtn.before(refs.datePicker);
+  if(showDateInSettings && refs.dateControl.parentElement!==dateField) dateField.append(refs.dateControl);
+  if(!showDateInSettings && refs.dateControl.parentElement===dateField) refs.editBtn.before(refs.dateControl);
 }
 function applyLayout(){
   const layout=getLayout();
@@ -296,6 +298,8 @@ function updateResponsiveSizing(){
   refs.shell.style.setProperty('--hero-scale',heroScale.toFixed(3));
   fitHeaderText();
   fitTopButtonLabels();
+  updateMorningToolbar();
+  updateContactToolbar();
   fitScreenControls();
   const clockBox=refs.clock?.closest('.clock-block');
   if(clockBox){
@@ -320,6 +324,28 @@ function updateScreenFitLayout(){
   refs.shell.style.setProperty('--screen-header-height',Math.min((getLayout().topHeight||172)*Math.max(1,scale),Math.max(52,height*(height<540?.16:.21)))+'px');
   refs.shell.style.setProperty('--screen-panel-font-scale',Math.min(scale,clamp(height/480,.7,1.6)));
   refs.shell.style.setProperty('--screen-header-font-scale',Math.min(scale,clamp(height/500,.8,1.6)));
+}
+function updateMorningToolbar(){
+  const head=refs.morningPanel?.querySelector('.panel-head');
+  if(!head) return;
+  head.classList.remove('morning-toolbar-wrapped');
+  if(copyMode||cloud.parentShareId||!head.clientWidth) return;
+  const title=head.querySelector('h1'),actions=head.querySelector('.head-actions');
+  title.style.removeProperty('font-size');
+  const range=document.createRange();range.selectNodeContents(title);
+  head.classList.toggle('morning-toolbar-wrapped',range.getBoundingClientRect().width+actions.getBoundingClientRect().width+12>head.clientWidth);
+}
+function updateContactToolbar(){
+  const head=refs.homeworkCard?.closest('.contact-panel')?.querySelector('.panel-head');
+  if(!head) return;
+  head.classList.remove('toolbar-wrapped');
+  if(copyMode||cloud.parentShareId||!head.clientWidth) return;
+  const title=head.querySelector('h1');
+  title.style.removeProperty('font-size');
+  const range=document.createRange();
+  range.selectNodeContents(title);
+  // Decide from the full preferred heading size, before fitting any text.
+  head.classList.toggle('toolbar-wrapped',range.getBoundingClientRect().width+4>title.clientWidth);
 }
 function fitScreenControls(){
   const elements=document.querySelectorAll('.panel h1,.attendance-head #namesBtn,.bottom-actions button,#storageStatus,#lastSaved,.atmosphere-shortcut');
@@ -705,6 +731,7 @@ function wireEvents(){
   document.addEventListener('fullscreenchange',()=>{
     if(copyMode && !document.fullscreenElement) setCopyMode(false);
   });
+  refs.datePicker.addEventListener('click',()=>{try{refs.datePicker.showPicker?.();}catch{}});
   refs.datePicker.onchange=()=>{ selectedDate=refs.datePicker.value; ensureDay(selectedDate); editMode=false; renderAll(); save(); };
   refs.calendarBtn.onclick=()=>window.open(CALENDAR_URL,'_blank','noopener');
   refs.lateTime.onchange=()=>{ state.settings.lateTime=refs.lateTime.value; updateLateTimeDisplay(); renderAttendance(); save(); };
@@ -1131,7 +1158,7 @@ function setCopyMode(enabled){
   refs.copyBooks.scrollTop=0;
   refs.copyModeBtn.focus({preventScroll:true});
 }
-function renderAll(){ refs.selectedDateLabel.textContent=displayDate(selectedDate); if(refs.morningDateLabel) refs.morningDateLabel.textContent=displayDate(selectedDate); applyFontScale(); applyBookAlign(); renderBook(); renderMorning(); renderAttendance(); }
+function renderAll(){ syncCompactDate(); refs.selectedDateLabel.textContent=displayDate(selectedDate); if(refs.morningDateLabel) refs.morningDateLabel.textContent=compactDate(selectedDate); applyFontScale(); applyBookAlign(); renderBook(); renderMorning(); renderAttendance(); }
 function renderParentShareLoading(){
   document.body.classList.add('parent-share-mode');
   refs.selectedDateLabel.textContent='正在讀取...';
@@ -1285,7 +1312,7 @@ function renderMorning(){
   refs.morningPanel.classList.toggle('editing',morningEditMode);
   refs.morningPanel.classList.toggle('hidden',!visible);
   if(!visible) return;
-  if(refs.morningDateLabel) refs.morningDateLabel.textContent=displayDate(selectedDate);
+  if(refs.morningDateLabel) refs.morningDateLabel.textContent=compactDate(selectedDate);
   renderQuickPhrases();
   const text=state.morningNotes?.[selectedDate] || '';
   const entries=getBookLineEntries(text);
@@ -1329,7 +1356,7 @@ function fitBookText(){
       if(copyMode) text.style.setProperty('--copy-text-height',text.clientHeight+'px');
     };
     const display=copyMode ? card.closest('.book-display') : refs.bookDisplay;
-    const minSize=copyMode ? .25 : (Number(display.dataset.visibleCount)>1 ? 12 : 14);
+    const minSize=copyMode ? .25 : (document.body.classList.contains('screen-fit')&&window.innerHeight<420 ? 6 : (Number(display.dataset.visibleCount)>1 ? 12 : 14));
     return {setSize,overflows,minSize};
   }).filter(Boolean);
   // Copy dates share one size, measured with every date at that same size.

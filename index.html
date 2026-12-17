@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261217-centered-toolbar" />
+  <link rel="stylesheet" href="style.css?v=20261217-compact-date" />
 </head>
 <body>
   <div id="sceneArtwork" class="scene-artwork" aria-hidden="true"></div>
@@ -54,7 +54,7 @@
             <div id="selectedDateLabel" class="subtle">----</div>
           </div>
           <div class="head-actions">
-            <input id="datePicker" type="date" aria-label="顯示日期" />
+            <label id="dateControl" class="compact-date-control"><span id="datePickerLabel" aria-hidden="true">--/--</span><svg class="compact-date-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 11h18"/></svg><input id="datePicker" type="date" aria-label="顯示日期" /></label>
             <button id="editBtn" class="primary-btn">編輯聯絡簿</button>
             <button id="formatBtn" class="ghost-btn" type="button" aria-haspopup="dialog" aria-controls="formatPanel" aria-expanded="false">格式</button>
           </div>
@@ -435,7 +435,7 @@
 
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
-  <script src="app.js?v=20261217-centered-toolbar"></script>
+  <script src="app.js?v=20261217-compact-date"></script>
   <script src="scene-animals.js?v=20261216-maruko-classmates-v2"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261216-maruko"></script>

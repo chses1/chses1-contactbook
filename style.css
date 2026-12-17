@@ -2357,3 +2357,39 @@ body:not(.copy-mode):not(.parent-share-mode) .contact-panel .panel-head{align-it
   body:not(.copy-mode):not(.parent-share-mode) .contact-panel #copyModeBtn>span{display:none}
   body:not(.copy-mode):not(.parent-share-mode) .contact-panel #copyModeBtn svg{width:16px;height:16px}
 }
+
+/* Move controls below the heading before they squeeze its preferred font size. */
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .panel-head.toolbar-wrapped{grid-template-columns:minmax(0,1fr) auto auto!important}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .toolbar-wrapped h1{grid-column:1/3;grid-row:1}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .toolbar-wrapped #copyModeBtn{grid-column:3;grid-row:1}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .toolbar-wrapped #datePicker{grid-column:1;grid-row:2}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .toolbar-wrapped #editBtn{grid-column:2;grid-row:2}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .toolbar-wrapped #formatBtn{grid-column:3;grid-row:2}
+/* Capsules reserve padding proportional to their text, including large system type. */
+body:not(.parent-share-mode) .school-readings{gap:.35em;flex-wrap:wrap}
+body:not(.parent-share-mode) .school-readings .school-temp{font-size:calc(14px * var(--system-font-scale,1))!important;line-height:1.45;padding:.25em .65em!important;border-radius:999px;max-width:100%;box-sizing:border-box}
+body.screen-fit .school-readings .school-temp{font-size:min(calc(14px * var(--system-font-scale)),max(9px,calc((var(--screen-header-height) - 18px) * .15)))!important}
+
+/* Compact readable date with the native calendar input retained for selection. */
+.compact-date-control{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:0;width:max-content;max-width:100%;height:46px;padding:4px 10px;border:1px solid #cbd9eb;border-radius:8px;background:#fff;color:#13284c;font-size:calc(17px * var(--system-font-scale,1));font-weight:850;line-height:1.5;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.compact-date-control:focus-within{outline:2px solid #2563eb;outline-offset:2px}
+#dateControl #datePicker{position:absolute;inset:0;width:100%!important;height:100%!important;min-width:0;padding:0!important;margin:0;border:0;opacity:0;cursor:pointer}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .panel-head{grid-template-columns:minmax(0,1fr) auto max-content auto auto!important}
+body.screen-fit .compact-date-control{height:clamp(24px,5.5vh,46px);font-size:calc(15px * var(--system-font-scale));padding:2px 8px}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .panel-head.toolbar-wrapped{display:flex!important;flex-direction:column;align-items:stretch!important}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .toolbar-wrapped>div:first-child{display:block!important;width:100%}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .toolbar-wrapped .contact-title-row{display:flex!important;flex-wrap:nowrap;gap:5px}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .toolbar-wrapped h1{flex:1;min-width:0}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .toolbar-wrapped #copyModeBtn{flex:none;width:auto!important}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .toolbar-wrapped .head-actions{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:flex-start;width:100%;gap:5px}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .toolbar-wrapped .head-actions button{flex:none}
+body:not(.parent-share-mode) .morning-panel .head-actions{display:flex!important;flex:none;align-items:center;gap:5px;width:auto;min-width:0}
+body:not(.parent-share-mode) #morningDateLabel{width:max-content!important;min-width:0;max-width:100%;height:auto;min-height:0;padding:4px 8px;white-space:nowrap;line-height:1.5;flex:none;box-sizing:border-box;font-size:calc(16px * var(--system-font-scale,1))}
+body:not(.parent-share-mode) .morning-panel .head-actions button{width:auto!important;flex:none;padding:2px 8px}
+body:not(.parent-share-mode) .morning-panel .morning-toolbar-wrapped{flex-wrap:wrap;align-items:center}
+body:not(.parent-share-mode) .morning-panel .morning-toolbar-wrapped>div:first-child{flex-basis:100%}
+@media(max-width:600px){body:not(.copy-mode):not(.parent-share-mode) .contact-panel .panel-head{grid-template-columns:minmax(0,1fr) 28px max-content 36px 36px!important}.compact-date-control{font-size:12px;height:32px;padding:2px 5px}}
+
+.compact-date-control{gap:.4em}
+.compact-date-icon{width:1em;height:1em;flex:none}
+.settings-field>.compact-date-control{grid-column:1/-1;font-size:calc(14px * var(--system-font-scale,1))}
