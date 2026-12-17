@@ -47,7 +47,7 @@ const $ = id => document.getElementById(id);
 const refs = {
   cloudModeLabel:$('cloudModeLabel'),cloudHint:$('cloudHint'),signInBtn:$('signInBtn'),shareAttendanceToggle:$('shareAttendanceToggle'),publishShareBtn:$('publishShareBtn'),copyShareBtn:$('copyShareBtn'),helpBtn:$('helpBtn'),signOutBtn:$('signOutBtn'),storageStatus:$('storageStatus'),
   shell:document.querySelector('.app-shell'),hero:document.querySelector('.hero-clock'),mainGrid:document.querySelector('.main-grid'),topResizeHandle:$('topResizeHandle'),morningResizeHandle:$('morningResizeHandle'),mainResizeHandle:$('mainResizeHandle'),
-  clock:$('clock'),clockHours:$('clockHours'),clockMinutes:$('clockMinutes'),clockSeconds:$('clockSeconds'),dateFull:$('dateFull'),weekText:$('weekText'),schoolTempLink:$('schoolTempLink'),schoolAirLink:$('schoolAirLink'),lunarText:$('lunarText'),lateTime:$('lateTime'),lateHour:$('lateHour'),lateMinute:$('lateMinute'),timeStatus:$('timeStatus'),lateLegendOnTime:$('lateLegendOnTime'),lateLegendLate:$('lateLegendLate'),calendarBtn:$('calendarBtn'),swapPanelsBtn:$('swapPanelsBtn'),settingsBtn:$('settingsBtn'),fullscreenBtn:$('fullscreenBtn'),formatBtn:$('formatBtn'),morningFormatBtn:$('morningFormatBtn'),systemFontFamilySelect:$('systemFontFamilySelect'),formatPanel:$('formatPanel'),fontDownBtn:$('fontDownBtn'),fontUpBtn:$('fontUpBtn'),lineHeightDownBtn:$('lineHeightDownBtn'),lineHeightUpBtn:$('lineHeightUpBtn'),lineHeightLabel:$('lineHeightLabel'),phoneticModeSelect:$('phoneticModeSelect'),alignLeftBtn:$('alignLeftBtn'),alignCenterBtn:$('alignCenterBtn'),alignRightBtn:$('alignRightBtn'),fontScaleLabel:$('fontScaleLabel'),fontFamilySelect:$('fontFamilySelect'),
+  clock:$('clock'),clockHours:$('clockHours'),clockMinutes:$('clockMinutes'),clockSeconds:$('clockSeconds'),dateFull:$('dateFull'),weekText:$('weekText'),schoolTempLink:$('schoolTempLink'),schoolAirLink:$('schoolAirLink'),lunarText:$('lunarText'),lateTime:$('lateTime'),lateHour:$('lateHour'),lateMinute:$('lateMinute'),timeStatus:$('timeStatus'),calendarBtn:$('calendarBtn'),swapPanelsBtn:$('swapPanelsBtn'),settingsBtn:$('settingsBtn'),fullscreenBtn:$('fullscreenBtn'),formatBtn:$('formatBtn'),morningFormatBtn:$('morningFormatBtn'),systemFontFamilySelect:$('systemFontFamilySelect'),formatPanel:$('formatPanel'),fontDownBtn:$('fontDownBtn'),fontUpBtn:$('fontUpBtn'),lineHeightDownBtn:$('lineHeightDownBtn'),lineHeightUpBtn:$('lineHeightUpBtn'),lineHeightLabel:$('lineHeightLabel'),phoneticModeSelect:$('phoneticModeSelect'),alignLeftBtn:$('alignLeftBtn'),alignCenterBtn:$('alignCenterBtn'),alignRightBtn:$('alignRightBtn'),fontScaleLabel:$('fontScaleLabel'),fontFamilySelect:$('fontFamilySelect'),
   datePicker:$('datePicker'),selectedDateLabel:$('selectedDateLabel'),editBtn:$('editBtn'),copyModeBtn:$('copyModeBtn'),writingModeBtn:$('writingModeBtn'),viewModeBtn:$('viewModeBtn'),bookDisplay:$('bookDisplay'),editor:$('editor'),
   copyFormatBtn:$('copyFormatBtn'),copyFitField:$('copyFitField'),copyAutoFitToggle:$('copyAutoFitToggle'),formatTitle:$('formatTitle'),fontSizeLegend:$('fontSizeLegend'),systemFontDownBtn:$('systemFontDownBtn'),systemFontUpBtn:$('systemFontUpBtn'),systemFontResetBtn:$('systemFontResetBtn'),systemFontScaleLabel:$('systemFontScaleLabel'),
   copyDatesPanel:$('copyDatesPanel'),copyDateOptions:$('copyDateOptions'),copyBooks:$('copyBooks'),
@@ -218,8 +218,6 @@ function updateLateTimeDisplay(){
   const [h='07',m='50']=value.split(':');
   if(refs.lateHour) refs.lateHour.textContent=h;
   if(refs.lateMinute) refs.lateMinute.textContent=m;
-  if(refs.lateLegendOnTime) refs.lateLegendOnTime.textContent=value;
-  if(refs.lateLegendLate) refs.lateLegendLate.textContent=value;
 }
 function clamp(n,min,max){ return Math.max(min,Math.min(max,n)); }
 function getLayout(){ if(!state.settings.layout) state.settings.layout={}; return state.settings.layout; }
@@ -282,6 +280,7 @@ function updateMainLayoutWidth(){
 }
 function updateResponsiveSizing(){
   if(!refs.shell) return;
+  updateScreenFitLayout();
   const topHeight=getLayout().topHeight||172;
   const contactPanel=refs.homeworkCard?.closest('.panel');
   const attendancePanel=refs.studentGrid?.closest('.panel');
@@ -295,7 +294,9 @@ function updateResponsiveSizing(){
   };
   refs.shell.style.setProperty('--viewport-scale',viewportScale.toFixed(3));
   refs.shell.style.setProperty('--hero-scale',heroScale.toFixed(3));
+  fitHeaderText();
   fitTopButtonLabels();
+  fitScreenControls();
   const clockBox=refs.clock?.closest('.clock-block');
   if(clockBox){
     const boxWidth=Math.max(1,clockBox.clientWidth-12);
@@ -307,6 +308,38 @@ function updateResponsiveSizing(){
   attendancePanel?.style.setProperty('--panel-scale',panelScale(attendancePanel).toFixed(3));
   updateAttendanceTileSizing();
   fitBookTextSoon();
+}
+function updateScreenFitLayout(){
+  const enabled=!cloud.parentShareId&&!copyMode&&state.settings.showAttendance!==false
+    &&window.innerWidth>=640&&window.innerWidth>window.innerHeight;
+  document.body.classList.toggle('screen-fit',enabled);
+  if(!enabled) return;
+  document.body.classList.remove('attendance-scroll');
+  const scale=normalizeScale(state.settings.systemFontScale,1,.8,1.6);
+  const height=window.innerHeight;
+  refs.shell.style.setProperty('--screen-header-height',Math.min(getLayout().topHeight||172,Math.max(52,height*(height<540?.16:.21)))+'px');
+  refs.shell.style.setProperty('--screen-panel-font-scale',Math.min(scale,clamp(height/480,.7,1.6)));
+  refs.shell.style.setProperty('--screen-header-font-scale',Math.min(scale,clamp(height/500,.8,1.6)));
+}
+function fitScreenControls(){
+  const elements=document.querySelectorAll('.panel h1,.attendance-head #namesBtn,.bottom-actions button,#storageStatus,#lastSaved,.atmosphere-shortcut');
+  elements.forEach(element=>{
+    element.style.removeProperty('font-size');
+    if(!document.body.classList.contains('screen-fit')||!element.clientWidth||!element.clientHeight) return;
+    const style=getComputedStyle(element),number=value=>parseFloat(value)||0;
+    const width=element.clientWidth-number(style.paddingLeft)-number(style.paddingRight)-2;
+    const height=element.clientHeight-number(style.paddingTop)-number(style.paddingBottom)-2;
+    const range=document.createRange();
+    range.selectNodeContents(element);
+    let low=1,high=parseFloat(style.fontSize)||16,best=low;
+    for(let i=0;i<10;i++){
+      const size=(low+high)/2;
+      element.style.setProperty('font-size',size+'px','important');
+      const rect=range.getBoundingClientRect();
+      if(rect.width<=width&&(element.tagName==='H1'||rect.height<=height)){best=size;low=size;}else high=size;
+    }
+    element.style.setProperty('font-size',(Math.floor(best*10)/10)+'px','important');
+  });
 }
 function updateAttendanceTileSizing(){
   if(!refs.studentGrid) return;
@@ -334,6 +367,29 @@ function updateAttendanceTileSizing(){
     fitAttendanceTextPair(button,button.querySelector('.seat'),button.querySelector('.name'),seat,name,32);
   });
 }
+function fitHeaderText(){
+  if(cloud.parentShareId) return;
+  [refs.lunarText,refs.dateFull].forEach(element=>{
+    if(!element?.clientWidth) return;
+    element.style.removeProperty('font-size');
+    const desired=parseFloat(getComputedStyle(element).fontSize)||20;
+    const range=document.createRange();
+    range.selectNodeContents(element);
+    const textWidth=range.getBoundingClientRect().width;
+    const ratio=Math.min(1,Math.max(1,element.clientWidth-2)/Math.max(1,textWidth));
+    element.style.setProperty('font-size',(Math.floor(desired*ratio*10)/10)+'px','important');
+  });
+  if(document.body.classList.contains('screen-fit')){
+    const block=refs.lunarText.closest('.date-block');
+    const readings=block.querySelector('.school-readings');
+    const gap=parseFloat(getComputedStyle(block).rowGap)||0;
+    const available=Math.max(1,block.clientHeight-(readings?.getBoundingClientRect().height||0)-gap*2-2);
+    const texts=[refs.lunarText,refs.dateFull];
+    const total=texts.reduce((sum,element)=>sum+element.getBoundingClientRect().height,0);
+    const ratio=Math.min(1,available/Math.max(1,total));
+    texts.forEach(element=>element.style.setProperty('font-size',(Math.floor(parseFloat(getComputedStyle(element).fontSize)*ratio*10)/10)+'px','important'));
+  }
+}
 function fitTopButtonLabels(){
   document.querySelectorAll('.top-buttons .icon-btn').forEach(button=>{
     const label=button.querySelector('span');
@@ -358,7 +414,7 @@ function fitTopButtonLabels(){
 }
 function updateAttendanceScrollLayout(rows,gap){
   const panel=refs.studentGrid.closest('.attendance-panel');
-  if(window.innerWidth<=1050||copyMode||!panel?.clientWidth){
+  if(document.body.classList.contains('screen-fit')||window.innerWidth<=1050||copyMode||!panel?.clientWidth){
     document.body.classList.remove('attendance-scroll');
     return;
   }
@@ -610,8 +666,8 @@ function tick(){
   const hh=String(n.getHours()).padStart(2,'0'), mm=String(n.getMinutes()).padStart(2,'0'), ss=String(n.getSeconds()).padStart(2,'0');
   refs.clock.setAttribute('aria-label',`${hh}:${mm}:${ss}`);
   refs.clockHours.textContent=hh; refs.clockMinutes.textContent=mm; refs.clockSeconds.textContent=ss;
-  const dateLabel=`今天是${n.getMonth()+1}月${n.getDate()}日星期${'日一二三四五六'[n.getDay()]}`;
-  if(refs.dateFull.textContent!==dateLabel) refs.dateFull.textContent=dateLabel;
+  const dateLabel=`${n.getMonth()+1}月${n.getDate()}日星期${'日一二三四五六'[n.getDay()]}`;
+  if(refs.dateFull.textContent!==dateLabel){refs.dateFull.textContent=dateLabel;fitHeaderText();}
   if(refs.weekText) refs.weekText.textContent=`星期${'日一二三四五六'[n.getDay()]}`;
   if(cloud.parentShareId && cloud.parentShareLoaded && selectedDate!==currentDateKey){
     selectedDate=currentDateKey;
@@ -712,7 +768,7 @@ function wireEvents(){
   refs.statsBtn.onclick=showTodayStats;
   refs.recordsBtn.onclick=showRecords;
   refs.settingsBtn.onclick=()=>refs.settingsDialog.showModal();
-  refs.classNameInput.oninput=()=>{ state.settings.className=refs.classNameInput.value.trim(); refs.lunarText.textContent=getClassName(); save(); };
+  refs.classNameInput.oninput=()=>{ state.settings.className=refs.classNameInput.value.trim(); refs.lunarText.textContent=getClassName(); updateResponsiveSizing(); save(); };
   panelToggles.forEach(([toggle,key])=>toggle.onchange=()=>{
     state.settings[key]=toggle.checked;
     applyLayout();
