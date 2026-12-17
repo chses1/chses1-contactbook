@@ -317,7 +317,7 @@ function updateScreenFitLayout(){
   document.body.classList.remove('attendance-scroll');
   const scale=normalizeScale(state.settings.systemFontScale,1,.8,1.6);
   const height=window.innerHeight;
-  refs.shell.style.setProperty('--screen-header-height',Math.min(getLayout().topHeight||172,Math.max(52,height*(height<540?.16:.21)))+'px');
+  refs.shell.style.setProperty('--screen-header-height',Math.min((getLayout().topHeight||172)*Math.max(1,scale),Math.max(52,height*(height<540?.16:.21)))+'px');
   refs.shell.style.setProperty('--screen-panel-font-scale',Math.min(scale,clamp(height/480,.7,1.6)));
   refs.shell.style.setProperty('--screen-header-font-scale',Math.min(scale,clamp(height/500,.8,1.6)));
 }
@@ -325,7 +325,8 @@ function fitScreenControls(){
   const elements=document.querySelectorAll('.panel h1,.attendance-head #namesBtn,.bottom-actions button,#storageStatus,#lastSaved,.atmosphere-shortcut');
   elements.forEach(element=>{
     element.style.removeProperty('font-size');
-    if(!document.body.classList.contains('screen-fit')||!element.clientWidth||!element.clientHeight) return;
+    const contactHeading=element.tagName==='H1'&&element.closest('.contact-panel')&&!copyMode&&!cloud.parentShareId;
+    if((!document.body.classList.contains('screen-fit')&&!contactHeading)||!element.clientWidth||!element.clientHeight) return;
     const style=getComputedStyle(element),number=value=>parseFloat(value)||0;
     const width=element.clientWidth-number(style.paddingLeft)-number(style.paddingRight)-2;
     const height=element.clientHeight-number(style.paddingTop)-number(style.paddingBottom)-2;
@@ -362,9 +363,9 @@ function updateAttendanceTileSizing(){
   refs.studentGrid.querySelectorAll('.student-btn').forEach(button=>{
     const width=button.clientWidth,height=button.clientHeight;
     if(!width||!height) return;
-    const seat=clamp(Math.min(width*.42,height*.48),16,42)*scale;
-    const name=clamp(Math.min(height*.23,width*.16),12,18)*scale;
-    fitAttendanceTextPair(button,button.querySelector('.seat'),button.querySelector('.name'),seat,name,32);
+    const seat=clamp(Math.min(width*.55,height*.57),16,64)*scale;
+    const name=clamp(Math.min(height*.28,width*.25),12,28)*scale;
+    fitAttendanceTextPair(button,button.querySelector('.seat'),button.querySelector('.name'),seat,name);
   });
 }
 function fitHeaderText(){
@@ -1118,6 +1119,7 @@ function setCopyMode(enabled){
   refs.copyFormatBtn.hidden=!copyMode;
   $('contactTitle').textContent=copyMode ? '聯絡簿抄寫' : '今日聯絡簿';
   refs.copyModeBtn.setAttribute('aria-pressed',String(copyMode));
+  refs.copyModeBtn.setAttribute('aria-label',copyMode?'返回':'抄寫');
   refs.copyModeBtn.querySelector('span').textContent=copyMode ? '返回' : '抄寫';
   refs.copyModeBtn.title=copyMode ? '返回完整畫面（Esc）' : '抄寫模式：放大聯絡簿（Esc 返回）';
   applyLayout();
@@ -1769,7 +1771,15 @@ async function loadParentShare(){
 function renderAttendance(){
   ensureDay(selectedDate); const rec=state.attendance[selectedDate]; refs.studentGrid.innerHTML=''; let on=0,late=0,leave=0;
   state.students.forEach(st=>{ const r=rec[st.seat]; if(r?.status==='ontime') on++; if(r?.status==='late') late++; if(r?.status==='leave') leave++;
-    const btn=document.createElement('button'); btn.className='student-btn '+(r?.status||'absent'); btn.innerHTML=`<div class="seat">${st.seat}</div><div class="name">${escapeHtml(st.name||'')}</div>`; if(!cloud.parentShareId) btn.onclick=()=>studentClick(st.seat); refs.studentGrid.appendChild(btn); });
+    const btn=document.createElement('button');
+    const status=r?.status||'absent';
+    btn.className='student-btn '+status;
+    btn.innerHTML=`<div class="seat">${st.seat}</div><div class="name">${escapeHtml(st.name||'')}</div>`;
+    const statusLabel={ontime:'準時',late:'遲到',leave:'請假',absent:'未到'}[status]||'未到';
+    btn.setAttribute('aria-label',`${st.seat}${cloud.parentShareId?'':' '+(st.name||'')}，${statusLabel}`);
+    if(!cloud.parentShareId) btn.onclick=()=>studentClick(st.seat);
+    refs.studentGrid.appendChild(btn);
+  });
   refs.arrivedCount.textContent=on+late; refs.lateCount.textContent=late; refs.leaveCount.textContent=leave; refs.absentCount.textContent=state.students.length-on-late-leave;
   updateAttendanceTileSizing();
 }

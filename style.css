@@ -2315,3 +2315,45 @@ body.screen-fit .copy-mode-btn svg{width:1em;height:1em}
 body.screen-fit .hero-clock{grid-template-rows:minmax(0,1fr)}
 body.screen-fit .date-block :is(.lunar-pill,.date-full){line-height:1.5!important}
 body.screen-fit .panel h1{line-height:1.5}
+
+/* Centered header, square tools and one-row contact controls. */
+body:not(.parent-share-mode) .date-block{justify-items:center!important;text-align:center!important}
+body:not(.parent-share-mode) .date-block :is(.lunar-pill,.date-full){text-align:center!important}
+body:not(.parent-share-mode) .school-readings{width:100%;justify-content:center}
+body:not(.parent-share-mode) .top-buttons{--top-button-edge:calc(92px * var(--system-font-scale,1));width:min(100%,calc(4 * var(--top-button-edge) + 18px));height:auto;align-self:center;gap:6px!important}
+body:not(.parent-share-mode) .top-buttons .icon-btn{width:100%;height:auto!important;aspect-ratio:1;min-height:0}
+@media(min-width:1051px){
+  body:not(.parent-share-mode) .hero-clock{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr)!important}
+}
+body.screen-fit .hero-clock{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr)!important}
+body.screen-fit .top-buttons{--top-button-edge:min(calc(92px * var(--system-font-scale)),calc(var(--screen-header-height) - 18px));max-width:100%}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .panel-head{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,calc(142px * var(--system-font-scale,1))) auto auto!important;align-items:center;gap:5px;flex:none}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .panel-head>div,
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .contact-title-row{display:contents!important}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .panel-head h1{min-width:0;width:100%;white-space:nowrap}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .head-actions input[type=date]{width:100%;min-width:0;padding:1px 5px}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .head-actions button{width:auto!important;min-width:0;padding:1px 8px;white-space:nowrap}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .copy-mode-btn{white-space:nowrap}
+@media(max-width:1050px){
+  body.screen-fit:not(.copy-mode) .contact-panel .copy-mode-btn>span{display:none}
+}
+.student-btn::after{content:none!important;display:none!important}
+.student-btn .status:before{content:none!important;display:none!important}
+
+/* Restore separate, legible footer buttons without stretching them into cells. */
+body.screen-fit .status-footer{height:clamp(34px,5.5vh,52px);min-height:34px;padding:3px 8px;gap:8px;background:rgba(5,18,53,.74)}
+body.screen-fit .status-footer>div{font-size:calc(13px * var(--screen-panel-font-scale,1));line-height:1.4}
+body.screen-fit .save-status-pill{padding:2px 9px;min-height:24px;height:auto!important;align-self:center!important;justify-self:start}
+body.screen-fit .atmosphere-shortcuts{height:100%;width:100%;justify-content:center;align-items:center;gap:8px}
+body.screen-fit .atmosphere-shortcut{flex:0 1 auto;min-width:0;min-height:30px;height:auto;padding:5px 10px;gap:5px;border:1px solid rgba(182,220,211,.3);border-radius:8px;background:rgba(226,246,237,.1);color:#e3f5ec;font-size:calc(13px * var(--screen-panel-font-scale,1));line-height:1.5}
+body.screen-fit .atmosphere-shortcut:hover{background:rgba(226,246,237,.2)}
+body.screen-fit .atmosphere-shortcut[aria-pressed="true"]{background:#d7eee2;color:#1a5847}
+body.screen-fit .atmosphere-shortcut svg{width:16px;height:16px;flex:none}
+body.screen-fit #lastSaved{text-align:right}
+body:not(.copy-mode):not(.parent-share-mode) .contact-panel .panel-head{align-items:center!important;gap:5px!important}
+@media(max-width:600px){
+  body:not(.copy-mode):not(.parent-share-mode) .contact-panel .panel-head{grid-template-columns:minmax(0,1fr) 28px minmax(0,108px) 36px 36px!important;gap:4px!important}
+  body:not(.copy-mode):not(.parent-share-mode) .contact-panel :is(#copyModeBtn,#datePicker,#editBtn,#formatBtn){width:100%!important;min-width:0!important;min-height:0;height:32px!important;padding:1px 3px!important;font-size:12px!important;line-height:1.5;align-self:center}
+  body:not(.copy-mode):not(.parent-share-mode) .contact-panel #copyModeBtn>span{display:none}
+  body:not(.copy-mode):not(.parent-share-mode) .contact-panel #copyModeBtn svg{width:16px;height:16px}
+}
