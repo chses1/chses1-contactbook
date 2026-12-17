@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261216-maruko" />
+  <link rel="stylesheet" href="style.css?v=20261217-copy-system-type" />
 </head>
 <body>
   <div id="sceneArtwork" class="scene-artwork" aria-hidden="true"></div>
@@ -45,6 +45,7 @@
           <div>
             <div class="contact-title-row">
               <h1><span class="title-icon book">▣</span><span id="contactTitle">今日聯絡簿</span></h1>
+              <button id="copyFormatBtn" class="ghost-btn copy-format-btn" type="button" aria-label="抄寫格式" aria-haspopup="dialog" aria-controls="formatPanel" aria-expanded="false" hidden>格式</button>
               <button id="copyModeBtn" class="copy-mode-btn" type="button" aria-pressed="false" aria-controls="copyDatesPanel copyBooks" title="抄寫模式：放大聯絡簿（Esc 返回）">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/></svg>
                 <span>抄寫</span>
@@ -132,13 +133,13 @@
           <div id="autosaveHint" class="subtle">資料會自動儲存在本機瀏覽器。</div>
         </div>
       </section>
-      <div id="morningResizeHandle" class="resize-handle main-resize morning-resize" title="拖曳調整聯絡簿與早自修比例"></div>
+      <div id="morningResizeHandle" class="resize-handle main-resize morning-resize" title="拖曳調整聯絡簿與晨光時間比例"></div>
       <div id="mainResizeHandle" class="resize-handle main-resize" title="拖曳調整左右區域大小"></div>
 
       <section class="panel morning-panel">
         <div class="panel-head">
           <div>
-            <h1><span class="title-icon morning">☀</span>早自修專區</h1>
+            <h1><span class="title-icon morning">☀</span>晨光時間</h1>
           </div>
           <div class="head-actions">
             <div id="morningDateLabel" class="date-display-control">----</div>
@@ -150,14 +151,14 @@
           <article id="morningCard" class="book-card morning-card">
             <div class="circle-icon">☀</div>
             <div>
-              <h2>早自修交代事項</h2>
+              <h2>晨光時間交代事項</h2>
               <div id="morningView" class="book-text"></div>
             </div>
           </article>
-          <div id="emptyMorningMessage" class="empty-message">今天尚未填寫早自修事項</div>
+          <div id="emptyMorningMessage" class="empty-message">今天尚未填寫晨光時間事項</div>
         </div>
         <div id="morningEditor" class="editor morning-editor hidden">
-          <div class="quick-phrase-bar" data-quick-phrase-kind="morning" aria-label="早自修常用句快速插入">
+          <div class="quick-phrase-bar" data-quick-phrase-kind="morning" aria-label="晨光時間常用句快速插入">
             <div class="quick-phrase-list" data-quick-phrase-list="morning"></div>
             <form class="quick-phrase-form" data-quick-phrase-form="morning">
               <input type="text" placeholder="新增常用句" maxlength="40" />
@@ -165,7 +166,7 @@
             </form>
           </div>
           <div class="editor-field">
-            <label for="morningInput">早自修交代事項</label>
+            <label for="morningInput">晨光時間交代事項</label>
             <textarea id="morningInput" rows="6"></textarea>
           </div>
           <div class="editor-actions">
@@ -284,9 +285,10 @@
       <button class="close-btn" data-close="formatPanel" aria-label="關閉文字格式">×</button>
     </div>
     <div class="settings-body format-body">
-      <p id="formatHint" class="format-hint">套用於聯絡簿與早自修內容，調整後自動儲存。</p>
+      <p id="formatHint" class="format-hint">套用於聯絡簿與晨光時間內容，調整後自動儲存。</p>
+      <label id="copyFitField" class="copy-fit-field" hidden><span><input id="copyAutoFitToggle" type="checkbox" checked />自動符合畫面</span><small>按字級加減可改為手動大小；超出時可捲動閱讀。</small></label>
       <fieldset class="settings-display">
-        <legend>文字大小</legend>
+        <legend id="fontSizeLegend">文字大小</legend>
         <div class="format-stepper">
           <button id="fontDownBtn" class="settings-tile" type="button" aria-label="縮小文字" title="縮小文字"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 18 5-12 5 12M5 14h6m5-2h6"/></svg></button>
           <output id="fontScaleLabel" aria-live="polite" aria-label="文字大小">100%</output>
@@ -346,7 +348,7 @@
         <legend>顯示窗格</legend>
         <div class="settings-display-grid">
           <label class="settings-tile settings-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/></svg><span>聯絡簿</span><input id="showContactToggle" type="checkbox" checked /></label>
-          <label class="settings-tile settings-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg><span>早自修</span><input id="showMorningToggle" type="checkbox" /></label>
+          <label class="settings-tile settings-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg><span>晨光時間</span><input id="showMorningToggle" type="checkbox" /></label>
           <label class="settings-tile settings-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg><span>簽到區</span><input id="showAttendanceToggle" type="checkbox" checked /></label>
         </div>
       </fieldset>
@@ -373,6 +375,15 @@
               <option value="maoken">貓啃什錦黑</option></select>
         <small id="systemFontHint">調整標題、日期、按鈕等介面文字。</small>
       </label>
+      <fieldset class="settings-display system-font-size" aria-describedby="systemFontSizeHint">
+        <legend>系統文字字級</legend>
+        <div class="format-stepper">
+          <button id="systemFontDownBtn" class="settings-tile" type="button" aria-label="縮小系統文字" title="縮小系統文字">A−</button>
+          <output id="systemFontScaleLabel" aria-live="polite" aria-label="系統文字字級">100%</output>
+          <button id="systemFontUpBtn" class="settings-tile" type="button" aria-label="放大系統文字" title="放大系統文字">A＋</button>
+        </div>
+        <div class="system-font-size-footer"><small id="systemFontSizeHint">調整標題、日期、按鈕及座號；內文與抄寫字級分別設定。</small><button id="systemFontResetBtn" class="ghost-btn" type="button">還原 100%</button></div>
+      </fieldset>
       <div class="settings-actions">
         <button id="signInBtn" class="settings-tile" type="button" title="教師 Google 登入" aria-label="教師 Google 登入"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12h11m-4-4 4 4-4 4"/></svg><span>教師登入</span></button>
         <label class="settings-tile settings-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-14a3 3 0 0 1 0 6m4 8v-2a4 4 0 0 0-3-4"/></svg><span>分享出席</span><input id="shareAttendanceToggle" type="checkbox" /></label>
@@ -432,7 +443,7 @@
 
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
-  <script src="app.js?v=20261216-format-settings"></script>
+  <script src="app.js?v=20261217-copy-system-type"></script>
   <script src="scene-animals.js?v=20261216-maruko-classmates-v2"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261216-maruko"></script>

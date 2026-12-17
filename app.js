@@ -49,6 +49,7 @@ const refs = {
   shell:document.querySelector('.app-shell'),hero:document.querySelector('.hero-clock'),mainGrid:document.querySelector('.main-grid'),topResizeHandle:$('topResizeHandle'),morningResizeHandle:$('morningResizeHandle'),mainResizeHandle:$('mainResizeHandle'),
   clock:$('clock'),clockHours:$('clockHours'),clockMinutes:$('clockMinutes'),clockSeconds:$('clockSeconds'),dateFull:$('dateFull'),weekText:$('weekText'),schoolTempLink:$('schoolTempLink'),schoolAirLink:$('schoolAirLink'),lunarText:$('lunarText'),lateTime:$('lateTime'),lateHour:$('lateHour'),lateMinute:$('lateMinute'),timeStatus:$('timeStatus'),lateLegendOnTime:$('lateLegendOnTime'),lateLegendLate:$('lateLegendLate'),calendarBtn:$('calendarBtn'),swapPanelsBtn:$('swapPanelsBtn'),settingsBtn:$('settingsBtn'),fullscreenBtn:$('fullscreenBtn'),formatBtn:$('formatBtn'),morningFormatBtn:$('morningFormatBtn'),systemFontFamilySelect:$('systemFontFamilySelect'),formatPanel:$('formatPanel'),fontDownBtn:$('fontDownBtn'),fontUpBtn:$('fontUpBtn'),lineHeightDownBtn:$('lineHeightDownBtn'),lineHeightUpBtn:$('lineHeightUpBtn'),lineHeightLabel:$('lineHeightLabel'),phoneticModeSelect:$('phoneticModeSelect'),alignLeftBtn:$('alignLeftBtn'),alignCenterBtn:$('alignCenterBtn'),alignRightBtn:$('alignRightBtn'),fontScaleLabel:$('fontScaleLabel'),fontFamilySelect:$('fontFamilySelect'),
   datePicker:$('datePicker'),selectedDateLabel:$('selectedDateLabel'),editBtn:$('editBtn'),copyModeBtn:$('copyModeBtn'),writingModeBtn:$('writingModeBtn'),viewModeBtn:$('viewModeBtn'),bookDisplay:$('bookDisplay'),editor:$('editor'),
+  copyFormatBtn:$('copyFormatBtn'),copyFitField:$('copyFitField'),copyAutoFitToggle:$('copyAutoFitToggle'),formatTitle:$('formatTitle'),formatHint:$('formatHint'),fontSizeLegend:$('fontSizeLegend'),systemFontDownBtn:$('systemFontDownBtn'),systemFontUpBtn:$('systemFontUpBtn'),systemFontResetBtn:$('systemFontResetBtn'),systemFontScaleLabel:$('systemFontScaleLabel'),
   copyDatesPanel:$('copyDatesPanel'),copyDateOptions:$('copyDateOptions'),copyBooks:$('copyBooks'),
   homeworkCard:$('homeworkCard'),reminderCard:$('reminderCard'),testCard:$('testCard'),noteCard:$('noteCard'),teacherCard:$('teacherCard'),emptyBookMessage:$('emptyBookMessage'),
   homeworkView:$('homeworkView'),reminderView:$('reminderView'),testView:$('testView'),noteView:$('noteView'),teacherView:$('teacherView'),
@@ -64,6 +65,7 @@ let state = loadState();
 let selectedDate = dateKey(new Date());
 let editMode = false;
 let copyMode = false;
+let formatContext = 'book';
 const copyDates = new Set();
 let morningEditMode = false;
 let selectedSeat = null;
@@ -113,6 +115,22 @@ function normalizeSystemFontFamily(settings={}){
   // Preserve a previously chosen title font; system text now has its own setting.
   return normalizeFontFamily({fontFamily:settings.systemFontFamily ?? settings.titleFontFamily});
 }
+function normalizeScale(value,fallback,min,max){
+  return Number.isFinite(value) ? Math.max(min,Math.min(max,value)) : fallback;
+}
+function normalizeCopyFormat(format={},fallback={}){
+  const source={...fallback,...format};
+  return {
+    writingMode:source.writingMode==='vertical'?'vertical':'horizontal',
+    fontScale:normalizeScale(source.fontScale,1,.75,2.2),
+    lineHeightScale:normalizeScale(source.lineHeightScale,1,.9,2.2),
+    fontFamily:normalizeFontFamily(source),
+    phoneticMode:normalizePhoneticMode(source),
+    textAlign:['left','center','right'].includes(source.textAlign)?source.textAlign:'center',
+    autoFit:format.autoFit!==false,
+    fontSize:normalizeScale(format.fontSize,64,12,160)
+  };
+}
 function normalizeState(s={}){
   return {
     students:Array.isArray(s.students) && s.students.length ? s.students : defaultStudents,
@@ -128,6 +146,8 @@ function normalizeState(s={}){
       lineHeightScale:s.settings?.lineHeightScale || 1,
       fontFamily:normalizeFontFamily(s.settings || {}),
       systemFontFamily:normalizeSystemFontFamily(s.settings || {}),
+      systemFontScale:normalizeScale(s.settings?.systemFontScale,1,.8,1.6),
+      copyFormat:normalizeCopyFormat(s.settings?.copyFormat || {},s.settings || {}),
       phoneticMode:normalizePhoneticMode(s.settings || {}),
       textAlign:s.settings?.textAlign || 'center',
       className:s.settings?.className || '',
@@ -213,7 +233,7 @@ function applyPanelVisibility(){
   document.body.classList.toggle('panels-single',teacherMode && Number(contact)+Number(morning)+Number(attendance)<=1);
   refs.swapPanelsBtn.disabled=teacherMode && (!attendance || !(contact || morning));
   refs.swapPanelsBtn.title=refs.swapPanelsBtn.disabled
-    ? '開啟簽到區，以及聯絡簿或早自修後，即可左右對調'
+    ? '開啟簽到區，以及聯絡簿或晨光時間後，即可左右對調'
     : '左右對調目前顯示的窗格';
   const showMorningFormat=teacherMode && !contact && morning;
   refs.morningFormatBtn.hidden=!showMorningFormat;
@@ -534,7 +554,7 @@ function wireEvents(){
     renderCopyBooks();
   };
   document.addEventListener('keydown',event=>{
-    if(event.key==='Escape' && copyMode){
+    if(event.key==='Escape' && copyMode && !document.querySelector('dialog[open]')){
       event.preventDefault();
       setCopyMode(false);
     }
@@ -556,13 +576,24 @@ function wireEvents(){
   refs.alignCenterBtn.onclick=()=>setBookAlign('center');
   refs.alignRightBtn.onclick=()=>setBookAlign('right');
   refs.fontFamilySelect.onchange=()=>{
-    state.settings.fontFamily=refs.fontFamilySelect.value;
-    if(['naikai','chenyu','maoken'].includes(state.settings.fontFamily)&&normalizePhoneticMode(state.settings)==='font') state.settings.phoneticMode='none';
-    applyFontScale();renderBook();renderMorning();fitBookTextSoon();save();
+    const settings=getFormatSettings();
+    settings.fontFamily=refs.fontFamilySelect.value;
+    if(['naikai','chenyu','maoken'].includes(settings.fontFamily)&&normalizePhoneticMode(settings)==='font') settings.phoneticMode='none';
+    updateFormatSettings();
   };
   refs.systemFontFamilySelect.onchange=()=>{state.settings.systemFontFamily=refs.systemFontFamilySelect.value;applySystemFont();fitBookTextSoon();save();};
-  refs.formatBtn.onclick=refs.morningFormatBtn.onclick=()=>toggleFormatPanel();
-  refs.formatPanel.addEventListener('close',syncFormatButtons);
+  refs.systemFontDownBtn.onclick=()=>changeSystemFontScale(-.1);
+  refs.systemFontUpBtn.onclick=()=>changeSystemFontScale(.1);
+  refs.systemFontResetBtn.onclick=()=>changeSystemFontScale(1-state.settings.systemFontScale);
+  refs.formatBtn.onclick=refs.morningFormatBtn.onclick=()=>toggleFormatPanel('book');
+  refs.copyFormatBtn.onclick=()=>toggleFormatPanel('copy');
+  refs.copyAutoFitToggle.onchange=()=>{
+    const settings=state.settings.copyFormat;
+    if(!refs.copyAutoFitToggle.checked) settings.fontSize=clamp(Math.round(getCopyFontSize()),12,160);
+    settings.autoFit=refs.copyAutoFitToggle.checked;
+    updateFormatSettings();
+  };
+  refs.formatPanel.addEventListener('close',()=>{formatContext='book';syncFormatControls();syncFormatButtons();});
 
   refs.editBtn.onclick=()=>{ editMode=!editMode; renderBook(); };
   refs.saveBookBtn.onclick=saveBookAndPublishShare;
@@ -586,8 +617,8 @@ function wireEvents(){
   if(refs.morningMarkPhoneticBtn) refs.morningMarkPhoneticBtn.onmousedown=e=>e.preventDefault();
   refs.savePhoneticBtn.onclick=savePhoneticAnnotation;
   refs.clearPhoneticBtn.onclick=clearPhoneticAnnotation;
-  refs.writingModeBtn.onclick=()=>{ state.settings.writingMode='horizontal'; renderBook(); renderMorning(); save(); };
-  refs.viewModeBtn.onclick=()=>{ state.settings.writingMode='vertical'; renderBook(); renderMorning(); save(); };
+  refs.writingModeBtn.onclick=()=>setWritingMode('horizontal');
+  refs.viewModeBtn.onclick=()=>setWritingMode('vertical');
   refs.namesBtn.onclick=openNames;
   refs.saveNamesBtn.onclick=saveNames;
   refs.resetNamesBtn.onclick=()=>{state.students=defaultStudents; refs.namesInput.value=studentsToText(); renderAttendance(); save();};
@@ -707,24 +738,73 @@ function removeQuickPhrase(kind,index){
   renderQuickPhrases();
   save();
 }
+function getFormatSettings(){ return formatContext==='copy' ? state.settings.copyFormat : state.settings; }
+function getCopyFontSize(){
+  const text=refs.copyBooks.querySelector('.book-text');
+  return text ? parseFloat(getComputedStyle(text).fontSize)||state.settings.copyFormat.fontSize : state.settings.copyFormat.fontSize;
+}
 function syncFormatButtons(){
-  [refs.formatBtn,refs.morningFormatBtn].forEach(button=>{
-    button.classList.toggle('active',refs.formatPanel.open);
-    button.setAttribute('aria-expanded',String(refs.formatPanel.open));
+  [refs.formatBtn,refs.morningFormatBtn,refs.copyFormatBtn].forEach(button=>{
+    const active=refs.formatPanel.open && (button===refs.copyFormatBtn ? formatContext==='copy' : formatContext==='book');
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-expanded',String(active));
   });
 }
-function toggleFormatPanel(){
+function syncFormatControls(){
+  const settings=getFormatSettings(),isCopy=formatContext==='copy';
+  refs.formatTitle.textContent=isCopy?'抄寫格式':'文字格式';
+  refs.formatHint.textContent=isCopy?'僅套用於抄寫區，調整後自動儲存。':'套用於聯絡簿與晨光時間內容，調整後自動儲存。';
+  refs.fontSizeLegend.textContent=isCopy?'抄寫字級':'文字大小';
+  refs.copyFitField.hidden=!isCopy;
+  refs.copyAutoFitToggle.checked=state.settings.copyFormat.autoFit;
+  const size=isCopy?(settings.autoFit?getCopyFontSize():settings.fontSize):settings.fontScale;
+  refs.fontScaleLabel.textContent=isCopy?Math.round(size)+' px':Math.round(size*100)+'%';
+  refs.fontDownBtn.disabled=isCopy?!settings.autoFit&&size<=12:size<=.75;
+  refs.fontUpBtn.disabled=isCopy?!settings.autoFit&&size>=160:size>=2.2;
+  refs.lineHeightLabel.textContent=Math.round(settings.lineHeightScale*100)+'%';
+  refs.lineHeightDownBtn.disabled=settings.lineHeightScale<=.9;
+  refs.lineHeightUpBtn.disabled=settings.lineHeightScale>=2.2;
+  refs.fontFamilySelect.value=normalizeFontFamily(settings);
+  refs.phoneticModeSelect.value=normalizePhoneticMode(settings);
+  [[refs.writingModeBtn,'horizontal'],[refs.viewModeBtn,'vertical']].forEach(([button,mode])=>{
+    button.classList.toggle('active',settings.writingMode===mode);
+    button.setAttribute('aria-pressed',String(settings.writingMode===mode));
+  });
+  [[refs.alignLeftBtn,'left'],[refs.alignCenterBtn,'center'],[refs.alignRightBtn,'right']].forEach(([button,align])=>{
+    button.classList.toggle('active',settings.textAlign===align);
+    button.setAttribute('aria-pressed',String(settings.textAlign===align));
+  });
+}
+function toggleFormatPanel(context='book'){
+  if(refs.formatPanel.open && formatContext===context){refs.formatPanel.close();return;}
   if(refs.formatPanel.open) refs.formatPanel.close();
-  else refs.formatPanel.showModal();
+  formatContext=context;
+  syncFormatControls();
+  refs.formatPanel.showModal();
   syncFormatButtons();
 }
-function changeFontScale(delta){ state.settings.fontScale=Math.max(0.75,Math.min(2.2,Number((state.settings.fontScale+delta).toFixed(2)))); applyFormatSettings(); fitBookTextSoon(); save(); }
-function changeLineHeight(delta){ state.settings.lineHeightScale=Math.max(0.9,Math.min(2.2,Number(((state.settings.lineHeightScale||1)+delta).toFixed(2)))); applyFormatSettings(); fitBookTextSoon(); save(); }
-function setPhoneticMode(mode){
-  state.settings.phoneticMode=['none','font','zhuyin'].includes(mode) ? mode : 'none';
+function updateFormatSettings(){
   applyFormatSettings();
   renderBook();
   renderMorning();
+  syncFormatControls();
+  save();
+}
+function changeFontScale(delta){
+  const settings=getFormatSettings();
+  if(formatContext==='copy'){
+    settings.fontSize=clamp(Math.round((settings.autoFit?getCopyFontSize():settings.fontSize)+Math.sign(delta)*4),12,160);
+    settings.autoFit=false;
+  }else settings.fontScale=clamp(Number((settings.fontScale+delta).toFixed(2)),.75,2.2);
+  updateFormatSettings();
+}
+function changeLineHeight(delta){const settings=getFormatSettings();settings.lineHeightScale=clamp(Number((settings.lineHeightScale+delta).toFixed(2)),.9,2.2);updateFormatSettings();}
+function setPhoneticMode(mode){getFormatSettings().phoneticMode=['none','font','zhuyin'].includes(mode)?mode:'none';updateFormatSettings();}
+function setWritingMode(mode){getFormatSettings().writingMode=mode;updateFormatSettings();}
+function changeSystemFontScale(delta){
+  state.settings.systemFontScale=clamp(Number((state.settings.systemFontScale+delta).toFixed(2)),.8,1.6);
+  applySystemFont();
+  updateResponsiveSizing();
   save();
 }
 function applyFontScale(){ applyFormatSettings(); }
@@ -734,6 +814,11 @@ function applySystemFont(){
   document.documentElement.style.setProperty('--system-font-family',FONT_STACKS[key]);
   document.body.dataset.systemFontFamily=key;
   refs.systemFontFamilySelect.value=key;
+  const scale=normalizeScale(state.settings.systemFontScale,1,.8,1.6);
+  document.documentElement.style.setProperty('--system-font-scale',scale);
+  refs.systemFontScaleLabel.textContent=Math.round(scale*100)+'%';
+  refs.systemFontDownBtn.disabled=scale<=.8;
+  refs.systemFontUpBtn.disabled=scale>=1.6;
 }
 function applyFormatSettings(){
   const scale=state.settings.fontScale||1;
@@ -764,27 +849,16 @@ function applyFormatSettings(){
   refs.editor.style.setProperty('--book-font-family',FONT_STACKS[fontKey]||FONT_STACKS.default);
   refs.morningDisplay?.style.setProperty('--book-font-family',family);
   refs.morningEditor?.style.setProperty('--book-font-family',FONT_STACKS[fontKey]||FONT_STACKS.default);
-  refs.fontScaleLabel.textContent=Math.round(scale*100)+'%';
-  refs.fontDownBtn.disabled=scale<=0.75;
-  refs.fontUpBtn.disabled=scale>=2.2;
-  refs.lineHeightDownBtn.disabled=lineHeightScale<=0.9;
-  refs.lineHeightUpBtn.disabled=lineHeightScale>=2.2;
-  refs.lineHeightLabel.textContent=Math.round(lineHeightScale*100)+'%';
-  refs.fontFamilySelect.value=fontKey;
   applySystemFont();
-  refs.phoneticModeSelect.value=mode;
+  syncFormatControls();
 }
-function setBookAlign(align){ state.settings.textAlign=align; applyBookAlign(); fitBookTextSoon(); save(); }
+function setBookAlign(align){getFormatSettings().textAlign=align;updateFormatSettings();}
 function applyBookAlign(){
-  const align=['left','center','right'].includes(state.settings.textAlign) ? state.settings.textAlign : 'center';
+  const align=['left','center','right'].includes(state.settings.textAlign)?state.settings.textAlign:'center';
   refs.bookDisplay.dataset.align=align;
   if(refs.morningDisplay) refs.morningDisplay.dataset.align=align;
-  [[refs.alignLeftBtn,'left'],[refs.alignCenterBtn,'center'],[refs.alignRightBtn,'right']].forEach(([btn,value])=>{
-    if(!btn) return;
-    btn.classList.toggle('active',align===value);
-    btn.setAttribute('aria-pressed',String(align===value));
-  });
 }
+
 function getCopyBookEntries(key){
   const fields=getEnabledBookFields(key);
   const book=state.books[key];
@@ -822,11 +896,14 @@ function renderCopyDateOptions(){
   if(focusedDate) [...refs.copyDateOptions.querySelectorAll('input')].find(input=>input.value===focusedDate)?.focus({preventScroll:true});
 }
 function renderCopyBooks(){
+  const format=state.settings.copyFormat;
   const allowedDates=new Set(getCopyDateKeys());
   for(const key of copyDates) if(!allowedDates.has(key)) copyDates.delete(key);
   const keys=[...copyDates].sort();
   refs.copyBooks.dataset.dayCount=keys.length;
-  refs.copyBooks.dataset.writingMode=state.settings.writingMode==='vertical'?'vertical':'horizontal';
+  refs.copyBooks.dataset.writingMode=format.writingMode;
+  refs.copyBooks.dataset.autoFit=String(format.autoFit);
+  refs.copyBooks.style.setProperty('--copy-font-size',format.fontSize+'px');
   if(keys.length===0){
     const empty=document.createElement('p');
     empty.className='copy-books-empty';
@@ -849,11 +926,20 @@ function renderCopyBooks(){
       day.append(empty);
       return day;
     }
-    // Use the same card presentation and format settings as the regular book.
+    // Reuse the cards, with the copying area's independently saved format.
     const book=refs.bookDisplay.cloneNode(false);
     book.removeAttribute('id');
     book.classList.remove('hidden');
     book.classList.add('copy-book-display');
+    book.classList.toggle('vertical-mode',format.writingMode==='vertical');
+    book.classList.toggle('horizontal-mode',format.writingMode!=='vertical');
+    const fontKey=format.phoneticMode==='font'?'iansui':format.fontFamily;
+    book.dataset.fontFamily=fontKey;
+    book.dataset.phoneticMode=format.phoneticMode;
+    book.dataset.align=format.textAlign;
+    book.style.setProperty('--book-font-family',FONT_STACKS[fontKey]||FONT_STACKS.default);
+    book.style.setProperty('--book-font-scale',format.fontScale);
+    book.style.setProperty('--book-line-height-scale',format.lineHeightScale);
     book.dataset.visibleCount=entries.length;
     let lineNumber=1;
     for(const {field,lines} of entries){
@@ -866,7 +952,7 @@ function renderCopyBooks(){
       if(field==='homework') cardTitle.remove();
       const text=card.querySelector('.book-text');
       text.removeAttribute('id');
-      text.innerHTML=formatBookText(lines,lineNumber,field,key);
+      text.innerHTML=formatBookText(lines,lineNumber,field,key,format);
       lineNumber+=lines.length;
       book.append(card);
     }
@@ -877,6 +963,7 @@ function renderCopyBooks(){
   fitBookTextSoon();
 }
 function setCopyMode(enabled){
+  if(refs.formatPanel.open) refs.formatPanel.close();
   copyMode=enabled;
   copyDates.clear();
   if(copyMode){
@@ -887,6 +974,7 @@ function setCopyMode(enabled){
   document.body.classList.toggle('copy-mode',copyMode);
   refs.copyDatesPanel.classList.toggle('hidden',!copyMode);
   refs.copyBooks.classList.toggle('hidden',!copyMode);
+  refs.copyFormatBtn.hidden=!copyMode;
   $('contactTitle').textContent=copyMode ? '聯絡簿抄寫' : '今日聯絡簿';
   refs.copyModeBtn.setAttribute('aria-pressed',String(copyMode));
   refs.copyModeBtn.querySelector('span').textContent=copyMode ? '返回' : '抄寫';
@@ -936,8 +1024,8 @@ function getBookLineEntries(text){
   });
   return entries;
 }
-function formatBookText(entries,startNo=1,fieldKey='',key=selectedDate){
-  const mode=state.settings.phoneticMode;
+function formatBookText(entries,startNo=1,fieldKey='',key=selectedDate,settings=state.settings){
+  const mode=normalizePhoneticMode(settings);
   return entries.map((line,index)=>{
     const body=mode==='zhuyin' ? renderZhuyinOnlyText(line.text,fieldKey,line.start,key) : (mode==='font' ? renderIvsText(line.text,fieldKey,line.start,key) : formatInlineText(line.text));
     return `<div class="book-line"><span class="line-no">${startNo+index}.</span><span>${body}</span></div>`;
@@ -1030,10 +1118,6 @@ function renderBook(){
   refs.bookDisplay.closest('.contact-panel')?.classList.toggle('editing',editMode);
   applyBookAlign();
   refs.bookDisplay.classList.toggle('vertical-mode',state.settings.writingMode==='vertical'); refs.bookDisplay.classList.toggle('horizontal-mode',state.settings.writingMode!=='vertical');
-  refs.writingModeBtn.classList.toggle('active',state.settings.writingMode!=='vertical');
-  refs.viewModeBtn.classList.toggle('active',state.settings.writingMode==='vertical');
-  refs.writingModeBtn.setAttribute('aria-pressed',String(state.settings.writingMode!=='vertical'));
-  refs.viewModeBtn.setAttribute('aria-pressed',String(state.settings.writingMode==='vertical'));
   const items=BOOK_FIELDS.map(([key])=>[key,refs[key+'Card'],refs[key+'View'],refs[key+'Input']]);
   refs.bookFieldToggles?.querySelectorAll('input[data-book-field]').forEach(toggle=>{
     toggle.checked=!!enabled[toggle.dataset.bookField];
@@ -1049,6 +1133,7 @@ function renderBook(){
     renderCopyDateOptions();
     renderCopyBooks();
   }else fitBookTextSoon();
+  syncFormatControls();
 }
 function renderMorning(){
   if(!refs.morningPanel) return;
@@ -1076,7 +1161,8 @@ function renderMorning(){
 function fitBookTextSoon(){ requestAnimationFrame(()=>requestAnimationFrame(fitBookText)); }
 function fitBookText(){
   if(!copyMode && (editMode || refs.bookDisplay.classList.contains('hidden'))) return;
-  const scale=state.settings.fontScale||1;
+  const settings=copyMode?state.settings.copyFormat:state.settings;
+  const scale=settings.fontScale||1;
   const cards=copyMode ? refs.copyBooks.querySelectorAll('.book-card')
     : [refs.homeworkCard,refs.reminderCard,refs.testCard,refs.noteCard,refs.teacherCard,refs.morningCard].filter(card=>card && card.style.display!=='none' && !card.closest('.book-display')?.classList.contains('hidden'));
   const targets=Array.from(cards).map(card=>{
@@ -1109,9 +1195,10 @@ function fitBookText(){
   for(const group of groups){
     if(!group.length) continue;
     const setSize=size=>group.forEach(target=>target.setSize(size));
+    if(copyMode&&!settings.autoFit){setSize(settings.fontSize);continue;}
     const overflows=()=>group.some(target=>target.overflows());
     const minSize=Math.max(...group.map(target=>target.minSize));
-    let low=minSize,high=(copyMode?(copyDates.size===1||state.settings.writingMode!=='vertical'?96:60):48)*scale,best=low;
+    let low=minSize,high=(copyMode?(copyDates.size===1||settings.writingMode!=='vertical'?96:60):48)*scale,best=low;
     for(let i=0;i<12;i++){
       const size=(low+high)/2;
       setSize(size);
@@ -1125,6 +1212,7 @@ function fitBookText(){
     }
     setSize(best);
   }
+  if(refs.formatPanel.open&&formatContext==='copy') syncFormatControls();
 }
 function bookInputEntries(){
   return [
@@ -1678,8 +1766,8 @@ function showHelp(){
   showInfo('使用說明',`
     <div class="help-list">
       <section><h3>Q：如何編輯今天的聯絡簿？</h3><p>A：選好日期後按「編輯聯絡簿」，填寫功課、提醒、考試、攜帶物品或老師的話，再按「完成編輯」。</p></section>
-      <section><h3>Q：如何調整聯絡簿與早自修顯示？</h3><p>A：按「格式」可切換橫書、直書，也能調整字級、行距、對齊、注音與內文字體。關閉聯絡簿、開啟早自修時，「格式」會顯示在早自修專區。介面標題、日期與按鈕的字體可在「系統設定」的「系統文字字體」單獨調整。</p></section>
-      <section><h3>Q：如何放大聯絡簿讓學生抄寫？</h3><p>A：按標題旁的「抄寫」，即可單獨放大目前日期的聯絡簿，文字會依空間自動調整大小。按「返回」或 Esc 可恢復完整畫面。</p></section>
+      <section><h3>Q：如何調整聯絡簿與晨光時間顯示？</h3><p>A：按「格式」可切換橫書、直書，也能調整字級、行距、對齊、注音與內文字體。關閉聯絡簿、開啟晨光時間時，「格式」會顯示在晨光時間。介面標題、日期、按鈕及座號可在「系統設定」單獨更換系統文字字體，或將系統文字字級調為 80%～160%；按「還原 100%」可恢復原本大小。</p></section>
+      <section><h3>Q：如何放大聯絡簿讓學生抄寫？</h3><p>A：按標題旁的「抄寫」，可勾選今天起五天內的抄寫日期。抄寫區有獨立「格式」，字體、字級、行距、注音、方向與對齊都會分開儲存。「自動符合畫面」會依空間調整大小；按字級加減可改為 12～160 px 的手動大小，超出時可捲動閱讀。格式視窗內按 Esc 只會關閉視窗；在抄寫畫面按「返回」或 Esc 可恢復完整畫面。</p></section>
       <section><h3>Q：破音字注音怎麼處理？</h3><p>A：按「編輯聯絡簿」，先反白一個中文字，再按「標注破音」，直接點候選讀音即可，例如：重 ㄔㄨㄥˊ、樂 ㄩㄝˋ。格式裡可切換「顯示國字、顯示注音、全注音」。</p></section>
       <section><h3>Q：如何設定學生名單？</h3><p>A：按「名單設定」，可貼上校務系統或教師手冊名冊，也可每行輸入「座號,姓名」。空號會自動略過。</p></section>
       <section><h3>Q：如何登記學生到校？</h3><p>A：點學生座號即可依目前時間記為準時或遲到；再次點同一位學生可改為準時、遲到、請假或未到。</p></section>
