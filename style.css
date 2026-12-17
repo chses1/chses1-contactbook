@@ -2310,3 +2310,8 @@ body.screen-fit .contact-panel .head-actions{grid-template-columns:minmax(0,1.5f
 body.screen-fit .head-actions input[type=date],body.screen-fit .head-actions button{width:100%;min-width:0;height:clamp(24px,5.5vh,46px);font-size:calc(15px * var(--system-font-scale));padding:1px 4px}
 body.screen-fit .copy-mode-btn{min-height:0;height:clamp(24px,5.5vh,44px);padding:2px 6px;gap:3px;font-size:calc(14px * var(--system-font-scale))}
 body.screen-fit .copy-mode-btn svg{width:1em;height:1em}
+
+/* Use real row height and font ascent after the hosted fonts finish loading. */
+body.screen-fit .hero-clock{grid-template-rows:minmax(0,1fr)}
+body.screen-fit .date-block :is(.lunar-pill,.date-full){line-height:1.5!important}
+body.screen-fit .panel h1{line-height:1.5}

@@ -301,7 +301,7 @@ function updateResponsiveSizing(){
   if(clockBox){
     const boxWidth=Math.max(1,clockBox.clientWidth-12);
     const boxHeight=Math.max(1,clockBox.clientHeight-12);
-    const clockSize=clamp(Math.min(boxWidth/4.58,boxHeight*1.08),56,220);
+    const clockSize=clamp(Math.min(boxWidth/4.58,boxHeight*.95),document.body.classList.contains('screen-fit')?16:56,220);
     refs.shell.style.setProperty('--clock-font-size',clockSize.toFixed(1)+'px');
   }
   contactPanel?.style.setProperty('--panel-scale',panelScale(contactPanel).toFixed(3));
