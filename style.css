@@ -1905,7 +1905,7 @@ body[data-scenic="true"].copy-mode .contact-panel{background:#fff}
 .nature-swatch:after{bottom:-72px;background:#205d4b;left:10%;transform:rotate(8deg)}
 .nature-swatch i{position:absolute;left:15%;top:19%;width:62px;height:14px;background:rgba(245,252,248,.7);border-radius:50%}
 .nature-swatch b{position:absolute;right:15%;top:18%;width:19px;height:19px;border-radius:50%;background:#f3dfac;box-shadow:0 0 22px #f6e7b7}
-.classic-swatch{background:radial-gradient(circle at top left,#143a96,#06194c 65%)}
+
 .motion-option{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:12px 2px;border-bottom:1px solid #e4ece4}
 .motion-option strong,.motion-option small{display:block}.motion-option strong{font-size:calc(14px * var(--system-font-scale,1))}.motion-option small{margin-top:4px;color:#748575;font-size:calc(12px * var(--system-font-scale,1))}
 .motion-option input{width:21px;height:21px;accent-color:#448666}
@@ -2033,6 +2033,15 @@ body[data-scene="snoopy"] .scene-artwork{display:block;background-image:url('ass
 body[data-scene="maruko"]{background:#f4dfd9}
 body[data-scene="maruko"] .scene-artwork{display:block;background-image:url('assets/scenes/maruko.jpg')}
 .maruko-swatch{background:#f4dfd9 url('assets/scenes/maruko.jpg') center/cover}
+/* Deep universe: keep the Sun in view on portrait screens and match the navy dashboard. */
+body[data-scene="universe"]{background:#081128}
+body[data-scene="universe"] .scene-artwork{display:block;background-image:url('assets/scenes/universe.jpg');background-position:left center}
+.universe-swatch{background:#081128 url('assets/scenes/universe.jpg') left center/cover}
+body[data-scene="universe"] .hero-clock{background:linear-gradient(120deg,rgba(7,20,54,.84),rgba(28,43,83,.74));border-color:rgba(174,198,251,.28)}
+body[data-scene="universe"] .panel{border-color:rgba(211,225,255,.72);box-shadow:0 12px 30px rgba(0,5,24,.26)}
+body[data-scene="universe"] .modal::backdrop{background:rgba(4,12,35,.36)}
+body[data-scene="universe"] .atmosphere-dialog .modal-head{background:rgba(239,245,255,.96)}
+
 .shuffle-option{display:flex;align-items:center;gap:8px;margin-top:9px;color:#3d5c4c;font-size:calc(12px * var(--system-font-scale,1));font-weight:800;cursor:pointer}
 .shuffle-option input{width:16px;height:16px;accent-color:#4b9271;flex:none;margin:0}
 .shuffle-option span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

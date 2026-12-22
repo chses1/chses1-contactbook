@@ -7,7 +7,7 @@
   const dialog=$('atmosphereDialog');
   const storageKey='cses-classroom-atmosphere-v1';
   const soundNames={morning:'晨光鋼琴',ensemble:'晨風合奏',garden:'花瓣豎琴',spring:'春日新芽',summer:'夏日微光',winter:'秋冬暖光',crystal:'水晶留白',teahouse:'山窗茶語',storybook:'雲上書店'};
-  const scenicThemes=['nature','ocean','forest','tides','christmas','snoopy','maruko'];
+  const scenicThemes=['nature','ocean','forest','tides','christmas','snoopy','maruko','universe'];
   const sceneInterval=5*60*1000;
   let sceneTimer=null, sceneRemaining=sceneInterval, sceneStarted=0;
   const shuffleBags={scene:[],sound:[]};
@@ -56,7 +56,7 @@
   let stored={};
   try{ stored=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}; }catch(e){}
   const prefs={
-    scene:[...scenicThemes,'classic'].includes(stored.scene)?stored.scene:'nature',
+    scene:stored.scene==='classic'?'universe':scenicThemes.includes(stored.scene)?stored.scene:'nature',
     randomScene:stored.randomScene===true,
     randomMusic:stored.randomMusic===true,
     sound:['clouds','flute'].includes(stored.sound)?'ensemble':Object.hasOwn(soundNames,stored.sound)?stored.sound:'morning',
@@ -71,20 +71,17 @@
   function persist(){ try{localStorage.setItem(storageKey,JSON.stringify(prefs));}catch(e){} }
   function soundPlaying(){ return !!graph && audio?.state==='running'; }
   function monitoring(){return window.CSES_NOISE_MONITOR?.active===true;}
-  // A static theme has no animals. Temporarily use the garden while monitoring,
-  // without overwriting the teacher's previously selected static background.
-  function effectiveScene(){return monitoring()&&prefs.scene==='classic'?'nature':prefs.scene;}
+  // All eight themes now have their own individually monitored cast.
+  function effectiveScene(){return prefs.scene;}
   function renderControls(){
     const scene=effectiveScene();
     document.body.dataset.scene=scene;
     window.CSES_SCENE_ANIMALS?.preload(scene);
-    document.body.dataset.scenic=String(scene!=='classic');
+    document.body.dataset.scenic='true';
     document.body.style.setProperty('--scene-opacity',prefs.opacity/100);
     document.body.style.setProperty('--scene-card-opacity',Math.max(.2,prefs.opacity/100-.30));
     document.querySelectorAll('button[data-scene]').forEach(btn=>{
       btn.setAttribute('aria-pressed',String(btn.dataset.scene===scene));
-      btn.disabled=monitoring()&&btn.dataset.scene==='classic';
-      btn.title=btn.disabled?'音量監控需使用動態背景':'';
     });
     document.querySelectorAll('[data-sound]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.sound===prefs.sound)));
     $('ambientVolume').value=prefs.volume;
@@ -215,6 +212,49 @@
       oval(x+sway*14,y,3+i%3,1.8,'rgba(255,182,202,.78)',sway+i);
     }
   }
+  // Occasional, separate meteors travel diagonally down the sky. They are
+  // ambient particles, never counted as the six planets in volume monitoring.
+  let meteors=[],nextMeteorAt=0,lastMeteorDraw=-Infinity;
+  function drawUniverse(){
+    if(reducedMotion.matches) return;
+    if(elapsed-lastMeteorDraw>1){
+      meteors=[];
+      nextMeteorAt=elapsed+.7+Math.random()*1.6;
+    }
+    lastMeteorDraw=elapsed;
+    if(elapsed>=nextMeteorAt){
+      const direction=Math.random()<.78?-1:1;
+      meteors.push({
+        start:elapsed,duration:1.75+Math.random()*1.2,
+        x:direction<0?.38+Math.random()*.7:-.08+Math.random()*.62,
+        y:-.13+Math.random()*.36,
+        dx:direction*(.28+Math.random()*.32),dy:.47+Math.random()*.35,
+        length:.10+Math.random()*.09,size:1.2+Math.random()*1.4
+      });
+      nextMeteorAt=elapsed+2.6+Math.random()*4.8;
+    }
+    meteors=meteors.filter(m=>elapsed-m.start<m.duration);
+    for(const m of meteors){
+      const p=(elapsed-m.start)/m.duration;
+      const x=(m.x+m.dx*p)*width,y=(m.y+m.dy*p)*height;
+      const vx=m.dx*width,vy=m.dy*height,travel=Math.hypot(vx,vy);
+      if(!travel) continue;
+      const tail=Math.min(width,height)*m.length,tx=x-vx/travel*tail,ty=y-vy/travel*tail;
+      const fade=Math.max(0,Math.min(1,p*7,(1-p)*5));
+      ctx.save();
+      ctx.globalAlpha=fade;ctx.globalCompositeOperation='screen';
+      const trail=ctx.createLinearGradient(tx,ty,x,y);
+      trail.addColorStop(0,'rgba(119,158,255,0)');
+      trail.addColorStop(.58,'rgba(141,186,255,.29)');
+      trail.addColorStop(.90,'rgba(194,225,255,.87)');
+      trail.addColorStop(1,'rgba(255,255,248,1)');
+      ctx.shadowColor='rgba(125,180,255,.68)';ctx.shadowBlur=7;
+      ctx.strokeStyle=trail;ctx.lineWidth=m.size;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+      oval(x,y,m.size*.78,m.size*.78,'rgba(255,255,251,.98)');
+      ctx.restore();
+    }
+  }
   function draw(){
     if(!ctx) return;
     ctx.clearRect(0,0,width,height);
@@ -226,10 +266,11 @@
     else if(scene==='christmas'){drawChristmas();return;}
     else if(scene==='snoopy') drawSnoopy();
     else if(scene==='maruko') drawMaruko();
+    else if(scene==='universe') drawUniverse();
     window.CSES_SCENE_ANIMALS?.draw(ctx,scene,width,height,elapsed);
   }
   function canAnimate(){
-    return !!ctx&&effectiveScene()!=='classic'&&!reducedMotion.matches&&!document.hidden&&!document.body.classList.contains('copy-mode');
+    return !!ctx&&!reducedMotion.matches&&!document.hidden&&!document.body.classList.contains('copy-mode');
   }
   function animate(time){
     frame=0;
@@ -494,5 +535,6 @@
     if(audio){disposeGraph(graph);graph=null;audio.suspend().catch(()=>{});}
   });
   window.addEventListener('pageshow',()=>{renderControls();updateAnimation();});
+  if(stored.scene==='classic') persist();
   renderControls();resize();
 })();

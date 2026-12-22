@@ -9,9 +9,10 @@
     christmas:['capybara'],forest:['muntjac','forest-bird','sika-deer','butterfly'],
     ocean:['jellyfish','whale-shark','clownfish','sea-turtle'],
     tides:['fiddler-crab','seagull','waterbird','mudskipper'],
-    nature:['rhinoceros-beetle','magpie','bee','butterfly']
+    nature:['rhinoceros-beetle','magpie','bee','butterfly'],
+    universe:['mercury','venus','earth','mars','jupiter','saturn']
   });
-  const atlasFiles={nature:'garden',forest:'forest',ocean:'ocean',tides:'tides',christmas:'christmas',snoopy:'snoopy-friends-v2',snoopyBird:'snoopy',linusWave:'linus-wave-v3',maruko:'maruko-friends',marukoClassmates:'maruko-classmates-v2'};
+  const atlasFiles={nature:'garden',forest:'forest',ocean:'ocean',tides:'tides',christmas:'christmas',snoopy:'snoopy-friends-v2',snoopyBird:'snoopy',linusWave:'linus-wave-v3',maruko:'maruko-friends',marukoClassmates:'maruko-classmates-v2',universe:'universe-planets'};
   const atlases=new Map();
   const linusWaveFrame=[262,164,611,1088,542,1252];
   // Alpha bounds and head/foot anchors measured from the 1536×1024 atlas.
@@ -100,7 +101,7 @@
     const entry={image,loaded:false,failed:false};atlases.set(scene,entry);
     image.onload=()=>{entry.loaded=true;window.dispatchEvent(new Event('scene-art-ready'));};
     image.onerror=()=>{entry.failed=true;console.warn('Character artwork could not load:',scene);};
-    image.src=`assets/characters/${atlasFiles[scene]}.png?v=20261211-3d`;
+    image.src=`assets/characters/${atlasFiles[scene]}.png?v=${scene==='universe'?'20261222-universe':'20261211-3d'}`;
   }
   const actor=(kind,row,lane,size,seed,pair=0)=>({kind,row,lane,size,seed,pair});
   const cast={
@@ -280,8 +281,45 @@
       }
     }
   }
+  // The generated 3×2 atlas has six independent transparent cutouts.
+  // Source rectangles are measured against its original 1536×1024 dimensions;
+  // adapt to the downscaled file automatically, without distortion or clipping.
+  const spacePlanets=[
+    {kind:'mercury',rect:[57,56,400,412],size:.105,wide:[.34,.24],portrait:[.26,.44]},
+    {kind:'venus',rect:[539,24,455,465],size:.135,wide:[.58,.23],portrait:[.73,.44]},
+    {kind:'earth',rect:[1038,21,476,475],size:.15,wide:[.82,.29],portrait:[.26,.64]},
+    {kind:'mars',rect:[48,547,424,438],size:.12,wide:[.20,.70],portrait:[.73,.64]},
+    {kind:'jupiter',rect:[517,524,481,482],size:.215,wide:[.51,.70],portrait:[.26,.85]},
+    {kind:'saturn',rect:[1004,607,532,303],size:.27,wide:[.82,.73],portrait:[.73,.85]}
+  ];
+  function drawPlanets(ctx,w,h,t){
+    preload('universe');
+    const atlas=atlases.get('universe');
+    if(!atlas?.loaded) return;
+    const image=atlas.image,sx=image.naturalWidth/1536,sy=image.naturalHeight/1024;
+    const visibility=window.CSES_NOISE_MONITOR?.visibility('universe',spacePlanets.length);
+    const portrait=h>=w*.9,base=Math.min(w,h),scale=w<600&&h>w*1.45?1.12:1;
+    spacePlanets.forEach((planet,index)=>{
+      const alpha=visibility?.[index]??1;
+      if(alpha<=.001) return;
+      const [x,y,rw,rh]=planet.rect,anchor=portrait?planet.portrait:planet.wide;
+      const phase=t*(.052+index*.004)+index*1.71;
+      // Each planet has its own slow elliptical drift, never sharing a lane.
+      const px=w*(anchor[0]+Math.sin(phase)*.035);
+      const py=h*(anchor[1]+Math.cos(phase*.93)*(portrait?.008:.036));
+      const largest=base*planet.size*scale;
+      const dw=largest*rw/Math.max(rw,rh),dh=largest*rh/Math.max(rw,rh);
+      ctx.save();
+      ctx.globalAlpha*=alpha;
+      ctx.translate(px,py);ctx.rotate(Math.sin(phase*.71)*.025);
+      ctx.drawImage(image,x*sx,y*sy,rw*sx,rh*sy,-dw/2,-dh/2,dw,dh);
+      ctx.restore();
+    });
+  }
   function draw(ctx,scene,w,h,t){
-    if(!ctx||!cast[scene]||w<=0||h<=0) return;
+    if(!ctx||w<=0||h<=0) return;
+    if(scene==='universe'){drawPlanets(ctx,w,h,t);return;}
+    if(!cast[scene]) return;
     preload(scene);const atlas=atlases.get(scene);if(!atlas?.loaded) return;
     // During monitoring, each member of the existing cast has its own fade level.
     const visibility=window.CSES_NOISE_MONITOR?.visibility(scene,cast[scene].length);
@@ -301,5 +339,5 @@
       }
     }
   }
-  window.CSES_SCENE_ANIMALS=Object.freeze({draw,preload,species,count:scene=>cast[scene]?.length||0});
+  window.CSES_SCENE_ANIMALS=Object.freeze({draw,preload,species,count:scene=>scene==='universe'?spacePlanets.length:cast[scene]?.length||0});
 })();

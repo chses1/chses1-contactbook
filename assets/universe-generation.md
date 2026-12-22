@@ -1,0 +1,14 @@
+# 深邃宇宙｜素材生成紀錄
+
+以內建 ImageGen 生成原創素材，並轉成網站使用的影像格式。
+- 星空背景：`assets/scenes/universe.jpg`，1672 × 941。太陽為背景的一部分。
+- 透明行星圖集：`assets/characters/universe-planets.png`，1152 × 768，保留透明 alpha。原始圖集為 1536 × 1024；程式依原始座標裁取並依解析度縮放，不破壞六顆行星的比例。
+- 流星使用 Canvas 即時繪製；行星的漂浮路徑、顯示大小與數量由程式控制，不依實際天文比例。
+
+## 星空背景生成提示詞
+
+Use case: stylized-concept. Asset type: wide 16:9 classroom web dashboard background illustration. Primary request: a deep, serene outer-space starfield including the Sun, with no planets in the artwork (the six planets will be individually animated in front of it). A beautifully detailed glowing golden-orange sun at the far upper-left quarter, fully recognizable as a textured ball of solar plasma with subtle corona; expansive indigo and midnight-navy space with distant star clusters and a faint atmospheric blue-violet Milky Way nebula across the edges. Keep most of the central and right canvas deep and relatively quiet to preserve readable translucent classroom UI. Artistic realistic astronomical rendering with rich depth, sophisticated restrained palette and gentle light falloff, not cartoon or flat vector. No extra planets, no moon, no comets, no meteors, no spaceships, no astronauts, no text or logos. Edge-to-edge landscape artwork, appropriate for a calm classroom.
+
+## 行星圖集生成提示詞
+
+Use case: scientific-educational. Asset type: transparent 3×2 sprite atlas of six independent solar-system planet icons for an animated classroom dashboard. EXACTLY six individual 3D realistic planets on fully transparent alpha, neatly centered in SIX equal grid cells of a 3-column x 2-row landscape sheet. Top row left to right: Mercury (small gray rocky heavily cratered globe), Venus (cream-gold globe with soft opaque swirling yellow clouds), Earth (recognizable rich blue oceans, natural green and brown continents, subtle white clouds). Bottom row left to right: Mars (rust red-orange rocky globe with subtle dark terrain), Jupiter (cream/tan/orange gas giant with distinctive multiple bands and red spot), Saturn (pale yellow-beige globe with sharply recognizable wide thin tilted rings, including both ring edges entirely in its own cell). Each globe is round, realistically textured, evenly prominent within own cell; slightly smaller globe for Saturn so the entire ring fits. The six occupy the same-sized individual boxes with transparent margins on all edges and large transparent spacing between sprites. Lighting consistent from upper left, naturally lit with subtle soft shading on right, bright enough to distinguish against midnight-blue outer space. Clean matte edges suitable for compositing, no drop shadows outside planets. NO starfield, no background color, no Sun, no moon, no stars, no text, no labels, no gridlines, no frames, no decorative graphics. Correct planet visual appearance over stylization.
