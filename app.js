@@ -81,6 +81,8 @@ let wakeLockRetryTimer = null;
 let lastInsertTextarea = null;
 let attendanceFeedbackSnapshot = null;
 let attendanceFeedbackTimer = null;
+let attendanceFeedbackObjectURL = null;
+const attendanceFeedbackGifCache = new Map();
 const cloud = {
   configured:isFirebaseConfigured(),
   parentShareId:new URLSearchParams(location.search).get('share') || '',
@@ -1805,30 +1807,74 @@ function dismissAttendanceFeedback(){
   attendanceFeedbackTimer=null;
   refs.attendanceFeedback.hidden=true;
   refs.attendanceFeedback.querySelector('.attendance-feedback-animation')?.remove();
+  if(attendanceFeedbackObjectURL){
+    URL.revokeObjectURL(attendanceFeedbackObjectURL);
+    attendanceFeedbackObjectURL=null;
+  }
+}
+function fetchAttendanceGif(src){
+  // Cache completed bytes, not a running image: every new prompt gets its own GIF instance.
+  if(!attendanceFeedbackGifCache.has(src)){
+    const pending=fetch(src).then(response=>{
+      if(!response.ok) throw new Error('Attendance GIF unavailable');
+      return response.blob();
+    }).catch(error=>{
+      attendanceFeedbackGifCache.delete(src);
+      throw error;
+    });
+    attendanceFeedbackGifCache.set(src,pending);
+  }
+  return attendanceFeedbackGifCache.get(src);
 }
 function showAttendanceFeedback(kind){
   dismissAttendanceFeedback();
   const feedback=refs.attendanceFeedback;
+  const celebrate=kind==='celebrate';
+  const duration=celebrate?6600:3200; // 3 × 2.2 s; 1 × 3.2 s.
   feedback.dataset.kind=kind;
-  refs.attendanceFeedbackMessage.textContent=kind==='celebrate'?'全班到齊，你們真棒':'下次要準時喔！';
-  // Both prompts use a fresh picture to restart the GIF on each newly triggered prompt.
-  const asset=kind==='celebrate'?'snoopy-highfive':'maruko-comfort';
+  refs.attendanceFeedbackMessage.textContent=celebrate?'全班到齊，你們真棒':'下次要準時喔！';
+  const asset=celebrate?'snoopy-highfive':'maruko-comfort';
+  const gifSrc='assets/characters/'+asset+'.gif?v=20261222-play-count';
+  const stillSrc='assets/characters/'+asset+'-still.png';
   const picture=document.createElement('picture');
   picture.className='attendance-feedback-animation';
   const still=document.createElement('source');
   still.media='(prefers-reduced-motion: reduce)';
-  still.srcset='assets/characters/'+asset+'-still.png';
+  still.srcset=stillSrc;
   const image=document.createElement('img');
-  image.src='assets/characters/'+asset+'.gif';
   image.alt='';
   image.width=420;
   image.height=260;
   picture.append(still,image);
   feedback.querySelector('.attendance-feedback-art').append(picture);
-  // Restart the entrance and character animation on each new check-in.
+  // The original prompt may be dismissed or replaced while image data is loading.
+  const isCurrent=()=>!feedback.hidden&&feedback.querySelector('.attendance-feedback-animation')===picture;
+  const closeCurrent=()=>{if(isCurrent()) dismissAttendanceFeedback();};
+  let started=false;
+  const startPlaybackTimer=()=>{
+    if(!isCurrent()||started) return;
+    started=true;
+    clearTimeout(attendanceFeedbackTimer);
+    attendanceFeedbackTimer=setTimeout(closeCurrent,duration);
+  };
+  image.addEventListener('load',()=>requestAnimationFrame(startPlaybackTimer),{once:true});
+  image.addEventListener('error',startPlaybackTimer,{once:true});
   void feedback.offsetWidth;
   feedback.hidden=false;
-  attendanceFeedbackTimer=setTimeout(dismissAttendanceFeedback,5000);
+  // Never leave a prompt open indefinitely if fetching or decoding the artwork stalls.
+  attendanceFeedbackTimer=setTimeout(closeCurrent,duration+4000);
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    image.src=stillSrc;
+  }else{
+    fetchAttendanceGif(gifSrc).then(blob=>{
+      if(!isCurrent()) return;
+      // A complete, fresh Blob URL guarantees the GIF starts on its first frame.
+      attendanceFeedbackObjectURL=URL.createObjectURL(blob);
+      image.src=attendanceFeedbackObjectURL;
+    }).catch(()=>{
+      if(isCurrent()) image.src=gifSrc;
+    });
+  }
 }
 function updateAttendanceFeedback(on,lateSeats,allowFeedback){
   const previous=attendanceFeedbackSnapshot;
@@ -2003,7 +2049,7 @@ function showHelp(){
       <section><h3>Q：破音字注音怎麼處理？</h3><p>A：按「編輯聯絡簿」，先反白一個中文字，再按「標注破音」，直接點候選讀音即可，例如：重 ㄔㄨㄥˊ、樂 ㄩㄝˋ。格式裡可切換「顯示國字、顯示注音、全注音」。</p></section>
       <section><h3>Q：如何設定學生名單？</h3><p>A：按「名單設定」，可貼上校務系統或教師手冊名冊，也可每行輸入「座號,姓名」。空號會自動略過。</p></section>
       <section><h3>Q：如何登記學生到校？</h3><p>A：點學生座號即可依目前時間記為準時或遲到；再次點同一位學生可改為準時、遲到、請假或未到。</p></section>
-      <section><h3>Q：全班都到齊時怎麼操作？</h3><p>A：按「全班準時出席」，確認後會把今天名單內所有學生標記為準時。全班準時到齊時會播放史努比慶祝動畫；新增遲到紀錄時會播放小丸子提醒動畫，兩種提示均會在五秒後自動關閉。</p></section>
+      <section><h3>Q：全班都到齊時怎麼操作？</h3><p>A：按「全班準時出席」，確認後會把今天名單內所有學生標記為準時。全班準時到齊時會播放史努比慶祝動畫；新增遲到紀錄時會播放小丸子提醒動畫，遲到提示播放一次（3.2 秒）後自動關閉，全班到齊動畫完整播放三次（6.6 秒）後自動關閉。</p></section>
       <section><h3>Q：如何分享給家長？</h3><p>A：登入教師 Google 帳號後，編輯聯絡簿時按「儲存」即可同步給家長。家長頁會依實際日期顯示當天聯絡簿；例如今天先編明天，內容會預先儲存，但要到明天才會顯示在家長連結。第一次分享或需要重複複製連結時，也可在系統設定按「更新家長分享」。需要顯示座號出席狀態時，先勾選「分享學生出席」。</p></section>
       <section><h3>Q：一般分頁會避免螢幕休眠嗎？</h3><p>A：教師主畫面開著且分頁可見時，系統會自動嘗試保持螢幕喚醒；若瀏覽器不支援或 Windows 電源政策阻擋，仍需調整「螢幕與睡眠」和「螢幕保護程式」。</p></section>
       <section><h3>Q：班級名稱在哪裡設定？</h3><p>A：在「系統設定」填入班級名稱，畫面與家長分享標題會顯示為該班級的聯絡簿。</p></section>

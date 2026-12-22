@@ -94,7 +94,7 @@ func makeFrame(_ i: Int) -> CGImage {
 }
 let url = dir.appendingPathComponent("maruko-comfort.gif")
 let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.gif.identifier as CFString, frames, nil)!
-CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary:[kCGImagePropertyGIFLoopCount:0]] as CFDictionary)
+// Without a loop extension, the GIF plays once.
 for i in 0..<frames {
     CGImageDestinationAddImage(dest,makeFrame(i),[kCGImagePropertyGIFDictionary:[kCGImagePropertyGIFDelayTime:1.0/Double(fps),kCGImagePropertyGIFUnclampedDelayTime:1.0/Double(fps)]] as CFDictionary)
 }

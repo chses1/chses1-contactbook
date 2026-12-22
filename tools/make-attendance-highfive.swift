@@ -103,7 +103,7 @@ func frame(_ i: Int) -> CGImage {
 }
 let gifURL = dir.appendingPathComponent("snoopy-highfive.gif")
 let dest = CGImageDestinationCreateWithURL(gifURL as CFURL, UTType.gif.identifier as CFString, frames, nil)!
-CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 2]] as CFDictionary)
 for i in 0..<frames {
     CGImageDestinationAddImage(dest, frame(i), [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 1.0/Double(fps), kCGImagePropertyGIFUnclampedDelayTime: 1.0/Double(fps)]] as CFDictionary)
 }

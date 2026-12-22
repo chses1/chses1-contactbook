@@ -48,11 +48,11 @@ Use case: stylized-concept. Asset type: transparent PNG game character sprite at
 
 ## 簽到全班到齊 GIF
 
-`snoopy-highfive.gif` 使用既有 `snoopy.png` 角色姿勢重新編排蹲低、跳起、擊掌、閃光、落地與歡呼，以透明 420 × 260 px、55 格、25 fps（2.2 秒循環）輸出。減少動態效果時使用 `snoopy-highfive-still.png`。製作腳本為 `tools/make-attendance-highfive.swift`；並非另外生成逐格手繪圖。
+`snoopy-highfive.gif` 使用既有 `snoopy.png` 角色姿勢重新編排蹲低、跳起、擊掌、閃光、落地與歡呼，以透明 420 × 260 px、55 格、25 fps（每輪 2.2 秒，共播放三輪）輸出。減少動態效果時使用 `snoopy-highfive-still.png`。製作腳本為 `tools/make-attendance-highfive.swift`；並非另外生成逐格手繪圖。
 
 ## 遲到提醒 GIF
 
-`maruko-comfort.gif` 為透明 420 × 260 px、80 格、25 fps（3.2 秒循環）。使用原圖集前兩列為造型參考，透過內建影像生成建立三組新的雙人姿勢（哭泣、小玉拍肩，小丸子擦淚，逐漸獲得安慰），再以 `tools/make-attendance-comfort.swift` 疊加逐格啜泣、拍肩、點頭與落淚動作，並輸出 `maruko-comfort-still.png` 供減少動態效果使用。
+`maruko-comfort.gif` 為透明 420 × 260 px、80 格、25 fps（播放一次，3.2 秒）。使用原圖集前兩列為造型參考，透過內建影像生成建立三組新的雙人姿勢（哭泣、小玉拍肩，小丸子擦淚，逐漸獲得安慰），再以 `tools/make-attendance-comfort.swift` 疊加逐格啜泣、拍肩、點頭與落淚動作，並輸出 `maruko-comfort-still.png` 供減少動態效果使用。
 
 原始關鍵格：`maruko-comfort-keyframes.png`。影像生成提示詞：
 
