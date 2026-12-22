@@ -535,6 +535,7 @@ function installLayoutResizers(){
     getLayout().leftRatio=ratio;
   });
   window.addEventListener('resize',()=>{ applyLayout(); fitBookTextSoon(); });
+  window.addEventListener('noise-monitor-mode',()=>requestAnimationFrame(fitScreenControls));
   document.addEventListener('fullscreenchange',()=>setTimeout(()=>{ applyLayout(); fitBookTextSoon(); },80));
   const refitFonts=()=>updateResponsiveSizing();
   document.fonts?.ready.then(refitFonts);

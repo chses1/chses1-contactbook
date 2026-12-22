@@ -7,57 +7,52 @@
   const PREF_KEY='cses-classroom-noise-monitor-v1';
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
-  const DEFAULTS=Object.freeze({threshold:50,interval:30,behavior:'hide'});
+  const DEFAULTS=Object.freeze({threshold:50,interval:30});
 
   function normalizePrefs(raw={}){
     return {
       threshold:clamp(Math.round(finite(raw.threshold,DEFAULTS.threshold)),15,95),
-      interval:[15,30,60,120,300].includes(raw.interval)?raw.interval:DEFAULTS.interval,
-      behavior:raw.behavior==='pause'?'pause':'hide'
+      interval:[15,30,60,120,300].includes(raw.interval)?raw.interval:DEFAULTS.interval
     };
   }
 
   // Separate the classroom state machine from the microphone and drawing.
   // It is driven only by measured relative levels and visible elapsed time.
   function createProgress(visible=0){
-    return {visible,phase:'waiting',quietTime:0,overTime:0,highTime:0,recoveryTime:0,hideTime:0};
+    return {visible,phase:'waiting',quietTime:0,overLimit:false,recoveryTime:0,hideTime:0};
   }
   function advanceProgress(state,level,seconds,prefs,count){
     const dt=clamp(finite(seconds,0),0,.25);
     const threshold=prefs.threshold;
     state.visible=clamp(state.visible,0,count);
-    if(!dt||!count) return state;
+    if(!Number.isFinite(level)||!count) return state;
     if(level>threshold){
-      state.overTime+=dt;
-      state.highTime=level>threshold+18?state.highTime+dt:0;
+      state.phase='loud';
+      state.quietTime=0;
       state.recoveryTime=0;
-      if(state.phase!=='loud'&&(state.overTime>=3||state.highTime>=1.4)){
-        state.phase='loud';
-        if(prefs.behavior==='hide'){
-          state.quietTime=0;
-          if(state.visible>0) state.visible--;
-        }
+      if(!state.overLimit){
+        // React to the very first measured crossing, even on a short noise.
+        state.overLimit=true;
         state.hideTime=0;
-      }else if(state.phase==='loud'&&prefs.behavior==='hide'&&state.visible>0){
+        if(state.visible>0) state.visible--;
+      }else{
         state.hideTime+=dt;
-        if(state.hideTime>=HIDE_INTERVAL_SECONDS){
-          state.visible--;
+        if(state.hideTime+1e-8>=HIDE_INTERVAL_SECONDS){
+          if(state.visible>0) state.visible--;
           state.hideTime-=HIDE_INTERVAL_SECONDS;
         }
       }
-      // Ordinary brief noises pause the buildup without erasing it.
       return state;
     }
 
-    state.overTime=0;
-    state.highTime=0;
+    // Every new crossing is eligible for an immediate loss. Keep the warning
+    // briefly visible after a short sound, without delaying subsequent losses.
+    state.overLimit=false;
+    state.hideTime=0;
     if(state.phase==='loud'){
-      // A small buffer prevents flicker, and only sustained quiet ends a loud period.
-      state.recoveryTime=level<=Math.max(0,threshold-3)?state.recoveryTime+dt:0;
-      if(state.recoveryTime<RECOVERY_SECONDS) return state;
+      state.recoveryTime+=dt;
+      if(state.recoveryTime+1e-8<RECOVERY_SECONDS) return state;
       state.recoveryTime=0;
-      state.hideTime=0;
-      if(prefs.behavior==='hide') state.quietTime=0;
     }
     state.phase='quiet';
     if(state.visible<count){
@@ -82,6 +77,13 @@
     // This is a device-relative amplitude scale, not a calibrated sound pressure level.
     return clamp((db+70)*100/60,0,100);
   }
+  // All three meters use the same teacher-selected threshold and measured level.
+  function meterState(level,threshold){
+    if(!Number.isFinite(level)) return 'idle';
+    if(level>threshold) return 'loud';
+    if(level>=threshold-10) return 'near';
+    return 'quiet';
+  }
   function calibratedThreshold(levels){
     if(!levels.length) return DEFAULTS.threshold;
     const sorted=[...levels].sort((a,b)=>a-b);
@@ -91,7 +93,7 @@
 
   // Pure logic is also executable from Node for regression tests.
   if(typeof module==='object'&&module.exports){
-    module.exports={createProgress,advanceProgress,relativeLevel,calibratedThreshold,normalizePrefs};
+    module.exports={createProgress,advanceProgress,relativeLevel,calibratedThreshold,normalizePrefs,meterState};
     return;
   }
   if(new URLSearchParams(location.search).has('share')) return;
@@ -99,9 +101,12 @@
   const dialog=$('noiseMonitorDialog'),button=$('noiseMonitorBtn');
   const startButton=$('noiseMonitorStart'),calibrateButton=$('noiseMonitorCalibrate');
   const thresholdInput=$('noiseMonitorThreshold'),thresholdLabel=$('noiseMonitorThresholdValue');
-  const intervalInput=$('noiseMonitorInterval'),behaviorInput=$('noiseMonitorBehavior');
+  const intervalInput=$('noiseMonitorInterval');
+  const startLabel=$('noiseMonitorStartLabel'),calibrateLabel=$('noiseMonitorCalibrateLabel');
   const meter=$('noiseMonitorMeter'),levelLabel=$('noiseMonitorLevel'),status=$('noiseMonitorState');
   const viewStatus=$('noiseMonitorViewStatus'),viewStop=$('noiseMonitorStopView');
+  const inlineMeter=$('noiseMonitorInline'),viewMeter=$('noiseMonitorViewMeter'),warning=$('noiseMonitorWarning');
+  const meters=[{element:meter,label:levelLabel},{element:inlineMeter,label:$('noiseMonitorInlineLevel')},{element:viewMeter,label:$('noiseMonitorViewLevel')}];
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   let stored={};
@@ -109,7 +114,7 @@
   let prefs=normalizePrefs(stored);
   let active=false,starting=false,requestId=0;
   let audio=null,stream=null,source=null,analyser=null,samples=null,timer=null;
-  let currentScene='',actorCount=0,alphas=[],progress=createProgress(),smoothLevel=null,lastSample=0;
+  let currentScene='',actorCount=0,alphas=[],progress=createProgress(),liveLevel=null,lastSample=0;
   let paused=false,calibration=null,errorMessage='',notice='';
 
   function persist(){try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs));}catch(e){}}
@@ -118,40 +123,54 @@
     if(status.dataset.kind!==kind) status.dataset.kind=kind;
   }
   function updateMeter(level){
-    const available=Number.isFinite(level),value=available?Math.round(level):0;
-    meter.style.setProperty('--monitor-level',value+'%');
-    meter.setAttribute('aria-valuenow',String(value));
-    meter.setAttribute('aria-valuetext',available?String(value):'尚未量測');
-    levelLabel.textContent=available?String(value):'—';
+    const available=Number.isFinite(level),value=available?Math.round(clamp(level,0,100)):0;
+    const state=meterState(level,prefs.threshold);
+    const description={idle:'尚未量測',quiet:'安靜',near:'接近音量上限',loud:'超過音量上限'}[state];
+    for(const {element,label} of meters){
+      element.style.setProperty('--monitor-level',value+'%');
+      element.style.setProperty('--monitor-threshold',prefs.threshold+'%');
+      element.dataset.levelState=state;
+      element.setAttribute('aria-valuenow',String(value));
+      element.setAttribute('aria-valuetext',available?value+'，'+description:description);
+      const text=available?String(value):'—';
+      if(label.textContent!==text) label.textContent=text;
+    }
+  }
+  function updateWarning(){
+    const hasSignal=active&&!paused&&!calibration&&Number.isFinite(liveLevel)&&audio?.state==='running'
+      &&stream?.getAudioTracks().some(track=>track.enabled&&!track.muted&&track.readyState==='live');
+    const show=!!hasSignal&&progress.phase==='loud';
+    if(warning.hidden===show) warning.hidden=!show;
   }
   function updateControls(){
     thresholdInput.value=String(prefs.threshold);
     thresholdLabel.textContent=String(prefs.threshold);
-    meter.style.setProperty('--monitor-threshold',prefs.threshold+'%');
+    updateMeter(liveLevel);
     intervalInput.value=String(prefs.interval);
-    behaviorInput.value=prefs.behavior;
     button.setAttribute('aria-pressed',String(active));
     button.title=active?'音量監控中，點此調整或停止':'設定教室音量監控';
-    viewStatus.hidden=!active;viewStop.hidden=!active;
-    startButton.textContent=starting?'取消啟動':active?'停止音量監控':'啟動音量監控';
+    inlineMeter.hidden=!active;viewStatus.hidden=!active;viewStop.hidden=!active;
+    document.body.classList.toggle('noise-monitoring',active);
+    startLabel.textContent=starting?'取消啟動':active?'停止監控':'啟動監控';
     startButton.dataset.active=String(active||starting);
     startButton.disabled=!AudioContextClass||!navigator.mediaDevices?.getUserMedia;
     calibrateButton.disabled=!active||!!calibration||paused;
     thresholdInput.disabled=!!calibration;
-    calibrateButton.textContent=calibration?'正在校準，請保持安靜…':'校準教室的安靜音量（4 秒）';
+    calibrateLabel.textContent=calibration?'校準中…':'校準音量';
   }
   function updateStatus(){
+    updateWarning();
     if(errorMessage) return setStatus(errorMessage,'error');
-    if(!AudioContextClass||!navigator.mediaDevices?.getUserMedia) return setStatus('此瀏覽器或連線方式不支援麥克風，請使用 HTTPS 的最新版 Chrome、Edge 或 Safari。','error');
-    if(starting) return setStatus('請在瀏覽器允許使用麥克風。');
-    if(!active) return setStatus('尚未開始監控；第一個角色會在安靜約 10 秒後出現。');
-    if(paused) return setStatus('背景目前暫停顯示，暫停量測與角色進度。');
-    if(audio?.state!=='running'||stream?.getAudioTracks().every(track=>track.muted||track.readyState!=='live')) return setStatus('暫時讀不到麥克風，請確認裝置沒有靜音。');
-    if(calibration) return setStatus('校準中，請保持安靜約 '+Math.max(1,Math.ceil(4-calibration.elapsed))+' 秒。');
-    if(notice) return setStatus(notice);
-    if(progress.phase==='loud') return setStatus(prefs.behavior==='hide'?'音量持續超過目標，小動物正在躲起來。':'音量持續超過目標，暫停新角色出現。');
-    if(progress.visible>=actorCount&&actorCount>0) return setStatus('動物都出來了，繼續保持安靜！');
-    return setStatus('教室保持安靜時，角色會逐一出現。');
+    if(!AudioContextClass||!navigator.mediaDevices?.getUserMedia) return setStatus('麥克風不支援，請使用 HTTPS 網站。','error');
+    if(starting) return setStatus('請允許麥克風權限');
+    if(!active) return setStatus('未啟動','idle');
+    if(paused) return setStatus('已暫停','idle');
+    if(audio?.state!=='running'||stream?.getAudioTracks().every(track=>track.muted||track.readyState!=='live')) return setStatus('麥克風暫無訊號','error');
+    if(calibration) return setStatus('請保持安靜 '+Math.max(1,Math.ceil(4-calibration.elapsed))+' 秒','idle');
+    if(progress.phase==='loud') return setStatus('音量超標','loud');
+    if(notice) return setStatus(notice,'quiet');
+    if(progress.visible>=actorCount&&actorCount>0) return setStatus('角色全數出現','quiet');
+    return setStatus('監控中','quiet');
   }
   function sceneState(scene,count){
     const size=Math.max(0,count|0);
@@ -166,7 +185,7 @@
   function updateFades(dt){
     for(let i=0;i<alphas.length;i++){
       const target=i<progress.visible?1:0;
-      const step=reducedMotion.matches?1:dt/(target===1?1.5:1.0);
+      const step=reducedMotion.matches||target===0?1:dt/1.5;
       alphas[i]=target>alphas[i]?Math.min(target,alphas[i]+step):Math.max(target,alphas[i]-step);
     }
   }
@@ -182,7 +201,7 @@
     try{oldSource?.disconnect();oldAnalyser?.disconnect();}catch(e){}
     stopTracks(oldStream);
     if(oldAudio&&oldAudio.state!=='closed') oldAudio.close().catch(()=>{});
-    calibration=null;smoothLevel=null;lastSample=0;notice='';errorMessage=message;
+    calibration=null;liveLevel=null;lastSample=0;notice='';errorMessage=message;
     currentScene='';actorCount=0;alphas=[];progress=createProgress();
     updateMeter(null);updateControls();updateStatus();
     window.dispatchEvent(new Event('noise-monitor-mode'));
@@ -196,8 +215,8 @@
     paused=next;
     stream?.getAudioTracks().forEach(track=>{track.enabled=!paused;});
     // Do not count any hidden time, or let the previous noisy sample leak into re-entry.
-    lastSample=0;smoothLevel=null;
-    progress.overTime=progress.highTime=progress.recoveryTime=0;
+    lastSample=0;liveLevel=null;
+    progress.overLimit=false;progress.recoveryTime=progress.hideTime=0;
     if(paused) updateMeter(null);
     else if(audio?.state==='suspended') audio.resume().catch(()=>{});
     updateControls();updateStatus();
@@ -210,25 +229,26 @@
     const dt=lastSample?clamp((now-lastSample)/1000,0,.25):0;
     lastSample=now;
     if(paused||audio?.state!=='running'||stream?.getAudioTracks().every(track=>track.muted||track.readyState!=='live')){
-      smoothLevel=null;updateMeter(null);updateStatus();return;
+      liveLevel=null;updateMeter(null);updateStatus();return;
     }
     analyser.getFloatTimeDomainData(samples);
     const level=relativeLevel(samples);
-    smoothLevel=smoothLevel===null?level:smoothLevel+(level-smoothLevel)*.42;
-    updateMeter(smoothLevel);
+    // Compare the latest 100 ms sample directly, so no smoothing delays the loss.
+    liveLevel=level;
+    updateMeter(liveLevel);
     const scene=document.body.dataset.scene;
     sceneState(scene,window.CSES_SCENE_ANIMALS?.count(scene)||0);
     if(calibration){
       calibration.elapsed+=dt;
-      calibration.levels.push(smoothLevel);
+      calibration.levels.push(liveLevel);
       if(calibration.elapsed>=4){
         prefs.threshold=calibratedThreshold(calibration.levels);
         calibration=null;progress=createProgress(progress.visible);
-        persist();updateControls();notice='校準完成，已調整允許音量；仍可手動微調。';
+        persist();updateControls();notice='校準完成';
         noticeUntil=now+3600;
       }
     }else{
-      advanceProgress(progress,smoothLevel,dt,prefs,actorCount);
+      advanceProgress(progress,liveLevel,dt,prefs,actorCount);
     }
     if(notice&&now>=noticeUntil) notice='';
     updateFades(dt);updateStatus();
@@ -261,7 +281,7 @@
       },{once:true}));
       starting=false;active=true;paused=false;
       currentScene='';actorCount=0;alphas=[];progress=createProgress();
-      lastSample=0;smoothLevel=null;
+      lastSample=0;liveLevel=null;
       updateControls();syncSuspension();updateStatus();
       window.dispatchEvent(new Event('noise-monitor-mode'));
       timer=setInterval(tick,SAMPLE_MS);tick();
@@ -284,11 +304,10 @@
   viewStop.addEventListener('click',()=>stop());
   thresholdInput.addEventListener('input',()=>{
     prefs.threshold=Number(thresholdInput.value);
-    progress.overTime=progress.highTime=progress.recoveryTime=0;
+    if(Number.isFinite(liveLevel)&&liveLevel<=prefs.threshold) progress.overLimit=false;
     persist();updateControls();updateStatus();
   });
   intervalInput.addEventListener('change',()=>{prefs.interval=Number(intervalInput.value);persist();updateControls();});
-  behaviorInput.addEventListener('change',()=>{prefs.behavior=behaviorInput.value==='pause'?'pause':'hide';progress.hideTime=0;persist();updateControls();updateStatus();});
   calibrateButton.addEventListener('click',()=>{
     if(!active||calibration||paused) return;
     calibration={elapsed:0,levels:[]};notice='';updateControls();updateStatus();
