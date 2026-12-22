@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261217-compact-date" />
+  <link rel="stylesheet" href="style.css?v=20261222-attendance-feedback" />
+  <link rel="prefetch" href="assets/characters/snoopy-friends-v2.png" as="image" />
+  <link rel="prefetch" href="assets/characters/maruko-friends.png" as="image" />
 </head>
 <body>
   <div id="sceneArtwork" class="scene-artwork" aria-hidden="true"></div>
@@ -199,6 +201,15 @@
           <button id="recordsBtn" class="white-btn">🗓 查看紀錄</button>
           <button id="allOnTimeBtn" class="success-btn">✓ 全班準時出席</button>
           <button id="resetBtn" class="danger-btn">↻ 重設今日簽到</button>
+        </div>
+        <div id="attendanceFeedback" class="attendance-feedback" hidden>
+          <button id="attendanceFeedbackClose" class="attendance-feedback-close" type="button" aria-label="關閉簽到提示">×</button>
+          <div class="attendance-feedback-art" aria-hidden="true">
+            <span class="attendance-feedback-spark spark-left">✦</span>
+            <span class="attendance-feedback-spark spark-right">✧</span>
+            <span class="attendance-feedback-character"></span>
+          </div>
+          <strong id="attendanceFeedbackMessage" class="attendance-feedback-message" role="status" aria-live="polite"></strong>
         </div>
       </section>
     </main>
@@ -435,7 +446,7 @@
 
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
-  <script src="app.js?v=20261217-compact-date"></script>
+  <script src="app.js?v=20261222-attendance-feedback"></script>
   <script src="scene-animals.js?v=20261216-maruko-classmates-v2"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261216-maruko"></script>

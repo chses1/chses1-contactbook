@@ -2393,3 +2393,79 @@ body:not(.parent-share-mode) .morning-panel .morning-toolbar-wrapped>div:first-c
 .compact-date-control{gap:.4em}
 .compact-date-icon{width:1em;height:1em;flex:none}
 .settings-field>.compact-date-control{grid-column:1/-1;font-size:calc(14px * var(--system-font-scale,1))}
+
+/* Brief, non-blocking attendance prompts using the existing character atlases. */
+.attendance-panel{position:relative}
+.attendance-feedback[hidden]{display:none!important}
+.attendance-feedback{
+  position:absolute;z-index:8;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(86%,460px);max-height:94%;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:8px;padding:18px 20px 20px;border:3px solid #efca68;
+  border-radius:26px;background:linear-gradient(145deg,#fffef5,#fff1c7);
+  box-shadow:0 14px 34px rgba(25,34,58,.28),0 0 0 4px rgba(255,255,255,.7);
+  color:#594516;text-align:center;pointer-events:none;
+  animation:attendance-feedback-pop .36s cubic-bezier(.2,.85,.3,1.18) both;
+}
+.attendance-feedback[data-kind="reminder"]{
+  border-color:#efb3ac;background:linear-gradient(145deg,#fffdfb,#ffe6e0);color:#923b37;
+}
+.attendance-feedback-art{
+  position:relative;display:flex;align-items:flex-end;justify-content:center;
+  width:100%;height:clamp(64px,23vh,176px);flex:none;
+}
+.attendance-feedback-character{
+  display:block;height:100%;aspect-ratio:141/215;background-repeat:no-repeat;
+  /* The first row, waving pose of the 1536×1024 Snoopy atlas. */
+  background-image:url('assets/characters/snoopy-friends-v2.png');
+  background-size:1089.3617% 476.2791%;background-position:24.1577% 2.8430%;
+  transform-origin:center bottom;animation:attendance-happy-hop .8s ease-in-out infinite;
+}
+.attendance-feedback[data-kind="reminder"] .attendance-feedback-character{
+  /* The first row, waving pose of the 1254×1254 Maruko atlas. */
+  aspect-ratio:141/238;background-image:url('assets/characters/maruko-friends.png');
+  background-size:889.3617% 526.8908%;background-position:25.9659% 1.7717%;
+  animation:attendance-gentle-wave 1.1s ease-in-out infinite;
+}
+.attendance-feedback-spark{
+  position:absolute;top:18%;font-size:clamp(21px,4vw,40px);line-height:1;color:#e6ad25;
+  animation:attendance-sparkle 1s ease-in-out infinite alternate;
+}
+.attendance-feedback .spark-left{left:14%;transform:rotate(-12deg)}
+.attendance-feedback .spark-right{right:14%;top:38%;animation-delay:.3s}
+.attendance-feedback[data-kind="reminder"] .attendance-feedback-spark{color:#df9c98;animation:none}
+.attendance-feedback-message{
+  display:block;width:100%;font-size:clamp(18px,2.9vw,36px);font-weight:950;
+  line-height:1.4;overflow-wrap:anywhere;
+}
+.attendance-feedback-close{
+  position:absolute;z-index:1;top:7px;right:7px;display:grid;place-items:center;
+  width:36px;height:36px;padding:0;border:0;border-radius:50%;font-size:27px;
+  line-height:1;background:rgba(255,255,255,.85);color:inherit;cursor:pointer;pointer-events:auto;
+}
+.attendance-feedback-close:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@keyframes attendance-feedback-pop{
+  from{opacity:0;transform:translate(-50%,-50%) scale(.78)}
+  to{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+@keyframes attendance-happy-hop{
+  0%,100%{transform:translateY(0) rotate(-5deg) scale(1.03,.97)}
+  50%{transform:translateY(-9%) rotate(5deg) scale(.98,1.02)}
+}
+@keyframes attendance-gentle-wave{
+  0%,100%{transform:rotate(-5deg)}
+  50%{transform:rotate(5deg)}
+}
+@keyframes attendance-sparkle{
+  from{opacity:.4;scale:.8}
+  to{opacity:1;scale:1.15}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .attendance-feedback{flex-direction:row;gap:5px;padding:12px 28px 12px 12px;border-radius:18px}
+  .attendance-feedback-art{width:auto;min-width:23%;height:clamp(58px,26vh,116px)}
+  .attendance-feedback-spark{display:none}
+  .attendance-feedback-message{width:auto;flex:1;font-size:clamp(15px,2.8vw,26px)}
+  .attendance-feedback-close{width:28px;height:28px;font-size:22px;top:4px;right:4px}
+}
+@media(prefers-reduced-motion:reduce){
+  .attendance-feedback,.attendance-feedback-character,.attendance-feedback-spark{animation:none!important}
+}

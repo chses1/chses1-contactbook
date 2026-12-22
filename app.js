@@ -56,7 +56,7 @@ const refs = {
   bookFieldToggles:$('bookFieldToggles'),homeworkToggle:$('homeworkToggle'),reminderToggle:$('reminderToggle'),testToggle:$('testToggle'),noteToggle:$('noteToggle'),teacherToggle:$('teacherToggle'),
   homeworkInput:$('homeworkInput'),reminderInput:$('reminderInput'),testInput:$('testInput'),noteInput:$('noteInput'),teacherInput:$('teacherInput'),saveBookBtn:$('saveBookBtn'),markPhoneticBtn:$('markPhoneticBtn'),autosaveHint:$('autosaveHint'),
   morningPanel:document.querySelector('.morning-panel'),morningDateLabel:$('morningDateLabel'),morningEditBtn:$('morningEditBtn'),morningDisplay:$('morningDisplay'),morningCard:$('morningCard'),morningView:$('morningView'),emptyMorningMessage:$('emptyMorningMessage'),morningEditor:$('morningEditor'),morningInput:$('morningInput'),morningMarkPhoneticBtn:$('morningMarkPhoneticBtn'),saveMorningBtn:$('saveMorningBtn'),morningAutosaveHint:$('morningAutosaveHint'),
-  arrivedCount:$('arrivedCount'),absentCount:$('absentCount'),lateCount:$('lateCount'),leaveCount:$('leaveCount'),studentGrid:$('studentGrid'),namesBtn:$('namesBtn'),
+  arrivedCount:$('arrivedCount'),absentCount:$('absentCount'),lateCount:$('lateCount'),leaveCount:$('leaveCount'),studentGrid:$('studentGrid'),namesBtn:$('namesBtn'),attendanceFeedback:$('attendanceFeedback'),attendanceFeedbackMessage:$('attendanceFeedbackMessage'),attendanceFeedbackClose:$('attendanceFeedbackClose'),
   statsBtn:$('statsBtn'),recordsBtn:$('recordsBtn'),allOnTimeBtn:$('allOnTimeBtn'),resetBtn:$('resetBtn'),lastSaved:$('lastSaved'),
   studentDialog:$('studentDialog'),studentTitle:$('studentTitle'),studentDetail:$('studentDetail'),markOnTimeBtn:$('markOnTimeBtn'),markLateBtn:$('markLateBtn'),markLeaveBtn:$('markLeaveBtn'),markAbsentBtn:$('markAbsentBtn'),
   namesDialog:$('namesDialog'),namesInput:$('namesInput'),saveNamesBtn:$('saveNamesBtn'),resetNamesBtn:$('resetNamesBtn'),infoDialog:$('infoDialog'),infoTitle:$('infoTitle'),infoContent:$('infoContent'),phoneticDialog:$('phoneticDialog'),phoneticChar:$('phoneticChar'),phoneticChoices:$('phoneticChoices'),phoneticInput:$('phoneticInput'),savePhoneticBtn:$('savePhoneticBtn'),clearPhoneticBtn:$('clearPhoneticBtn'),settingsDialog:$('settingsDialog'),classNameInput:$('classNameInput'),showAttendanceToggle:$('showAttendanceToggle'),showMorningToggle:$('showMorningToggle'),wakeLockStatus:$('wakeLockStatus'),clearAllAttendanceBtn:$('clearAllAttendanceBtn')
@@ -79,6 +79,8 @@ let wakeLockWanted = false;
 let wakeLockStatus = 'idle';
 let wakeLockRetryTimer = null;
 let lastInsertTextarea = null;
+let attendanceFeedbackSnapshot = null;
+let attendanceFeedbackTimer = null;
 const cloud = {
   configured:isFirebaseConfigured(),
   parentShareId:new URLSearchParams(location.search).get('share') || '',
@@ -230,6 +232,7 @@ function applyPanelVisibility(){
   document.body.classList.toggle('contact-hidden',teacherMode && !contact);
   document.body.classList.toggle('morning-visible',teacherMode && morning);
   document.body.classList.toggle('attendance-hidden',teacherMode && !attendance);
+  if(!teacherMode || !attendance || copyMode) dismissAttendanceFeedback();
   document.body.classList.toggle('panels-single',teacherMode && Number(contact)+Number(morning)+Number(attendance)<=1);
   refs.swapPanelsBtn.disabled=teacherMode && (!attendance || !(contact || morning));
   refs.swapPanelsBtn.title=refs.swapPanelsBtn.disabled
@@ -451,7 +454,7 @@ function updateAttendanceScrollLayout(rows,gap){
     return element.getBoundingClientRect().height+number(style.marginTop)+number(style.marginBottom);
   };
   const panelStyle=getComputedStyle(panel),shellStyle=getComputedStyle(refs.shell);
-  const children=[...panel.children].filter(child=>child!==refs.studentGrid&&getComputedStyle(child).display!=='none');
+  const children=[...panel.children].filter(child=>child!==refs.studentGrid&&child!==refs.attendanceFeedback&&getComputedStyle(child).display!=='none');
   const gridStyle=getComputedStyle(refs.studentGrid);
   const gridHeight=rows*48+Math.max(0,rows-1)*gap+number(gridStyle.paddingTop)+number(gridStyle.paddingBottom);
   const minHeight=Math.ceil(gridHeight+children.reduce((sum,child)=>sum+outerHeight(child),0)
@@ -792,6 +795,7 @@ function wireEvents(){
   refs.saveNamesBtn.onclick=saveNames;
   refs.resetNamesBtn.onclick=()=>{state.students=defaultStudents; refs.namesInput.value=studentsToText(); renderAttendance(); save();};
   refs.allOnTimeBtn.onclick=markAllOnTime;
+  refs.attendanceFeedbackClose.onclick=dismissAttendanceFeedback;
   refs.resetBtn.onclick=()=>{ if(confirm('確定重設今天所有簽到紀錄？')){ state.attendance[selectedDate]={}; renderAttendance(); save(); }};
   refs.statsBtn.onclick=showTodayStats;
   refs.recordsBtn.onclick=showRecords;
@@ -1795,9 +1799,42 @@ async function loadParentShare(){
     updateCloudUi('讀取分享資料失敗，請稍後再試。');
   }
 }
-function renderAttendance(){
+function dismissAttendanceFeedback(){
+  clearTimeout(attendanceFeedbackTimer);
+  attendanceFeedbackTimer=null;
+  refs.attendanceFeedback.hidden=true;
+}
+function showAttendanceFeedback(kind){
+  dismissAttendanceFeedback();
+  const feedback=refs.attendanceFeedback;
+  feedback.dataset.kind=kind;
+  refs.attendanceFeedbackMessage.textContent=kind==='celebrate'?'全班到齊，你們真棒':'下次要準時喔！';
+  // Restart the entrance and character animation on each new late check-in.
+  void feedback.offsetWidth;
+  feedback.hidden=false;
+  attendanceFeedbackTimer=setTimeout(dismissAttendanceFeedback,5000);
+}
+function updateAttendanceFeedback(on,lateSeats,allowFeedback){
+  const previous=attendanceFeedbackSnapshot;
+  const allOnTime=state.students.length>0 && on===state.students.length;
+  const next={date:selectedDate,allOnTime,lateSeats};
+  attendanceFeedbackSnapshot=next;
+  const activeDate=selectedDate===todayKey() && !cloud.parentShareId && state.settings.showAttendance && !copyMode;
+  if(!activeDate || previous?.date!==next.date ||
+    (refs.attendanceFeedback.dataset.kind==='celebrate' && !allOnTime) ||
+    (refs.attendanceFeedback.dataset.kind==='reminder' && lateSeats.size===0)){
+    dismissAttendanceFeedback();
+  }
+  // Only a fresh check-in or manual attendance correction may play a prompt.
+  // Loading, switching dates, roster edits and cloud echoes only update the baseline.
+  if(!activeDate || !allowFeedback || previous?.date!==next.date) return;
+  if(allOnTime && !previous.allOnTime) showAttendanceFeedback('celebrate');
+  else if([...lateSeats].some(seat=>!previous.lateSeats.has(seat))) showAttendanceFeedback('reminder');
+}
+function renderAttendance({feedback=false}={}){
   ensureDay(selectedDate); const rec=state.attendance[selectedDate]; refs.studentGrid.innerHTML=''; let on=0,late=0,leave=0;
-  state.students.forEach(st=>{ const r=rec[st.seat]; if(r?.status==='ontime') on++; if(r?.status==='late') late++; if(r?.status==='leave') leave++;
+  const lateSeats=new Set();
+  state.students.forEach(st=>{ const r=rec[st.seat]; if(r?.status==='ontime') on++; if(r?.status==='late'){late++;lateSeats.add(st.seat);} if(r?.status==='leave') leave++;
     const btn=document.createElement('button');
     const status=r?.status||'absent';
     btn.className='student-btn '+status;
@@ -1808,6 +1845,7 @@ function renderAttendance(){
     refs.studentGrid.appendChild(btn);
   });
   refs.arrivedCount.textContent=on+late; refs.lateCount.textContent=late; refs.leaveCount.textContent=leave; refs.absentCount.textContent=state.students.length-on-late-leave;
+  updateAttendanceFeedback(on,lateSeats,feedback);
   updateAttendanceTileSizing();
 }
 function statusText(r){ if(!r)return'未到'; if(r.status==='ontime')return r.time||'準時'; if(r.status==='late')return r.time||'遲到'; if(r.status==='leave')return'請假'; return'未到'; }
@@ -1823,7 +1861,7 @@ function markSeat(seat,mode){
     const status=mode==='ontime' || mode==='late' ? mode : (t<=state.settings.lateTime?'ontime':'late');
     state.attendance[selectedDate][seat]={status,time:t,updatedAt:new Date().toISOString()};
   }
-  renderAttendance();
+  renderAttendance({feedback:true});
   save();
 }
 function markAllOnTime(){
@@ -1835,7 +1873,7 @@ function markAllOnTime(){
   state.students.forEach(st=>{
     state.attendance[selectedDate][st.seat]={status:'ontime',time,updatedAt};
   });
-  renderAttendance();
+  renderAttendance({feedback:true});
   save();
 }
 function clearAllAttendanceRecords(){
@@ -1949,7 +1987,7 @@ function showHelp(){
       <section><h3>Q：破音字注音怎麼處理？</h3><p>A：按「編輯聯絡簿」，先反白一個中文字，再按「標注破音」，直接點候選讀音即可，例如：重 ㄔㄨㄥˊ、樂 ㄩㄝˋ。格式裡可切換「顯示國字、顯示注音、全注音」。</p></section>
       <section><h3>Q：如何設定學生名單？</h3><p>A：按「名單設定」，可貼上校務系統或教師手冊名冊，也可每行輸入「座號,姓名」。空號會自動略過。</p></section>
       <section><h3>Q：如何登記學生到校？</h3><p>A：點學生座號即可依目前時間記為準時或遲到；再次點同一位學生可改為準時、遲到、請假或未到。</p></section>
-      <section><h3>Q：全班都到齊時怎麼操作？</h3><p>A：按「全班準時出席」，確認後會把今天名單內所有學生標記為準時。</p></section>
+      <section><h3>Q：全班都到齊時怎麼操作？</h3><p>A：按「全班準時出席」，確認後會把今天名單內所有學生標記為準時。全班準時到齊時會播放史努比慶祝動畫；新增遲到紀錄時會播放小丸子提醒動畫，兩種提示均會在五秒後自動關閉。</p></section>
       <section><h3>Q：如何分享給家長？</h3><p>A：登入教師 Google 帳號後，編輯聯絡簿時按「儲存」即可同步給家長。家長頁會依實際日期顯示當天聯絡簿；例如今天先編明天，內容會預先儲存，但要到明天才會顯示在家長連結。第一次分享或需要重複複製連結時，也可在系統設定按「更新家長分享」。需要顯示座號出席狀態時，先勾選「分享學生出席」。</p></section>
       <section><h3>Q：一般分頁會避免螢幕休眠嗎？</h3><p>A：教師主畫面開著且分頁可見時，系統會自動嘗試保持螢幕喚醒；若瀏覽器不支援或 Windows 電源政策阻擋，仍需調整「螢幕與睡眠」和「螢幕保護程式」。</p></section>
       <section><h3>Q：班級名稱在哪裡設定？</h3><p>A：在「系統設定」填入班級名稱，畫面與家長分享標題會顯示為該班級的聯絡簿。</p></section>
