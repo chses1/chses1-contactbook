@@ -283,15 +283,23 @@
   function draw(ctx,scene,w,h,t){
     if(!ctx||!cast[scene]||w<=0||h<=0) return;
     preload(scene);const atlas=atlases.get(scene);if(!atlas?.loaded) return;
-    const actors=cast[scene].map(a=>{
+    // During monitoring, each member of the existing cast has its own fade level.
+    const visibility=window.CSES_NOISE_MONITOR?.visibility(scene,cast[scene].length);
+    const actors=cast[scene].map((a,index)=>{
+      const opacity=visibility?.[index]??1;
+      if(opacity<=0.001) return null;
       const motion=groundMotion(a,t);
-      return {a,p:position(a,t,w,h,motion),state:motion.state};
-    });
+      return {a,p:position(a,t,w,h,motion),state:motion.state,opacity};
+    }).filter(Boolean);
     actors.sort((a,b)=>a.p.y-b.p.y);
     for(const item of actors){
       const artwork=isCorrectedClassmate(item.a)?atlases.get('marukoClassmates'):scene==='snoopy'&&item.a.kind==='woodstock'?atlases.get('snoopyBird'):atlas;
-      if(artwork?.loaded) paint(ctx,artwork.image,item.a,item.p,item.state,t);
+      if(artwork?.loaded){
+        ctx.save();ctx.globalAlpha*=item.opacity;
+        paint(ctx,artwork.image,item.a,item.p,item.state,t);
+        ctx.restore();
+      }
     }
   }
-  window.CSES_SCENE_ANIMALS=Object.freeze({draw,preload,species});
+  window.CSES_SCENE_ANIMALS=Object.freeze({draw,preload,species,count:scene=>cast[scene]?.length||0});
 })();

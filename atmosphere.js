@@ -70,13 +70,22 @@
 
   function persist(){ try{localStorage.setItem(storageKey,JSON.stringify(prefs));}catch(e){} }
   function soundPlaying(){ return !!graph && audio?.state==='running'; }
+  function monitoring(){return window.CSES_NOISE_MONITOR?.active===true;}
+  // A static theme has no animals. Temporarily use the garden while monitoring,
+  // without overwriting the teacher's previously selected static background.
+  function effectiveScene(){return monitoring()&&prefs.scene==='classic'?'nature':prefs.scene;}
   function renderControls(){
-    document.body.dataset.scene=prefs.scene;
-    window.CSES_SCENE_ANIMALS?.preload(prefs.scene);
-    document.body.dataset.scenic=String(prefs.scene!=='classic');
+    const scene=effectiveScene();
+    document.body.dataset.scene=scene;
+    window.CSES_SCENE_ANIMALS?.preload(scene);
+    document.body.dataset.scenic=String(scene!=='classic');
     document.body.style.setProperty('--scene-opacity',prefs.opacity/100);
     document.body.style.setProperty('--scene-card-opacity',Math.max(.2,prefs.opacity/100-.30));
-    document.querySelectorAll('button[data-scene]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.scene===prefs.scene)));
+    document.querySelectorAll('button[data-scene]').forEach(btn=>{
+      btn.setAttribute('aria-pressed',String(btn.dataset.scene===scene));
+      btn.disabled=monitoring()&&btn.dataset.scene==='classic';
+      btn.title=btn.disabled?'音量監控需使用動態背景':'';
+    });
     document.querySelectorAll('[data-sound]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.sound===prefs.sound)));
     $('ambientVolume').value=prefs.volume;
     $('ambientVolumeLabel').textContent=prefs.volume+'%';
@@ -209,17 +218,18 @@
   function draw(){
     if(!ctx) return;
     ctx.clearRect(0,0,width,height);
-    if(prefs.scene==='nature') drawGarden();
-    else if(prefs.scene==='ocean') drawOcean();
-    else if(prefs.scene==='forest') drawForest();
-    else if(prefs.scene==='tides') drawTides();
-    else if(prefs.scene==='christmas'){drawChristmas();return;}
-    else if(prefs.scene==='snoopy') drawSnoopy();
-    else if(prefs.scene==='maruko') drawMaruko();
-    window.CSES_SCENE_ANIMALS?.draw(ctx,prefs.scene,width,height,elapsed);
+    const scene=effectiveScene();
+    if(scene==='nature') drawGarden();
+    else if(scene==='ocean') drawOcean();
+    else if(scene==='forest') drawForest();
+    else if(scene==='tides') drawTides();
+    else if(scene==='christmas'){drawChristmas();return;}
+    else if(scene==='snoopy') drawSnoopy();
+    else if(scene==='maruko') drawMaruko();
+    window.CSES_SCENE_ANIMALS?.draw(ctx,scene,width,height,elapsed);
   }
   function canAnimate(){
-    return !!ctx&&prefs.scene!=='classic'&&!reducedMotion.matches&&!document.hidden&&!document.body.classList.contains('copy-mode');
+    return !!ctx&&effectiveScene()!=='classic'&&!reducedMotion.matches&&!document.hidden&&!document.body.classList.contains('copy-mode');
   }
   function animate(time){
     frame=0;
@@ -239,7 +249,7 @@
   function scheduleScene(reset=false){
     pauseSceneTimer();
     if(reset) sceneRemaining=sceneInterval;
-    if(!prefs.randomScene||document.hidden||document.body.classList.contains('copy-mode')) return;
+    if(!prefs.randomScene||monitoring()||document.hidden||document.body.classList.contains('copy-mode')) return;
     sceneStarted=Date.now();
     sceneTimer=setTimeout(()=>{
       sceneTimer=null;
@@ -468,6 +478,9 @@
   $('sceneOpacity').oninput=event=>{prefs.opacity=Number(event.target.value);persist();renderControls();};
   $('ambientVolume').oninput=event=>{prefs.volume=Number(event.target.value);persist();setVolume();renderControls();};
   window.addEventListener('scene-art-ready',updateAnimation);
+  window.addEventListener('noise-monitor-mode',()=>{renderControls();updateAnimation();});
+  // Reduced-motion users still see individual animals appear, without motion.
+  window.addEventListener('noise-monitor-render',()=>{if(!canAnimate()&&!document.hidden) draw();});
   window.addEventListener('resize',resize);
   document.addEventListener('visibilitychange',updateAnimation);
   reducedMotion.addEventListener?.('change',()=>{renderControls();updateAnimation();});

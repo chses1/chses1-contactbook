@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261222-attendance-feedback" />
+  <link rel="stylesheet" href="style.css?v=20261222-noise-monitor" />
   <link rel="prefetch" href="assets/characters/snoopy-friends-v2.png" as="image" />
   <link rel="prefetch" href="assets/characters/maruko-friends.png" as="image" />
 </head>
@@ -217,6 +217,7 @@
     <footer class="footer-bar status-footer">
       <div id="storageStatus" class="save-status-pill" role="status">資料已自動儲存於本機</div>
       <div class="atmosphere-shortcuts">
+        <button id="noiseMonitorBtn" class="atmosphere-shortcut noise-monitor-shortcut" type="button" aria-haspopup="dialog" aria-controls="noiseMonitorDialog" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6"/></svg><span>音量監控</span><i class="noise-monitor-dot" aria-hidden="true"></i></button>
         <button id="atmosphereBtn" class="atmosphere-shortcut" type="button" aria-haspopup="dialog" aria-controls="atmosphereDialog"><span aria-hidden="true">❧</span> 背景與輕音樂</button>
         <button id="windowViewBtn" class="atmosphere-shortcut window-view-shortcut" type="button" aria-pressed="false" title="隱藏所有窗格，只看背景與動畫"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> 隱藏窗格</button>
         <button id="ambientQuickBtn" class="atmosphere-shortcut ambient-quick" type="button" aria-pressed="false">▶ 播放晨光鋼琴</button>
@@ -227,8 +228,43 @@
 
   <div id="windowViewControls" class="window-view-controls">
     <span class="window-view-hint">移動滑鼠或輕點畫面可顯示操作 · Esc 返回</span>
+    <button id="noiseMonitorStopView" type="button" hidden>停止音量監控</button>
     <button id="windowViewRestore" type="button" title="顯示窗格（Esc）">顯示窗格 <span aria-hidden="true">↩</span></button>
   </div>
+
+  <div id="noiseMonitorViewStatus" class="noise-monitor-view-status" hidden><span class="noise-monitor-dot" aria-hidden="true"></span>音量監控中</div>
+
+  <dialog id="noiseMonitorDialog" class="modal noise-monitor-dialog" aria-labelledby="noiseMonitorTitle">
+    <div class="modal-head">
+      <h2 id="noiseMonitorTitle">音量監控</h2>
+      <button class="close-btn" data-close="noiseMonitorDialog" aria-label="關閉音量監控設定">×</button>
+    </div>
+    <div class="noise-monitor-body">
+      <div class="noise-monitor-intro">
+        <div class="noise-intro-art" aria-hidden="true"></div>
+        <div><strong>安靜一點，動物就會出來！</strong><p>讓孩子在安靜的教室裡，慢慢發現背景中的小動物。</p></div>
+      </div>
+      <div class="noise-monitor-meter-panel">
+        <div class="noise-monitor-meter-head"><span>目前音量（相對值）</span><output id="noiseMonitorLevel">—</output></div>
+        <div id="noiseMonitorMeter" class="noise-monitor-meter" role="meter" aria-label="目前教室相對音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="noise-meter-fill"></span><span class="noise-meter-target" title="音量目標"></span>
+        </div>
+        <div class="noise-meter-caption"><span>安靜</span><span>較大聲</span></div>
+        <div class="noise-monitor-target-row"><label for="noiseMonitorThreshold">允許音量</label><output id="noiseMonitorThresholdValue">50</output></div>
+        <input type="range" id="noiseMonitorThreshold" min="15" max="95" step="1" value="50">
+        <div class="noise-meter-caption"><span>較嚴格</span><span>較寬鬆</span></div>
+        <button id="noiseMonitorCalibrate" type="button" class="noise-monitor-secondary" disabled>校準教室的安靜音量（4 秒）</button>
+        <p class="noise-monitor-hint">校準時請保持教室安靜。相對值因麥克風而異，並非實際分貝。</p>
+      </div>
+      <div class="noise-monitor-settings">
+        <label for="noiseMonitorInterval">後續角色出現間隔<select id="noiseMonitorInterval"><option value="15">15 秒</option><option value="30" selected>30 秒</option><option value="60">1 分鐘</option><option value="120">2 分鐘</option><option value="300">5 分鐘</option></select></label>
+        <label for="noiseMonitorBehavior">持續過大聲時<select id="noiseMonitorBehavior"><option value="hide">角色逐一躲起來</option><option value="pause">暫停新角色出現</option></select></label>
+      </div>
+      <p class="noise-monitor-state" id="noiseMonitorState" role="status">尚未開始監控；第一個角色會在安靜約 10 秒後出現。</p>
+      <button id="noiseMonitorStart" type="button" class="noise-monitor-start">啟動音量監控</button>
+      <p class="noise-monitor-privacy">麥克風只在啟動時量測音量，不錄音、不儲存或上傳聲音。喇叭播放的音樂也可能被收音，建議先暫停音樂。</p>
+    </div>
+  </dialog>
 
   <dialog id="studentDialog" class="modal">
     <div class="modal-head">
@@ -447,8 +483,9 @@
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
   <script src="app.js?v=20261222-attendance-feedback"></script>
-  <script src="scene-animals.js?v=20261216-maruko-classmates-v2"></script>
+  <script src="scene-animals.js?v=20261222-noise-monitor"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
-  <script src="atmosphere.js?v=20261216-maruko"></script>
+  <script src="atmosphere.js?v=20261222-noise-monitor"></script>
+  <script src="noise-monitor.js?v=20261222-noise-monitor"></script>
 </body>
 </html>
