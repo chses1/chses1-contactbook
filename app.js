@@ -1804,13 +1804,28 @@ function dismissAttendanceFeedback(){
   clearTimeout(attendanceFeedbackTimer);
   attendanceFeedbackTimer=null;
   refs.attendanceFeedback.hidden=true;
+  refs.attendanceFeedback.querySelector('.attendance-feedback-animation')?.remove();
 }
 function showAttendanceFeedback(kind){
   dismissAttendanceFeedback();
   const feedback=refs.attendanceFeedback;
   feedback.dataset.kind=kind;
   refs.attendanceFeedbackMessage.textContent=kind==='celebrate'?'全班到齊，你們真棒':'下次要準時喔！';
-  // Restart the entrance and character animation on each new late check-in.
+  // Both prompts use a fresh picture to restart the GIF on each newly triggered prompt.
+  const asset=kind==='celebrate'?'snoopy-highfive':'maruko-comfort';
+  const picture=document.createElement('picture');
+  picture.className='attendance-feedback-animation';
+  const still=document.createElement('source');
+  still.media='(prefers-reduced-motion: reduce)';
+  still.srcset='assets/characters/'+asset+'-still.png';
+  const image=document.createElement('img');
+  image.src='assets/characters/'+asset+'.gif';
+  image.alt='';
+  image.width=420;
+  image.height=260;
+  picture.append(still,image);
+  feedback.querySelector('.attendance-feedback-art').append(picture);
+  // Restart the entrance and character animation on each new check-in.
   void feedback.offsetWidth;
   feedback.hidden=false;
   attendanceFeedbackTimer=setTimeout(dismissAttendanceFeedback,5000);

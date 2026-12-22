@@ -91,16 +91,26 @@
     $('sceneRandom').checked=prefs.randomScene;
     $('musicRandom').checked=prefs.randomMusic;
     const playing=soundPlaying();
-    const label=busy?'準備播放…':playing?'Ⅱ 停止音樂':`▶ ${graph?'繼續播放':'播放'}${soundNames[prefs.sound]}`;
-    [$('ambientPlayBtn'),$('ambientQuickBtn')].forEach(btn=>{
-      btn.textContent=label;
+    const label=busy?'準備中…':playing?'停止':graph?'繼續':'播放';
+    const playButton=$('ambientPlayBtn'),quickButton=$('ambientQuickBtn');
+    $('ambientPlayLabel').textContent=label;
+    const action=busy?'準備播放':playing?'停止音樂':(graph?'繼續播放':'播放')+soundNames[prefs.sound];
+    playButton.setAttribute('aria-label',action);playButton.title=action;
+    quickButton.textContent=busy?'準備播放…':playing?'Ⅱ 停止音樂':`▶ ${graph?'繼續播放':'播放'}${soundNames[prefs.sound]}`;
+    [playButton,quickButton].forEach(btn=>{
       btn.setAttribute('aria-pressed',String(playing));
       btn.disabled=busy||!AudioContextClass;
     });
-    if(!AudioContextClass) $('ambientStatus').textContent='這個瀏覽器不支援音樂播放，背景仍可使用。';
-    else if(playing) $('ambientStatus').textContent=`正在播放${soundNames[prefs.sound]}${prefs.volume===0?'（音量為 0）':''}${prefs.randomMusic?' · 曲終隨機換曲':''}`;
-    else if(graph) $('ambientStatus').textContent='聲音已暫停，按播放繼續。';
-    else $('ambientStatus').textContent='尚未播放。開啟網頁時會保持靜音。';
+    if(!AudioContextClass) setAmbientStatus('不支援音樂','error');
+    else if(busy) setAmbientStatus('準備中','idle');
+    else if(playing) setAmbientStatus(prefs.volume===0?'播放中・靜音':'播放中','playing');
+    else if(graph) setAmbientStatus('已暫停','idle');
+    else setAmbientStatus('未播放','idle');
+  }
+  function setAmbientStatus(message,kind){
+    const status=$('ambientStatus');
+    if(status.textContent!==message) status.textContent=message;
+    if(status.dataset.kind!==kind) status.dataset.kind=kind;
   }
 
   function oval(x,y,rx,ry,color,angle=0){
@@ -490,7 +500,7 @@
     }catch(err){
       disposeGraph(graph);graph=null;
       busy=false;renderControls();
-      $('ambientStatus').textContent='暫時無法播放，請再按一次播放並確認裝置音量。';
+      setAmbientStatus('無法播放，請重試','error');
       return;
     }
     busy=false;renderControls();

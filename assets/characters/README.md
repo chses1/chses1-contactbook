@@ -45,3 +45,15 @@ Use case: stylized-concept. Asset type: transparent PNG game character sprite at
 所有七種動態背景共 39 個角色使用移動與停留交替的路徑。站立、注視、點頭、揮手各停留 5 秒；卡皮巴拉使用既有坐姿與睡姿，各停留 10 秒。地面、岸邊、水中與空中的角色在停留期間都固定座標；步態停止，仍可眨眼或做招呼動作。計時使用場景的有效播放時間，抄寫、切換分頁與減少動態效果會沿用現有暫停行為。
 
 櫻桃小丸子主題使用 `maruko-friends.png` 前三列的小丸子、小玉、花輪；丸尾與野口改用 `maruko-classmates-v2.png` 六欄兩列修正版，依官方角色圖修正髮型、眼鏡、表情與服裝。六欄為站立、招手與四個交替步態。每個姿勢以獨立透明邊界及腳底錨點繪製；詳見 [素材與生成提示詞](../maruko-generation.md)。
+
+## 簽到全班到齊 GIF
+
+`snoopy-highfive.gif` 使用既有 `snoopy.png` 角色姿勢重新編排蹲低、跳起、擊掌、閃光、落地與歡呼，以透明 420 × 260 px、55 格、25 fps（2.2 秒循環）輸出。減少動態效果時使用 `snoopy-highfive-still.png`。製作腳本為 `tools/make-attendance-highfive.swift`；並非另外生成逐格手繪圖。
+
+## 遲到提醒 GIF
+
+`maruko-comfort.gif` 為透明 420 × 260 px、80 格、25 fps（3.2 秒循環）。使用原圖集前兩列為造型參考，透過內建影像生成建立三組新的雙人姿勢（哭泣、小玉拍肩，小丸子擦淚，逐漸獲得安慰），再以 `tools/make-attendance-comfort.swift` 疊加逐格啜泣、拍肩、點頭與落淚動作，並輸出 `maruko-comfort-still.png` 供減少動態效果使用。
+
+原始關鍵格：`maruko-comfort-keyframes.png`。影像生成提示詞：
+
+> Use case: compositing. Asset type: new transparent pose-strip for a classroom app attendance GIF, based on the first two rows of the supplied project sprite atlas. Generate a fresh three-panel animation keyframe atlas, 3 equal columns in 1 row, each cell containing the SAME two girls from the first and second rows of the reference, in the same cute illustrated style and clothing. The red-skirt girl is on the left, facing slightly right, and the glasses/blue-skirt girl is on the right, facing slightly left. Each panel is a complete full-body pair on the same baseline, at exactly the same size and position, no overlaps to neighboring cells. Panel 1: red-skirt girl looks down, eyes squeezed closed with a small sad frown and two blue tears; glasses girl compassionately leans in close reaching to comfort her shoulder. Panel 2: red-skirt girl gently sobs, one hand near her face wiping a tear; glasses girl gently pats her shoulder with a concerned caring expression. Panel 3: red-skirt girl gradually calms, eyes still sad and a little tearful, glasses girl gently continues to comfort and reassure her. Both girls have safe gentle expressions appropriate for a classroom, no excessive distress. The exact same poses and characters in each cell except incremental gestures, consistent head and body outlines. True alpha transparency, no background or ground, no text, numbers, panel borders or effects outside the two girls. Compact pale colors, sharp clean hand-drawn cartoon linework consistent with reference. Preserve the first two reference character designs precisely, do not include anyone else. Canvas landscape with generous transparent gutters between each of the three paired poses.
