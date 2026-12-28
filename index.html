@@ -220,7 +220,7 @@
         </div>
         <button id="atmosphereBtn" class="atmosphere-shortcut" type="button" aria-haspopup="dialog" aria-controls="atmosphereDialog"><span aria-hidden="true">❧</span> 背景與輕音樂</button>
         <button id="windowViewBtn" class="atmosphere-shortcut window-view-shortcut" type="button" aria-pressed="false" title="隱藏所有窗格，只看背景與動畫"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> 隱藏窗格</button>
-        <button id="ambientQuickBtn" class="atmosphere-shortcut ambient-quick" type="button" aria-pressed="false">▶ 播放晨光鋼琴</button>
+        <button id="ambientQuickBtn" class="atmosphere-shortcut ambient-quick" type="button" aria-pressed="false">▶ 播放晨光靜讀</button>
       </div>
       <div id="lastSaved" class="last-saved-text">尚未儲存</div>
     </footer>
@@ -479,15 +479,15 @@
       <section class="atmosphere-section">
         <h3 id="ambientOptionsTitle">輕音樂</h3>
         <div class="ambient-options" role="group" aria-labelledby="ambientOptionsTitle">
-          <button type="button" class="settings-tile ambient-option" data-sound="morning" aria-pressed="false" title="慢速鋼琴旋律"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 5v14m4.5-14v14m4.5-14v14M7.5 5v7m4.5-7v7m4.5-7v7" /></svg><strong>晨光鋼琴</strong></button>
-          <button type="button" class="settings-tile ambient-option" data-sound="ensemble" aria-pressed="false" title="鋼琴、笛、豎琴與弦樂"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg><strong>晨風合奏</strong></button>
-          <button type="button" class="settings-tile ambient-option" data-sound="garden" aria-pressed="false" title="流動豎琴琶音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19h12M8 19V4c6 1 10 3 10 7 0 4-3 7-8 8M11 7v9m3-7v7"/></svg><strong>花瓣豎琴</strong></button>
-          <button type="button" class="settings-tile ambient-option" data-sound="spring" aria-pressed="false" title="輕盈豎琴與柔笛"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-9m0 2C6 14 3 11 3 5c6 0 9 3 9 7m0-1c0-5 3-8 9-8 0 6-3 9-9 9"/></svg><strong>春日新芽</strong></button>
-          <button type="button" class="settings-tile ambient-option" data-sound="summer" aria-pressed="false" title="清澈鋼琴與弦音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg><strong>夏日微光</strong></button>
-          <button type="button" class="settings-tile ambient-option" data-sound="winter" aria-pressed="false" title="溫暖弦樂與鋼琴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 7l16 10M4 17 20 7M9 4l3 3 3-3m-6 16 3-3 3 3M4 10l4-1-1-4m13 9-4 1 1 4M4 14l4 1-1 4m13-9-4-1 1-4"/></svg><strong>秋冬暖光</strong></button>
-          <button type="button" class="settings-tile ambient-option" data-sound="crystal" aria-pressed="false" title="空靈晶音與長尾餘韻"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3-4 6 10 12L22 9l-4-6zM2 9h20M8 9l4 12 4-12m-8 0 4-6 4 6"/></svg><strong>水晶留白</strong></button>
-          <button type="button" class="settings-tile ambient-option" data-sound="teahouse" aria-pressed="false" title="古箏、洞簫感五聲小品"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a3 3 0 0 1 0 6h-2M3 21h18M8 3v2m5-2v2"/></svg><strong>山窗茶語</strong></button>
-          <button type="button" class="settings-tile ambient-option" data-sound="storybook" aria-pressed="false" title="童話木管與吉他圓舞曲"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-3-2-6-3-10-2v14c4-1 7 0 10 2 3-2 6-3 10-2V5c-4-1-7 0-10 2zm0 0v14M5 9c2 0 3 .3 4 1m6 0c1-.7 2-1 4-1"/></svg><strong>雲上書店</strong></button>
+          <button type="button" class="settings-tile ambient-option" data-sound="morning" aria-pressed="false" title="Light Through the Pane · 輕柔鋼琴與環境音景 · 2:57"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 5v14m4.5-14v14m4.5-14v14M7.5 5v7m4.5-7v7m4.5-7v7" /></svg><strong>晨光靜讀</strong></button>
+          <button type="button" class="settings-tile ambient-option" data-sound="guitar" aria-pressed="false" title="Across the Wooden Floor · 尼龍弦木吉他指彈 · 2:57"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 11 6-6m-2-1 3-2 2 2-2 3M11 9c-3-1-5 1-5 3-3 0-4 2-4 4 0 3 3 6 6 6 2 0 4-1 4-4 2 0 4-2 3-5"/><circle cx="10" cy="14" r="1.6"/><path d="m6 18 2-2"/></svg><strong>吉他輕語</strong></button>
+          <button type="button" class="settings-tile ambient-option" data-sound="crystal" aria-pressed="false" title="Glass and Breath · 水晶缽、風鈴與柔和音景 · 2:54"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3-4 6 10 12L22 9l-4-6zM2 9h20M8 9l4 12 4-12m-8 0 4-6 4 6"/></svg><strong>水晶靜心</strong></button>
+          <button type="button" class="settings-tile ambient-option" data-sound="spring" aria-pressed="false" title="Petals at Daybreak · 木吉他、水晶音樂盒、木管與弦樂 · 2:57"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-9m0 2C6 14 3 11 3 5c6 0 9 3 9 7m0-1c0-5 3-8 9-8 0 6-3 9-9 9"/></svg><strong>春日花語</strong></button>
+          <button type="button" class="settings-tile ambient-option" data-sound="summer" aria-pressed="false" title="Sun Kissed Pages · 電鋼琴、馬林巴與柔和沙鈴 · 2:56"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg><strong>夏日微光</strong></button>
+          <button type="button" class="settings-tile ambient-option" data-sound="autumn" aria-pressed="false" title="Between the Leaf and Page · 大提琴、毛氈鋼琴與低音提琴 · 2:56"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3c-8-1-14 3-14 9a6 6 0 0 0 6 6c6 0 10-6 8-15ZM3 21 15 9M9 15l-1-5m5 1 5 1"/></svg><strong>秋日暖弦</strong></button>
+          <button type="button" class="settings-tile ambient-option" data-sound="winter" aria-pressed="false" title="Snow on the Sill · 豎琴、鐵琴與鋼片琴 · 2:57"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 7l16 10M4 17 20 7M9 4l3 3 3-3m-6 16 3-3 3 3M4 10l4-1-1-4m13 9-4 1 1 4M4 14l4 1-1 4m13-9-4-1 1-4"/></svg><strong>冬日飄雪</strong></button>
+          <button type="button" class="settings-tile ambient-option" data-sound="coffee" aria-pressed="false" title="Before the Rush · 雙木吉他、低音提琴與柔和鋼琴 · 3:02"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a3 3 0 0 1 0 6h-2M3 21h18M8 3v2m5-2v2"/></svg><strong>咖啡時光</strong></button>
+          <button type="button" class="settings-tile ambient-option" data-sound="rain" aria-pressed="false" title="Between Rain and Glass · 毛氈鋼琴、綿延弦樂與環境音景 · 2:54"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14a4 4 0 1 1 .5-8A6 6 0 0 1 18 8a3 3 0 1 1 0 6H6Zm3 2-1 3m5-3-1 3m5-3-1 3"/></svg><strong>雨天即景</strong></button>
         </div>
         <label class="settings-tile shuffle-option" title="每首音樂播放結束後隨機換曲">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h2c4 0 5 5 8 9 1 2 3 3 6 3h2m-4-4 4 4-4 4M3 18h2c2.8 0 4.4-2.1 5.9-4.6M13 9c1.5-2 3-3 6-3h2m-4-4 4 4-4 4"/></svg><span>隨機音樂</span><input id="musicRandom" type="checkbox" aria-label="隨機音樂，曲終換曲" />
@@ -498,7 +498,7 @@
           <input id="ambientVolume" type="range" min="0" max="100" step="1" value="20" />
         </div>
         <div class="ambient-player">
-          <button id="ambientPlayBtn" type="button" class="settings-tile ambient-play-btn" aria-pressed="false" aria-label="播放晨光鋼琴">
+          <button id="ambientPlayBtn" type="button" class="settings-tile ambient-play-btn" aria-pressed="false" aria-label="播放晨光靜讀">
             <svg class="ambient-play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg><svg class="ambient-stop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span id="ambientPlayLabel">播放</span>
           </button>
           <span id="ambientStatus" class="ambient-status" data-kind="idle" role="status">未播放</span>
@@ -507,12 +507,14 @@
     </div>
   </dialog>
 
+  <audio id="ambientAudio" preload="none" hidden aria-hidden="true"></audio>
+
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
   <script src="app.js?v=20261222-play-count"></script>
   <script src="scene-animals.js?v=20261222-universe"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
-  <script src="atmosphere.js?v=20261222-compact-ambience"></script>
+  <script src="atmosphere.js?v=20261228-nine-mp3"></script>
   <script src="noise-monitor.js?v=20261222-compact-noise-monitor"></script>
 </body>
 </html>
