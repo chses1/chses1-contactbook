@@ -2362,7 +2362,9 @@ body.screen-fit .atmosphere-shortcut{padding:3px 6px;gap:3px}
 
 /* Live sound feedback is visible on the board and in the unobstructed scene. */
 .noise-live-meter{--monitor-level:0%;--monitor-threshold:50%;display:flex;align-items:center;gap:6px;min-width:0;color:#effcf6;font-variant-numeric:tabular-nums}
-.noise-monitor-inline{flex:0 0 clamp(80px,11vw,142px);height:30px;padding:5px 8px;border:1px solid rgba(182,220,211,.38);border-radius:8px;background:rgba(13,44,38,.72);color:#f5fff9}
+.noise-monitor-inline-group{display:flex;align-items:center;gap:5px;flex:0 1 clamp(134px,17vw,204px);min-width:116px}
+.noise-monitor-inline-group[hidden]{display:none!important}
+.noise-monitor-inline{flex:1;min-width:58px;height:30px;padding:5px 8px;border:1px solid rgba(182,220,211,.38);border-radius:8px;background:rgba(13,44,38,.72);color:#f5fff9}
 .noise-monitor-inline[hidden],.noise-monitor-warning[hidden]{display:none!important}
 .noise-live-track{height:12px;min-width:0;flex:1;position:relative;background:rgba(223,244,232,.23);border-radius:999px;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
 .noise-live-track .noise-meter-target{top:-3px;height:18px;width:2px;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.35)}
@@ -2387,7 +2389,7 @@ body.window-view .noise-monitor-view-status:not([hidden]){gap:9px;padding:9px 13
 }
 body.window-view .noise-monitor-warning{z-index:101}
 body.screen-fit.noise-monitoring .status-footer{grid-template-columns:minmax(0,.55fr) minmax(0,2.9fr) minmax(0,.55fr)}
-body.screen-fit .noise-monitor-inline{flex-basis:clamp(58px,10vw,136px);height:clamp(22px,4vh,30px);padding:3px 5px}
+body.screen-fit .noise-monitor-inline{height:clamp(22px,4vh,30px);padding:3px 5px}
 body.screen-fit.noise-monitoring .atmosphere-shortcut{flex:0 1 auto;min-width:0}
 @media(max-width:850px){
   body.screen-fit.noise-monitoring .atmosphere-shortcut{padding:3px 4px}
@@ -2398,6 +2400,20 @@ body.screen-fit.noise-monitoring .atmosphere-shortcut{flex:0 1 auto;min-width:0}
 @media(max-width:560px){
   body.window-view.window-view-controls-visible .noise-monitor-view-status:not([hidden]){bottom:max(74px,calc(env(safe-area-inset-bottom) + 58px))}
 }
+
+/* A single quiet-minute reward, with the total beside each live meter. */
+.noise-monitor-meter-row{display:flex;align-items:center;gap:9px;min-width:0}
+.noise-monitor-meter-row .noise-monitor-meter{flex:1;min-width:0}
+.noise-star-count{display:inline-flex;align-items:center;gap:3px;flex:none;white-space:nowrap;padding:4px 7px;border:1px solid rgba(255,219,115,.65);border-radius:8px;background:#463712;color:#ffe599;font-size:13px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.noise-monitor-dialog .noise-star-count{background:#fff6d9;color:#805900;border-color:#e8cc7b}
+/* Stars share the scenery layer, beneath the classroom panels (z-index:1). */
+.noise-star-layer{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.noise-star-icon{display:inline-flex;width:23px;height:23px;flex:none}
+.noise-star-icon svg,.noise-reward-star svg{display:block;width:100%;height:100%}
+.noise-reward-star{position:absolute;width:80px;height:80px;filter:drop-shadow(0 0 9px rgba(255,217,117,.45));transform-origin:50% 75%;will-change:transform}
+.noise-reward-star[data-state="grounded"]{will-change:auto}
+.noise-reward-star[data-state="awakened"]{filter:drop-shadow(0 0 12px rgba(255,195,99,.75))}
+.copy-mode .noise-star-layer,.parent-share-mode .noise-star-layer{display:none}
 
 
 /* Compact ambience dialog: same blue-and-white icon tiles as system settings. */

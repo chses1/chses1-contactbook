@@ -4,13 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261228-air-quality" />
+  <link rel="stylesheet" href="style.css?v=20261229-background-stars" />
   <link rel="prefetch" href="assets/characters/snoopy-friends-v2.png" as="image" />
   <link rel="prefetch" href="assets/characters/maruko-friends.png" as="image" />
 </head>
 <body>
   <div id="sceneArtwork" class="scene-artwork" aria-hidden="true"></div>
   <canvas id="natureCanvas" class="nature-canvas" aria-hidden="true"></canvas>
+  <div id="noiseMonitorStarLayer" class="noise-star-layer" aria-hidden="true"></div>
   <div class="app-shell">
     <header class="hero-clock">
       <section class="date-block">
@@ -214,9 +215,12 @@
       <div id="storageStatus" class="save-status-pill" role="status">資料已自動儲存於本機</div>
       <div class="atmosphere-shortcuts">
         <button id="noiseMonitorBtn" class="atmosphere-shortcut noise-monitor-shortcut" type="button" aria-haspopup="dialog" aria-controls="noiseMonitorDialog" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6"/></svg><span>音量監控</span><i class="noise-monitor-dot" aria-hidden="true"></i></button>
-        <div id="noiseMonitorInline" class="noise-monitor-inline noise-live-meter" role="meter" aria-label="教室即時相對音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="教室即時相對音量" hidden>
-          <div class="noise-live-track" aria-hidden="true"><span class="noise-meter-fill"></span><span class="noise-meter-target"></span></div>
-          <span id="noiseMonitorInlineLevel" class="noise-live-number" aria-hidden="true">—</span>
+        <div id="noiseMonitorInlineGroup" class="noise-monitor-inline-group" hidden>
+          <div id="noiseMonitorInline" class="noise-monitor-inline noise-live-meter" role="meter" aria-label="教室即時相對音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="教室即時相對音量">
+            <div class="noise-live-track" aria-hidden="true"><span class="noise-meter-fill"></span><span class="noise-meter-target"></span></div>
+            <span id="noiseMonitorInlineLevel" class="noise-live-number" aria-hidden="true">—</span>
+          </div>
+          <span class="noise-star-count" data-noise-stars role="status" aria-label="本次獲得 0 顆星星"><span class="noise-star-icon" data-noise-star-icon aria-hidden="true"></span><b aria-hidden="true">0</b></span>
         </div>
         <button id="atmosphereBtn" class="atmosphere-shortcut" type="button" aria-haspopup="dialog" aria-controls="atmosphereDialog"><span aria-hidden="true">❧</span> 背景與輕音樂</button>
         <button id="windowViewBtn" class="atmosphere-shortcut window-view-shortcut" type="button" aria-pressed="false" title="隱藏所有窗格，只看背景與動畫"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> 隱藏窗格</button>
@@ -238,6 +242,7 @@
       <div class="noise-live-track" aria-hidden="true"><span class="noise-meter-fill"></span><span class="noise-meter-target"></span></div>
       <span id="noiseMonitorViewLevel" class="noise-live-number" aria-hidden="true">—</span>
     </div>
+    <span class="noise-star-count" data-noise-stars role="status" aria-label="本次獲得 0 顆星星"><span class="noise-star-icon" data-noise-star-icon aria-hidden="true"></span><b aria-hidden="true">0</b></span>
   </div>
   <div id="noiseMonitorWarning" class="noise-monitor-warning" role="status" aria-live="polite" hidden>太大聲了，大家都被嚇跑了！</div>
 
@@ -252,8 +257,11 @@
           <span class="settings-field-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2l3-7 4 14 4-10 3 3h2"/></svg><span>即時音量</span></span>
           <output id="noiseMonitorLevel" title="相對音量，非實際分貝">—</output>
         </div>
-        <div id="noiseMonitorMeter" class="noise-monitor-meter" role="meter" aria-label="目前教室相對音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <span class="noise-meter-fill"></span><span class="noise-meter-target" title="允許音量"></span>
+        <div class="noise-monitor-meter-row">
+          <div id="noiseMonitorMeter" class="noise-monitor-meter" role="meter" aria-label="目前教室相對音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="noise-meter-fill"></span><span class="noise-meter-target" title="允許音量"></span>
+          </div>
+          <span class="noise-star-count" data-noise-stars role="status" aria-label="本次獲得 0 顆星星"><span class="noise-star-icon" data-noise-star-icon aria-hidden="true"></span><b aria-hidden="true">0</b></span>
         </div>
         <div class="noise-monitor-target-row">
           <label class="settings-field-title" for="noiseMonitorThreshold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="16" cy="12" r="2" fill="white"/><circle cx="10" cy="18" r="2" fill="white"/></svg><span>允許音量</span></label>
@@ -515,6 +523,6 @@
   <script src="scene-animals.js?v=20261222-universe"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261228-nine-mp3"></script>
-  <script src="noise-monitor.js?v=20261222-compact-noise-monitor"></script>
+  <script src="noise-monitor.js?v=20261229-aligned-stars"></script>
 </body>
 </html>

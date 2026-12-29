@@ -4,6 +4,8 @@
   const HIDE_INTERVAL_SECONDS=4;
   const RECOVERY_SECONDS=1.8;
   const SAMPLE_MS=100;
+  const STAR_INTERVAL_SECONDS=60;
+  const STAR_RETURN_SECONDS=3.6;
   const PREF_KEY='cses-classroom-noise-monitor-v1';
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
@@ -18,27 +20,35 @@
 
   // Separate the classroom state machine from the microphone and drawing.
   // It is driven only by measured relative levels and visible elapsed time.
-  function createProgress(visible=0){
-    return {visible,phase:'waiting',quietTime:0,overLimit:false,recoveryTime:0,hideTime:0};
+  function createProgress(visible=0,stars=0,starFlightTime=0){
+    return {visible,stars,starFlightTime,starTime:0,lastLoss:'',phase:'waiting',quietTime:0,overLimit:false,recoveryTime:0,hideTime:0};
+  }
+  function loseReward(state){
+    if(state.stars>0){state.stars--;state.starFlightTime=STAR_RETURN_SECONDS;state.lastLoss='star';}
+    else if(state.starFlightTime>1e-8) return;
+    else if(state.visible>0){state.visible--;state.lastLoss='actor';}
+    else state.lastLoss='';
   }
   function advanceProgress(state,level,seconds,prefs,count){
     const dt=clamp(finite(seconds,0),0,.25);
     const threshold=prefs.threshold;
     state.visible=clamp(state.visible,0,count);
-    if(!Number.isFinite(level)||!count) return state;
+    if(!Number.isFinite(level)||!count){state.starTime=0;return state;}
+    state.starFlightTime=Math.max(0,state.starFlightTime-dt);
     if(level>threshold){
       state.phase='loud';
       state.quietTime=0;
+      state.starTime=0;
       state.recoveryTime=0;
       if(!state.overLimit){
         // React to the very first measured crossing, even on a short noise.
         state.overLimit=true;
         state.hideTime=0;
-        if(state.visible>0) state.visible--;
+        loseReward(state);
       }else{
         state.hideTime+=dt;
         if(state.hideTime+1e-8>=HIDE_INTERVAL_SECONDS){
-          if(state.visible>0) state.visible--;
+          loseReward(state);
           state.hideTime-=HIDE_INTERVAL_SECONDS;
         }
       }
@@ -56,13 +66,21 @@
     }
     state.phase='quiet';
     if(state.visible<count){
+      state.starTime=0;
       state.quietTime+=dt;
       const required=state.visible===0?FIRST_REVEAL_SECONDS:prefs.interval;
       if(state.quietTime+1e-8>=required){
         state.visible++;
         state.quietTime=0;
       }
-    }else state.quietTime=0;
+    }else{
+      state.quietTime=0;
+      state.starTime+=dt;
+      if(state.starTime+1e-8>=STAR_INTERVAL_SECONDS){
+        state.stars++;
+        state.starTime=Math.max(0,state.starTime-STAR_INTERVAL_SECONDS);
+      }
+    }
     return state;
   }
 
@@ -107,6 +125,27 @@
   const viewStatus=$('noiseMonitorViewStatus'),viewStop=$('noiseMonitorStopView');
   const inlineMeter=$('noiseMonitorInline'),viewMeter=$('noiseMonitorViewMeter'),warning=$('noiseMonitorWarning');
   const meters=[{element:meter,label:levelLabel},{element:inlineMeter,label:$('noiseMonitorInlineLevel')},{element:viewMeter,label:$('noiseMonitorViewLevel')}];
+  const inlineGroup=$('noiseMonitorInlineGroup');
+  const starCounters=[...document.querySelectorAll('[data-noise-stars]')];
+  const starLayer=$('noiseMonitorStarLayer');
+  // One quiet, sleepy face for both the falling reward and its counter icon.
+  const sleepingStar='<svg viewBox="0 0 104 104" fill="none" aria-hidden="true" focusable="false">'+
+    '<path d="M48 16Q51 9 55 16L66 37L89 41Q97 42 91 48L74 65L77 89Q78 97 71 93L51 82L30 93Q23 97 24 89L28 65L11 48Q5 42 13 41L37 37Z" fill="#ffdf82" stroke="#ba862f" stroke-width="2.5" stroke-linejoin="round"/>'+
+    '<path d="M33 55Q38 61 44 55M58 55Q64 61 69 55" stroke="#78562f" stroke-width="3" stroke-linecap="round"/>'+
+    '<ellipse cx="31" cy="65" rx="6" ry="3.5" fill="#efa38c" opacity=".65"/><ellipse cx="71" cy="65" rx="6" ry="3.5" fill="#efa38c" opacity=".65"/>'+
+    '<path d="M47 68Q51 72 55 68" stroke="#78562f" stroke-width="2.5" stroke-linecap="round"/>'+
+    '<path d="M77 23H85L77 32H85M89 8H98L89 18H98" stroke="#a9c9ee" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '</svg>';
+  const awakenedStar=sleepingStar
+    .replace('<path d="M33 55Q38 61 44 55M58 55Q64 61 69 55" stroke="#78562f" stroke-width="3" stroke-linecap="round"/>',
+      '<path d="M31 46L42 42M60 42L71 46" stroke="#78562f" stroke-width="3" stroke-linecap="round"/>'+
+      '<ellipse cx="38" cy="56" rx="5" ry="7" fill="#fffaf0"/><ellipse cx="65" cy="56" rx="5" ry="7" fill="#fffaf0"/>'+
+      '<ellipse cx="38" cy="57" rx="2.8" ry="4.5" fill="#78562f"/><ellipse cx="65" cy="57" rx="2.8" ry="4.5" fill="#78562f"/>')
+    .replace('<path d="M47 68Q51 72 55 68" stroke="#78562f" stroke-width="2.5" stroke-linecap="round"/>',
+      '<ellipse cx="51" cy="71" rx="4" ry="5.5" fill="#a76542"/>')
+    .replace('<path d="M77 23H85L77 32H85M89 8H98L89 18H98" stroke="#a9c9ee" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+      '<path d="M82 9L79 22M94 16L87 26M98 31L90 33" stroke="#f3ad65" stroke-width="3.5" stroke-linecap="round"/>');
+  document.querySelectorAll('[data-noise-star-icon]').forEach(icon=>{icon.innerHTML=sleepingStar;});
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   let stored={};
@@ -116,8 +155,97 @@
   let audio=null,stream=null,source=null,analyser=null,samples=null,timer=null;
   let currentScene='',actorCount=0,alphas=[],progress=createProgress(),liveLevel=null,lastSample=0;
   let paused=false,calibration=null,errorMessage='',notice='';
+  const restingStars=[],leavingStars=new Set();
+  let nextStarId=0;
 
   function persist(){try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs));}catch(e){}}
+  function updateStars(){
+    for(const counter of starCounters){
+      const value=String(progress.stars);
+      if(counter.querySelector('b').textContent!==value) counter.querySelector('b').textContent=value;
+      const label='目前有 '+value+' 顆星星';
+      if(counter.getAttribute('aria-label')!==label) counter.setAttribute('aria-label',label);
+      counter.title=label;
+    }
+  }
+  function layoutStars(){
+    const width=starLayer.clientWidth,height=starLayer.clientHeight;
+    if(!width||!height) return;
+    const size=clamp(width*.065,54,80),step=size*.84;
+    const viewing=document.body.classList.contains('window-view');
+    const anchor=(viewing?viewStatus:inlineGroup).getBoundingClientRect();
+    // Fill the strip beside the live volume display, from left to right.
+    const startX=clamp(anchor.right+12,16,Math.max(16,width-size-16));
+    const columns=Math.max(1,Math.floor((width-16-startX-size)/step)+1);
+    const rows=Math.max(1,Math.ceil(restingStars.length/columns));
+    const rowStep=Math.min(size*.65,height*.28/rows);
+    const footer=document.querySelector('.status-footer')?.getBoundingClientRect();
+    const normalY=footer&&footer.height>0?footer.top-size-12:height-size-70;
+    const besideY=anchor.top+(anchor.height-size)/2;
+    const firstY=clamp(viewing&&anchor.height>0?besideY:normalY,8,Math.max(8,height-size-(viewing?0:8)));
+    restingStars.forEach((entry,index)=>{
+      entry.y=Math.max(8,firstY-Math.floor(index/columns)*rowStep);
+      entry.element.style.width=entry.element.style.height=size+'px';
+      entry.element.style.left=(startX+(index%columns)*step)+'px';
+      entry.element.style.top=entry.y+'px';
+    });
+  }
+  function clearStars(){
+    for(const entry of [...restingStars,...leavingStars]) entry.animation?.cancel();
+    restingStars.length=0;leavingStars.clear();starLayer.replaceChildren();
+  }
+  function pauseStarAnimations(){
+    for(const entry of [...restingStars,...leavingStars]){
+      if(entry.animation){if(paused) entry.animation.pause();else entry.animation.play();}
+    }
+  }
+  function dropStar(){
+    const star=document.createElement('span');
+    star.className='noise-reward-star';star.innerHTML=sleepingStar;
+    star.dataset.state='falling';star.dataset.starId=String(++nextStarId);
+    const entry={element:star,animation:null,y:0};
+    restingStars.push(entry);
+    starLayer.append(star);
+    layoutStars();
+    if(reducedMotion.matches){star.dataset.state='grounded';return;}
+    const start=-(entry.y+100),sway=28+Math.random()*20;
+    const fall=star.animate([
+      {transform:`translate(-${sway}px,${start}px) rotate(-10deg)`,opacity:0},
+      {transform:`translate(${sway}px,${start*.72}px) rotate(9deg)`,opacity:1,offset:.28},
+      {transform:`translate(-${sway*.65}px,${start*.4}px) rotate(-8deg)`,opacity:1,offset:.58},
+      {transform:`translate(${sway*.4}px,${start*.14}px) rotate(6deg)`,opacity:1,offset:.82},
+      {transform:'translate(0,0) rotate(0deg)',opacity:1}
+    ],{duration:16000,easing:'ease-in-out',fill:'both'});
+    entry.animation=fall;
+    fall.onfinish=()=>{
+      if(entry.animation!==fall||star.dataset.state!=='falling') return;
+      star.dataset.state='grounded';fall.cancel();entry.animation=null;
+    };
+  }
+  function wakeLatestStar(){
+    const entry=restingStars.pop();
+    if(!entry) return;
+    const star=entry.element,position=star.getBoundingClientRect();
+    entry.animation?.cancel();entry.animation=null;
+    // Even a star caught just as it enters must visibly wake before leaving.
+    const top=clamp(position.top,24,Math.max(24,starLayer.clientHeight-position.height-20));
+    star.style.left=clamp(position.left,8,Math.max(8,starLayer.clientWidth-position.width-8))+'px';
+    star.style.top=top+'px';
+    star.innerHTML=awakenedStar;star.dataset.state='awakened';
+    leavingStars.add(entry);
+    const rise=-(top+120);
+    const frames=reducedMotion.matches?[{opacity:1},{opacity:0}]:[
+      {transform:'translate(0,0) rotate(0deg)',opacity:1},
+      {transform:'translate(-7px,-4px) rotate(-12deg)',opacity:1,offset:.04},
+      {transform:'translate(7px,-4px) rotate(12deg)',opacity:1,offset:.08},
+      {transform:'translate(0,-8px) rotate(0deg)',opacity:1,offset:.18},
+      {transform:`translate(-20px,${rise*.45}px) rotate(-6deg)`,opacity:1,offset:.65},
+      {transform:`translate(16px,${rise}px) rotate(8deg)`,opacity:0}
+    ];
+    entry.animation=star.animate(frames,{duration:reducedMotion.matches?1000:STAR_RETURN_SECONDS*1000,easing:'ease-in',fill:'both'});
+    entry.animation.onfinish=()=>{star.remove();leavingStars.delete(entry);entry.animation=null;};
+    layoutStars();
+  }
   function setStatus(message,kind=''){
     if(status.textContent!==message) status.textContent=message;
     if(status.dataset.kind!==kind) status.dataset.kind=kind;
@@ -140,6 +268,8 @@
     const hasSignal=active&&!paused&&!calibration&&Number.isFinite(liveLevel)&&audio?.state==='running'
       &&stream?.getAudioTracks().some(track=>track.enabled&&!track.muted&&track.readyState==='live');
     const show=!!hasSignal&&progress.phase==='loud';
+    const message=progress.lastLoss==='star'?'太大聲了，星星被驚醒了！':'太大聲了，大家都被嚇跑了！';
+    if(warning.textContent!==message) warning.textContent=message;
     if(warning.hidden===show) warning.hidden=!show;
   }
   function updateControls(){
@@ -149,7 +279,8 @@
     intervalInput.value=String(prefs.interval);
     button.setAttribute('aria-pressed',String(active));
     button.title=active?'音量監控中，點此調整或停止':'設定教室音量監控';
-    inlineMeter.hidden=!active;viewStatus.hidden=!active;viewStop.hidden=!active;
+    inlineGroup.hidden=!active;viewStatus.hidden=!active;viewStop.hidden=!active;
+    updateStars();
     document.body.classList.toggle('noise-monitoring',active);
     startLabel.textContent=starting?'取消啟動':active?'停止監控':'啟動監控';
     startButton.dataset.active=String(active||starting);
@@ -169,13 +300,13 @@
     if(calibration) return setStatus('請保持安靜 '+Math.max(1,Math.ceil(4-calibration.elapsed))+' 秒','idle');
     if(progress.phase==='loud') return setStatus('音量超標','loud');
     if(notice) return setStatus(notice,'quiet');
-    if(progress.visible>=actorCount&&actorCount>0) return setStatus('角色全數出現','quiet');
+    if(progress.visible>=actorCount&&actorCount>0) return setStatus('角色全數出現・再安靜 '+Math.max(1,Math.ceil(STAR_INTERVAL_SECONDS-progress.starTime))+' 秒獲得 ★','quiet');
     return setStatus('監控中','quiet');
   }
   function sceneState(scene,count){
     const size=Math.max(0,count|0);
     if(currentScene===scene&&actorCount===size) return;
-    currentScene=scene;actorCount=size;alphas=Array(size).fill(0);progress=createProgress();
+    currentScene=scene;actorCount=size;alphas=Array(size).fill(0);progress=createProgress(0,progress.stars,progress.starFlightTime);
   }
   function visibility(scene,count){
     if(!active) return null;
@@ -203,6 +334,7 @@
     if(oldAudio&&oldAudio.state!=='closed') oldAudio.close().catch(()=>{});
     calibration=null;liveLevel=null;lastSample=0;notice='';errorMessage=message;
     currentScene='';actorCount=0;alphas=[];progress=createProgress();
+    clearStars();
     updateMeter(null);updateControls();updateStatus();
     window.dispatchEvent(new Event('noise-monitor-mode'));
   }
@@ -217,6 +349,7 @@
     // Do not count any hidden time, or let the previous noisy sample leak into re-entry.
     lastSample=0;liveLevel=null;
     progress.overLimit=false;progress.recoveryTime=progress.hideTime=0;
+    progress.starTime=0;pauseStarAnimations();
     if(paused) updateMeter(null);
     else if(audio?.state==='suspended') audio.resume().catch(()=>{});
     updateControls();updateStatus();
@@ -229,6 +362,7 @@
     const dt=lastSample?clamp((now-lastSample)/1000,0,.25):0;
     lastSample=now;
     if(paused||audio?.state!=='running'||stream?.getAudioTracks().every(track=>track.muted||track.readyState!=='live')){
+      progress.starTime=0;lastSample=0;
       liveLevel=null;updateMeter(null);updateStatus();return;
     }
     analyser.getFloatTimeDomainData(samples);
@@ -243,12 +377,15 @@
       calibration.levels.push(liveLevel);
       if(calibration.elapsed>=4){
         prefs.threshold=calibratedThreshold(calibration.levels);
-        calibration=null;progress=createProgress(progress.visible);
+        calibration=null;progress=createProgress(progress.visible,progress.stars,progress.starFlightTime);
         persist();updateControls();notice='校準完成';
         noticeUntil=now+3600;
       }
     }else{
+      const previousStars=progress.stars;
       advanceProgress(progress,liveLevel,dt,prefs,actorCount);
+      if(progress.stars>previousStars){updateStars();dropStar();}
+      else if(progress.stars<previousStars){updateStars();wakeLatestStar();}
     }
     if(notice&&now>=noticeUntil) notice='';
     updateFades(dt);updateStatus();
@@ -310,13 +447,21 @@
   intervalInput.addEventListener('change',()=>{prefs.interval=Number(intervalInput.value);persist();updateControls();});
   calibrateButton.addEventListener('click',()=>{
     if(!active||calibration||paused) return;
+    progress.starTime=0;
     calibration={elapsed:0,levels:[]};notice='';updateControls();updateStatus();
   });
   document.addEventListener('visibilitychange',syncSuspension);
+  window.addEventListener('resize',layoutStars);
+  reducedMotion.addEventListener?.('change',()=>{
+    for(const entry of restingStars){
+      if(entry.animation){entry.animation.cancel();entry.animation=null;entry.element.dataset.state='grounded';}
+    }
+  });
   let copying=document.body.classList.contains('copy-mode');
   new MutationObserver(()=>{
     const next=document.body.classList.contains('copy-mode');
     if(next!==copying){copying=next;syncSuspension();}
+    layoutStars();
   }).observe(document.body,{attributes:true,attributeFilter:['class']});
   window.addEventListener('pagehide',()=>{if(active||starting) stop();});
   updateControls();updateStatus();updateMeter(null);
