@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261230-compact-dialogs" />
+  <link rel="stylesheet" href="style.css?v=20261230-marquee-drag-ime" />
   <link rel="prefetch" href="assets/characters/snoopy-friends-v2.png" as="image" />
   <link rel="prefetch" href="assets/characters/maruko-friends.png" as="image" />
 </head>
@@ -84,7 +84,7 @@
         <aside id="countdownPane" class="book-display horizontal-mode countdown-pane hidden" aria-label="距離">
           <article id="countdownCard" class="book-card countdown-card" style="display:none">
             <div class="circle-icon" aria-hidden="true">◷</div>
-            <div><div id="countdownView" class="book-text"></div></div>
+            <div><div id="countdownView" class="book-text" role="marquee" aria-label="倒數日" aria-live="off" tabindex="0"></div></div>
           </article>
         </aside>
         </div>
@@ -94,21 +94,27 @@
             <label><input id="bookToggle" type="checkbox" data-book-field="book" />聯絡簿</label>
             <label><input id="countdownToggle" type="checkbox" data-book-field="countdown" />倒數日</label>
           </div>
+          <div class="editor-columns">
+          <section class="book-editor-column" aria-label="聯絡簿編輯區">
           <div class="quick-phrase-bar" data-quick-phrase-kind="book" aria-label="聯絡簿常用句快速插入">
             <div class="quick-phrase-list" data-quick-phrase-list="book"></div>
             <form class="quick-phrase-form" data-quick-phrase-form="book">
               <input type="text" placeholder="新增常用句" maxlength="40" />
-              <button id="addQuickPhraseBtn" type="submit">新增</button>
+              <button id="addQuickPhraseBtn" type="submit" aria-label="新增常用句" title="新增常用句">＋</button>
             </form>
+            <nav class="editor-pager" data-editor-pager="phrases" aria-label="常用句分頁" hidden><button type="button" data-page-step="-1" aria-label="上一頁常用句">‹</button><output aria-live="polite"></output><button type="button" data-page-step="1" aria-label="下一頁常用句">›</button></nav>
           </div>
-          <div class="editor-field" data-book-field-panel="homework"><label for="homeworkInput">今日功課</label><textarea id="homeworkInput" rows="5"></textarea></div>
+          <div class="editor-field" data-book-field-panel="homework"><label for="homeworkInput">今日功課</label><div class="numbered-homework-input"><div class="homework-line-numbers" aria-hidden="true"><div id="homeworkNumberLines"></div></div><textarea id="homeworkInput" rows="5"></textarea><div id="homeworkLineMeasure" aria-hidden="true"></div></div></div>
+          </section>
           <div class="editor-field countdown-editor" data-book-field-panel="countdown">
-            <div class="countdown-editor-head"><strong>倒數日</strong><button id="addCountdownBtn" type="button" class="ghost-btn">＋ 新增</button></div>
+            <div class="countdown-editor-head"><strong>倒數日</strong><button id="addCountdownBtn" type="button" class="ghost-btn" aria-label="新增倒數日" title="新增倒數日">＋</button></div>
             <div id="countdownRows" class="countdown-rows"></div>
+            <nav class="editor-pager" data-editor-pager="countdowns" aria-label="倒數日分頁" hidden><button type="button" data-page-step="-1" aria-label="上一頁倒數日">‹</button><output aria-live="polite"></output><button type="button" data-page-step="1" aria-label="下一頁倒數日">›</button></nav>
+          </div>
           </div>
           <div class="editor-actions">
-            <button id="markPhoneticBtn" class="white-btn" type="button">標注破音</button>
-            <button id="saveBookBtn" class="primary-btn">儲存</button>
+            <button id="markPhoneticBtn" class="white-btn" type="button" aria-label="標注破音" title="標注破音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h16M5 16l9-9 3 3-9 9H5zM14 7l2-2 3 3-2 2"/></svg><span>破音</span></button>
+            <button id="saveBookBtn" class="primary-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg><span>儲存</span></button>
           </div>
           <div class="phonetic-guide">標注破音：先在文字框反白一個中文字，再按「標注破音」，點選候選讀音後儲存。「顯示注音」會顯示國字加注音；「全注音」會只顯示注音，適合一年級使用。</div>
           <div id="autosaveHint" class="subtle">資料會自動儲存在本機瀏覽器。</div>
@@ -296,12 +302,6 @@
   <dialog id="semesterDialog" class="modal classroom-dialog semester-dialog" aria-labelledby="semesterTitle">
     <div class="modal-head"><h2 id="semesterTitle">學期統計</h2><button class="close-btn" data-close="semesterDialog" aria-label="關閉學期統計">×</button></div>
     <div class="classroom-dialog-body">
-      <div class="semester-filters">
-        <select id="semesterYear" aria-label="學年度"></select>
-        <select id="semesterTerm" aria-label="學期"><option value="1">上學期</option><option value="2">下學期</option></select>
-        <select id="semesterStudent" aria-label="學生"><option value="">全班</option></select>
-      </div>
-      <div class="semester-meta"><span id="semesterRange"></span><span id="semesterDays" class="classroom-pill"></span></div>
       <div class="classroom-tabs" role="tablist" aria-label="出席統計檢視">
         <button id="semesterSummaryTab" type="button" role="tab" aria-selected="true" aria-controls="semesterSummaryPanel">學生統計</button>
         <button id="semesterRecordsTab" type="button" role="tab" aria-selected="false" aria-controls="semesterRecordsPanel" tabindex="-1">每日紀錄</button>
@@ -539,9 +539,9 @@
 
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
-  <script src="countdown.js?v=20261230-countdown"></script>
-  <script src="app.js?v=20261230-copy-book-only"></script>
-  <script src="attendance-tools.js?v=20261230-daily-grid"></script>
+  <script src="countdown.js?v=20261230-drag-drafts"></script>
+  <script src="app.js?v=20261230-marquee-drag-ime"></script>
+  <script src="attendance-tools.js?v=20261230-three-statuses"></script>
   <script src="scene-animals.js?v=20261222-universe"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261228-nine-mp3"></script>

@@ -29,10 +29,36 @@ test('statistics count recorded days only, including boundary dates and missing 
   const snapshot=JSON.stringify(attendance);
   const result=semesterStats(attendance,roster,range);
   assert.deepEqual(result.days,['2026-08-01','2026-08-03','2027-01-31']);
-  assert.deepEqual(result.students.map(s=>[s.ontime,s.late,s.leave,s.absent]),[[1,0,1,1],[1,1,0,1],[1,0,1,1]]);
-  assert(result.students.every(s=>s.ontime+s.late+s.leave+s.absent===3));
+  assert.deepEqual(result.students.map(s=>[s.ontime,s.late,s.leave]),[[1,0,1],[1,1,0],[1,0,1]]);
+  assert(result.students.every(s=>!Object.hasOwn(s,'absent')&&s.ontime+s.late+s.leave<=3));
   assert.equal(JSON.stringify(attendance),snapshot);
   assert.deepEqual(attendanceDays({},roster,range),[]);
+});
+
+test('the active record cycle accumulates across calendar terms until its records are cleared',()=>{
+  const roster=students.slice(0,2),attendance={
+    '2026-07-31':{'01':record('ontime')},
+    '2026-08-01':{'01':record('late'),'02':record('leave')},
+    '2027-02-01':{'02':record('ontime')},
+    '2027-02-02':{},
+    '2027-99-01':{'01':record('ontime')}
+  };
+  const result=semesterStats(attendance,roster);
+  assert.deepEqual(result.days,['2026-07-31','2026-08-01','2027-02-01']);
+  assert.deepEqual(result.students.map(s=>[s.ontime,s.late,s.leave]),[[1,1,0],[1,0,1]]);
+  assert.deepEqual(semesterStats({},roster).students.map(s=>[s.ontime,s.late,s.leave]),[[0,0,0],[0,0,0]]);
+});
+
+test('semester records include only on-time, late and leave; unregistered seats are never counted as absent',()=>{
+  const roster=students.slice(0,3),attendance={
+    '2026-12-28':{'01':record('absent')},
+    '2026-12-29':{'01':record('ontime'),'02':record('absent')},
+    '2026-12-30':{'01':record('late'),'02':record('leave')}
+  };
+  const result=semesterStats(attendance,roster);
+  assert.deepEqual(result.days,['2026-12-29','2026-12-30']);
+  assert.deepEqual(result.students.map(s=>[s.ontime,s.late,s.leave]),[[1,1,0],[0,0,1],[0,0,0]]);
+  assert(result.students.every(s=>!Object.hasOwn(s,'absent')));
 });
 
 test('only today’s present roster seats can enter a draw or a group',()=>{

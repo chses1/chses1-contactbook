@@ -26,7 +26,26 @@
       return {id,title:String(event.title||'').slice(0,60),date:calendarDay(event.date)===null?'':event.date};
     });
   }
-  const api=Object.freeze({calendarDay,daysBetween,describe,normalizeEvents});
+  function moveEvent(events,id,direction){
+    const ordered=Array.isArray(events)?[...events]:[];
+    const from=ordered.findIndex(event=>event.id===id),step=direction===-1?-1:direction===1?1:0,to=from+step;
+    if(from>=0&&step&&to>=0&&to<ordered.length) [ordered[from],ordered[to]]=[ordered[to],ordered[from]];
+    return ordered;
+  }
+  function placeEvent(events,id,targetId,after=false){
+    const ordered=Array.isArray(events)?[...events]:[];
+    const from=ordered.findIndex(event=>event.id===id);
+    if(from<0||id===targetId||!ordered.some(event=>event.id===targetId)) return ordered;
+    const [event]=ordered.splice(from,1),target=ordered.findIndex(item=>item.id===targetId);
+    ordered.splice(target+(after?1:0),0,event);
+    return ordered;
+  }
+  function resolveDraft(remote,draft){
+    const incoming=normalizeEvents(remote),local=normalizeEvents(draft);
+    const acknowledged=JSON.stringify(incoming)===JSON.stringify(local);
+    return {events:acknowledged?incoming:local,acknowledged};
+  }
+  const api=Object.freeze({calendarDay,daysBetween,describe,normalizeEvents,moveEvent,placeEvent,resolveDraft});
   if(typeof module==='object'&&module.exports) module.exports=api;
   else window.CSES_COUNTDOWN=api;
 })();
