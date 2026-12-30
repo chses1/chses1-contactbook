@@ -1,5 +1,7 @@
 const STORAGE_KEY = 'cses-contactbook-attendance-v4';
 const OLD_KEYS = [];
+const BOOK_FONT_SCALE_MIN = .75;
+const BOOK_FONT_SCALE_MAX = 4;
 const CALENDAR_URL = 'https://docs.google.com/spreadsheets/d/1ZM1uJnE8VpXP-l4fADQ1fBhnINAu_ogUOjLC_BYznQs/edit?gid=0#gid=0';
 const AIR_DASHBOARD_URL = 'https://tyn-air.tydep.gov.tw/Dashboard/Dashboard.aspx?Id=4';
 const SCHOOL_READINGS_REFRESH_MS = 10 * 60 * 1000;
@@ -64,6 +66,8 @@ let formatContext = 'book';
 const copyDates = new Set();
 let morningEditMode = false;
 let lastCountdownDay = '';
+let countdownIndex=0,countdownTimer=null,countdownSignature='';
+const COUNTDOWN_ROTATION_MS=10000;
 const editorPages={phrases:0,countdowns:0};
 let countdownDrag=null,countdownDraft=null;
 const countdownComposing=new Set();
@@ -147,7 +151,7 @@ function normalizeState(s={}){
     settings:{
       lateTime:s.settings?.lateTime || '07:50',
       writingMode:s.settings?.writingMode || 'horizontal',
-      fontScale:s.settings?.fontScale || 1,
+      fontScale:normalizeScale(s.settings?.fontScale,1,BOOK_FONT_SCALE_MIN,BOOK_FONT_SCALE_MAX),
       lineHeightScale:s.settings?.lineHeightScale || 1,
       fontFamily:normalizeFontFamily(s.settings || {}),
       systemFontFamily:normalizeSystemFontFamily(s.settings || {}),
@@ -813,8 +817,8 @@ function wireEvents(){
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&countdownDrag){event.preventDefault();endCountdownDrag();}});
   refs.homeworkInput.addEventListener('scroll',()=>{$('homeworkNumberLines').style.transform='translateY(-'+refs.homeworkInput.scrollTop+'px)';});
   new ResizeObserver(syncHomeworkNumbers).observe(refs.homeworkInput);
-  new ResizeObserver(refreshCountdownMarquee).observe(refs.countdownView);
-  document.fonts?.addEventListener('loadingdone',()=>{syncHomeworkNumbers();refreshCountdownMarquee();});
+  new ResizeObserver(fitCountdownText).observe(refs.countdownView);
+  document.fonts?.addEventListener('loadingdone',()=>{syncHomeworkNumbers();fitCountdownText();});
   contactBookInputEntries().forEach(([,textarea])=>{
     const remember=()=>capturePhoneticSelection(textarea);
     const rememberInsertTarget=()=>{ lastInsertTextarea=textarea; remember(); };
@@ -972,24 +976,28 @@ function syncHomeworkNumbers(){
   numbers.replaceChildren(...rows.map((row,index)=>{const item=document.createElement('span'),filled=!!lines[index].trim();if(filled)count++;const label=filled?count:(index===lines.length-1?count+1:'');item.textContent=label?label+'.':'';item.dataset.lineNumber=String(label);item.style.height=row.getBoundingClientRect().height+'px';return item;}));
   numbers.style.transform='translateY(-'+input.scrollTop+'px)';
 }
-function refreshCountdownMarquee(){
-  const view=refs.countdownView;if(!view.clientWidth||!view.clientHeight)return;
-  const original=view.querySelector('[data-marquee-original]'),cycles=view.querySelectorAll('.countdown-marquee-cycle');
-  if(!original||cycles.length!==2)return;
-  const vertical=view.dataset.axis==='vertical',style=getComputedStyle(view),rect=original.getBoundingClientRect();
-  const extent=vertical?rect.height:rect.width,viewport=vertical?view.clientHeight:view.clientWidth;
-  if(extent<=0)return;
-  const key=[view.dataset.axis,style.fontFamily,style.fontSize,style.lineHeight,extent,viewport].join('|');
-  if(view.dataset.marqueeLayout===key)return;
-  view.dataset.marqueeLayout=key;
-  cycles[0].querySelectorAll('[data-marquee-fill]').forEach(item=>item.remove());
-  for(let i=1;i<Math.ceil(viewport/extent)+1;i++){
-    const copy=original.cloneNode(true);delete copy.dataset.marqueeOriginal;copy.dataset.marqueeFill='';copy.setAttribute('aria-hidden','true');copy.inert=true;cycles[0].append(copy);
-  }
-  cycles[1].replaceChildren(...[...cycles[0].children].map(item=>item.cloneNode(true)));
-  const size=vertical?cycles[0].getBoundingClientRect().height:cycles[0].getBoundingClientRect().width;
-  view.style.setProperty('--marquee-duration',Math.max(16,size/(vertical?28:34))+'s');
-  view.dataset.marqueeReady='true';
+function showCountdownSlide(index){
+  const slides=[...refs.countdownView.children];
+  if(!slides.length)return;
+  countdownIndex=(index+slides.length)%slides.length;
+  slides.forEach((slide,i)=>{slide.hidden=i!==countdownIndex;});
+  requestAnimationFrame(fitCountdownText);
+}
+function fitCountdownText(){
+  const view=refs.countdownView,line=view.querySelector('.countdown-line:not([hidden])');
+  if(!line||!view.clientWidth||!view.clientHeight||editMode||copyMode)return;
+  const setSize=size=>view.style.setProperty('font-size',size+'px','important');
+  const overflows=()=>{
+    if(line.scrollWidth>line.clientWidth+1||line.scrollHeight>line.clientHeight+1)return true;
+    const bounds=view.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(line);
+    return [...range.getClientRects()].some(rect=>rect.left<bounds.left+2||rect.right>bounds.right-2||rect.top<bounds.top+2||rect.bottom>bounds.bottom-2);
+  };
+  // Fit this slide independently, keeping short messages at a readable maximum.
+  const requested=Math.min(64,view.clientWidth,view.clientHeight);
+  setSize(requested);if(!overflows())return;
+  let low=1,high=requested,best=low;
+  for(let i=0;i<12;i++){const size=(low+high)/2;setSize(size);if(overflows())high=size;else{best=size;low=size;}}
+  setSize(best);
 }
 
 function editorPageSize(kind){
@@ -1085,8 +1093,8 @@ function syncFormatControls(){
   refs.copyAutoFitToggle.checked=state.settings.copyFormat.autoFit;
   const size=isCopy?(settings.autoFit?getCopyFontSize():settings.fontSize):settings.fontScale;
   refs.fontScaleLabel.textContent=isCopy?Math.round(size)+' px':Math.round(size*100)+'%';
-  refs.fontDownBtn.disabled=isCopy?!settings.autoFit&&size<=12:size<=.75;
-  refs.fontUpBtn.disabled=isCopy?!settings.autoFit&&size>=160:size>=2.2;
+  refs.fontDownBtn.disabled=isCopy?!settings.autoFit&&size<=12:size<=BOOK_FONT_SCALE_MIN;
+  refs.fontUpBtn.disabled=isCopy?!settings.autoFit&&size>=160:size>=BOOK_FONT_SCALE_MAX;
   refs.lineHeightLabel.textContent=Math.round(settings.lineHeightScale*100)+'%';
   refs.lineHeightDownBtn.disabled=settings.lineHeightScale<=.9;
   refs.lineHeightUpBtn.disabled=settings.lineHeightScale>=2.2;
@@ -1097,7 +1105,7 @@ function syncFormatControls(){
     button.setAttribute('aria-pressed',String(settings.writingMode===mode));
   });
   [[refs.alignLeftBtn,'left'],[refs.alignCenterBtn,'center'],[refs.alignRightBtn,'right']].forEach(([button,align])=>{
-    const label=vertical?{left:'向上',center:'置中',right:'向下'}[align]:{left:'置左',center:'置中',right:'置右'}[align];
+    const label={left:'置左',center:'置中',right:'置右'}[align];
     button.querySelector('span').textContent=label;
     button.setAttribute('aria-label',label);
     button.classList.toggle('active',settings.textAlign===align);
@@ -1124,7 +1132,7 @@ function changeFontScale(delta){
   if(formatContext==='copy'){
     settings.fontSize=clamp(Math.round((settings.autoFit?getCopyFontSize():settings.fontSize)+Math.sign(delta)*4),12,160);
     settings.autoFit=false;
-  }else settings.fontScale=clamp(Number((settings.fontScale+delta).toFixed(2)),.75,2.2);
+  }else settings.fontScale=clamp(Number((settings.fontScale+delta).toFixed(2)),BOOK_FONT_SCALE_MIN,BOOK_FONT_SCALE_MAX);
   updateFormatSettings();
 }
 function changeLineHeight(delta){const settings=getFormatSettings();settings.lineHeightScale=clamp(Number((settings.lineHeightScale+delta).toFixed(2)),.9,2.2);updateFormatSettings();}
@@ -1175,7 +1183,7 @@ function applyFormatSettings(){
     editor.style.setProperty('--book-line-height-scale',1);
   }
   for(const key of ['fontFamily','phoneticMode','align']) refs.countdownPane.dataset[key]=refs.bookDisplay.dataset[key];
-  for(const name of ['--book-font-family','--book-font-scale','--book-line-height-scale']) refs.countdownPane.style.setProperty(name,refs.bookDisplay.style.getPropertyValue(name));
+  for(const name of ['--book-font-family','--book-line-height-scale']) refs.countdownPane.style.setProperty(name,refs.bookDisplay.style.getPropertyValue(name));
   applySystemFont();
   syncFormatControls();
 }
@@ -1481,14 +1489,12 @@ function renderCountdownCard(){
   refs.bookContentLayout.dataset.countdown=String(show);
   refs.bookContentLayout.dataset.multipleCountdowns=String(items.length>1);
   refs.countdownView.dataset.axis=state.settings.writingMode==='vertical'&&!cloud.parentShareId?'vertical':'horizontal';
-  delete refs.countdownView.dataset.marqueeLayout;
-  delete refs.countdownView.dataset.marqueeReady;
+
   refs.bookContentLayout.dataset.writingMode=cloud.parentShareId?'horizontal':(copyMode?state.settings.copyFormat.writingMode:state.settings.writingMode);
   const settings=copyMode?state.settings.copyFormat:state.settings;
   const mode=normalizePhoneticMode(settings),fontKey=mode==='font'?'iansui':normalizeFontFamily(settings);
   refs.countdownPane.dataset.fontFamily=fontKey;refs.countdownPane.dataset.phoneticMode=mode;refs.countdownPane.dataset.align=settings.textAlign;
   refs.countdownPane.style.setProperty('--book-font-family',FONT_STACKS[fontKey]||FONT_STACKS.default);
-  refs.countdownPane.style.setProperty('--book-font-scale',settings.fontScale||1);
   refs.countdownPane.style.setProperty('--book-line-height-scale',settings.lineHeightScale||1);
   const format=text=>mode==='zhuyin'?renderZhuyinOnlyText(text,'countdown',0,selectedDate):mode==='font'?renderIvsText(text,'countdown',0,selectedDate):formatInlineText(text);
   refs.countdownCard.style.setProperty('--card-weight',Math.max(1,items.length));
@@ -1501,8 +1507,15 @@ function renderCountdownCard(){
     const value=item.days===0?'今天':Math.abs(item.days);
     return '<div class="countdown-line" title="'+item.date.replaceAll('-','/')+'" aria-label="'+escapeHtml('距離 '+item.title+'，'+item.date.replaceAll('-','/')+'，'+item.text)+'"><span class="countdown-prefix">'+format('距離')+'</span><span class="countdown-event">'+format(item.title)+'</span><span class="countdown-remaining" data-phase="'+(item.days===0?'today':item.days>0?'until':'since')+'">'+format(item.days===0?'':item.days>0?'還有 ':'已過 ')+'<b>'+format(String(value))+'</b>'+format(item.days===0?'':' 天')+'</span></div>';
   }).join('');
-  refs.countdownView.innerHTML='<div class="countdown-marquee-track"><div class="countdown-marquee-cycle"><div class="countdown-marquee-items" data-marquee-original>'+lines+'</div></div><div class="countdown-marquee-cycle" aria-hidden="true" inert></div></div>';
-  if(show) requestAnimationFrame(refreshCountdownMarquee);
+  const signature=JSON.stringify(items.map(item=>[item.id,item.title,item.date,item.days]));
+  if(signature!==countdownSignature){countdownIndex=0;countdownSignature=signature;clearInterval(countdownTimer);countdownTimer=null;}
+  refs.countdownView.innerHTML=lines;
+  showCountdownSlide(countdownIndex);
+  const rotate=show&&!editMode&&items.length>1;
+  if(!rotate){clearInterval(countdownTimer);countdownTimer=null;}
+  else if(!countdownTimer) countdownTimer=setInterval(()=>{
+    if(!document.hidden&&!editMode&&!copyMode&&!refs.countdownPane.classList.contains('hidden'))showCountdownSlide(countdownIndex+1);
+  },COUNTDOWN_ROTATION_MS);
   return show;
 }
 function renderBook(){
@@ -1567,28 +1580,16 @@ function renderMorning(){
 function fitBookTextSoon(){ requestAnimationFrame(()=>requestAnimationFrame(fitBookText)); }
 function fitBookText(){
   if(!copyMode && editMode) return;
-  const sourceText=copyMode?refs.copyBooks.querySelector('.book-text'):refs.homeworkView;
-  if(sourceText){
-    const style=getComputedStyle(sourceText),countdownStyle=refs.countdownView.style;
-    for(const property of ['fontFamily','fontWeight','fontStyle','letterSpacing']) countdownStyle[property]=style[property];
-    const lineRatio=parseFloat(style.lineHeight)/parseFloat(style.fontSize)||1.55;
-    countdownStyle.lineHeight=String(lineRatio);
-    refs.bookContentLayout.style.setProperty('--countdown-line-ratio',lineRatio);
-  }
   const settings=copyMode?state.settings.copyFormat:state.settings;
   const scale=settings.fontScale||1;
-  const cards=copyMode ? [...refs.copyBooks.querySelectorAll('.book-card'),...(!refs.countdownPane.classList.contains('hidden')?[refs.countdownCard]:[])]
-    : [refs.homeworkCard,refs.countdownCard,refs.morningCard].filter(card=>card && card.style.display!=='none' && !card.closest('.book-display')?.classList.contains('hidden'));
+  const cards=copyMode ? [...refs.copyBooks.querySelectorAll('.book-card')]
+    : [refs.homeworkCard,refs.morningCard].filter(card=>card && card.style.display!=='none' && !card.closest('.book-display')?.classList.contains('hidden'));
   const targets=Array.from(cards).map(card=>{
     const text=card.querySelector('.book-text'), title=card.querySelector('h2');
     if(!text) return null;
     // Text can overflow inside its clipped container without changing the card's
     // scroll size, especially when vertical columns extend toward the left.
     const overflows=()=>{
-      if(card===refs.countdownCard){
-        const vertical=text.dataset.axis==='vertical',available=vertical?text.clientWidth:text.clientHeight;
-        return [...text.querySelectorAll('[data-marquee-original] .countdown-line')].some(line=>{const rect=line.getBoundingClientRect();return (vertical?rect.width:rect.height)>available+1;});
-      }
       if(card.scrollHeight>card.clientHeight+1 || card.scrollWidth>card.clientWidth+1 || text.scrollHeight>text.clientHeight+1 || text.scrollWidth>text.clientWidth+1 || (title&&(title.scrollHeight>title.clientHeight+1 || title.scrollWidth>title.clientWidth+1))) return true;
       const bounds=text.getBoundingClientRect();
       return [...text.querySelectorAll('.book-line,.book-line > span,.countdown-line')].some(line=>{
@@ -1601,8 +1602,7 @@ function fitBookText(){
     };
     text.style.fontSize=''; if(title) title.style.fontSize='';
     const setSize=size=>{
-      const priority=copyMode||card===refs.countdownCard||card===refs.homeworkCard ? 'important' : '';
-      if(card===refs.countdownCard) refs.bookContentLayout.style.setProperty('--countdown-font-size',size+'px');
+      const priority=copyMode||card===refs.homeworkCard ? 'important' : '';
       text.style.setProperty('font-size',size+'px',priority);
       title?.style.setProperty('font-size',Math.min(size*.78,34*scale)+'px',priority);
       if(card.closest('.vertical-mode')){
@@ -1622,8 +1622,8 @@ function fitBookText(){
     return {setSize,overflows,minSize,card};
   }).filter(Boolean);
   // Copy dates share one size, measured with every date at that same size.
-  // The countdown and contact book share one text size; morning notes fit separately.
-  const groups=copyMode?[targets]:[targets.filter(target=>target.card!==refs.morningCard),...targets.filter(target=>target.card===refs.morningCard).map(target=>[target])];
+  // Each ordinary text panel fits independently of the countdown.
+  const groups=copyMode?[targets]:targets.map(target=>[target]);
   for(const group of groups){
     if(!group.length) continue;
     const setSize=size=>group.forEach(target=>target.setSize(size));
@@ -1646,7 +1646,7 @@ function fitBookText(){
     }
     setSize(best);
   }
-  refreshCountdownMarquee();
+  fitCountdownText();
   if(refs.formatPanel.open&&formatContext==='copy') syncFormatControls();
 }
 function bookInputEntries(){

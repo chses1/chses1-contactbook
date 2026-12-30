@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261230-marquee-drag-ime" />
+  <link rel="stylesheet" href="style.css?v=20261230-countdown-auto-size" />
   <link rel="prefetch" href="assets/characters/snoopy-friends-v2.png" as="image" />
   <link rel="prefetch" href="assets/characters/maruko-friends.png" as="image" />
 </head>
@@ -84,7 +84,7 @@
         <aside id="countdownPane" class="book-display horizontal-mode countdown-pane hidden" aria-label="距離">
           <article id="countdownCard" class="book-card countdown-card" style="display:none">
             <div class="circle-icon" aria-hidden="true">◷</div>
-            <div><div id="countdownView" class="book-text" role="marquee" aria-label="倒數日" aria-live="off" tabindex="0"></div></div>
+            <div><div id="countdownView" class="book-text" role="group" aria-roledescription="輪播" aria-label="倒數日，每10秒換下一則" aria-live="off"></div></div>
           </article>
         </aside>
         </div>
@@ -540,7 +540,7 @@
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
   <script src="countdown.js?v=20261230-drag-drafts"></script>
-  <script src="app.js?v=20261230-marquee-drag-ime"></script>
+  <script src="app.js?v=20261230-countdown-auto-size"></script>
   <script src="attendance-tools.js?v=20261230-three-statuses"></script>
   <script src="scene-animals.js?v=20261222-universe"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>

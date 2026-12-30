@@ -246,11 +246,11 @@
 .vertical-mode[data-visible-count="1"] .book-text{gap:calc(.7em * var(--book-line-height-scale,1))}
 .vertical-mode[data-visible-count="1"][data-font-family="iansui"] .book-card>div:not(.circle-icon){gap:30px}
 .vertical-mode:not([data-visible-count="1"]) .circle-icon{display:none}
-.vertical-mode:not([data-visible-count="1"]) .book-card{padding:12px 10px}
-.vertical-mode:not([data-visible-count="1"]) .book-card h2{font-size:calc(18px * var(--book-font-scale))!important;line-height:1.05;min-width:1.1em}
+.vertical-mode:not([data-visible-count="1"]) .book-card{flex:var(--card-weight,1) 1 0;padding:12px 10px}
+.vertical-mode:not([data-visible-count="1"]) .book-card h2{font-size:calc(18px * var(--book-font-scale));line-height:normal;min-width:1.1em}
 .vertical-mode:not([data-visible-count="1"]) .book-card>div:not(.circle-icon){gap:12px}
 .vertical-mode:not([data-visible-count="1"]) .book-text{gap:calc(.42em * var(--book-line-height-scale,1))}
-.vertical-mode[data-font-family="iansui"]:not([data-visible-count="1"]) .book-card>div:not(.circle-icon){gap:calc(20px * var(--book-font-scale))}
+.vertical-mode[data-font-family="iansui"]:not([data-visible-count="1"]) .book-card>div:not(.circle-icon){gap:clamp(4px,.6vw,12px)}
 .vertical-mode[data-font-family="iansui"]:not([data-visible-count="1"]) .book-card h2{min-width:1.35em}
 .vertical-mode[data-font-family="iansui"] .book-text{gap:calc(.7em * var(--book-line-height-scale,1))}
 .vertical-mode[data-font-family="iansui"] .book-line{min-width:1.85em}
@@ -2628,7 +2628,7 @@ body[data-scenic="true"] #atmosphereDialog{background:#f8fbff;backdrop-filter:no
 .countdown-pane #countdownCard{display:flex;min-height:0;min-width:0;margin:0;padding:6px 10px;flex:1;gap:0}
 .countdown-pane #countdownCard>.circle-icon{display:none}
 .countdown-pane #countdownCard>div:not(.circle-icon){display:flex;flex:1;min-height:0;min-width:0}
-.countdown-pane #countdownView{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;gap:4px;white-space:nowrap;writing-mode:horizontal-tb;font-size:calc(21px * var(--book-font-scale,1));line-height:calc(1.55 * var(--book-line-height-scale,1))}
+.countdown-pane #countdownView{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;gap:4px;white-space:nowrap;writing-mode:horizontal-tb;font-size:21px;line-height:calc(1.55 * var(--book-line-height-scale,1))}
 .countdown-pane #countdownView .countdown-line{display:flex;flex:none;align-items:center;justify-content:flex-start;gap:.35em;min-width:0;min-height:30px;margin:0;white-space:nowrap}
 .countdown-pane .countdown-prefix{flex:none;color:#176879}
 .countdown-pane .countdown-event{display:block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
@@ -2647,19 +2647,23 @@ body.parent-share-mode .book-content-layout>.book-display{min-width:0}
 .countdown-pane[data-align=center] #countdownView .countdown-line{justify-content:center}
 .countdown-pane[data-align=right] #countdownView .countdown-line{justify-content:flex-end}
 
-#formatPanel[data-writing-mode=vertical] :is(#alignLeftBtn,#alignCenterBtn,#alignRightBtn) svg{transform:rotate(90deg)}
+/* Vertical columns keep their top edge while alignment moves them horizontally. */
 @media(min-width:701px),(orientation:landscape){
-  body:not(.parent-share-mode) .vertical-mode[data-align] .book-card,
-  body:not(.parent-share-mode) .vertical-mode[data-align] .book-card>div:not(.circle-icon),
-  body:not(.parent-share-mode) .vertical-mode[data-align] .book-text{justify-content:center}
-  body:not(.parent-share-mode) .vertical-mode[data-align] .book-text{height:100%;min-height:0}
-  body:not(.parent-share-mode) .vertical-mode[data-align=left] .book-card>div:not(.circle-icon),
-  body:not(.parent-share-mode) .vertical-mode[data-align=left] .book-text{align-items:flex-start;align-content:flex-start}
-  body:not(.parent-share-mode) .vertical-mode[data-align=center] .book-card>div:not(.circle-icon),
-  body:not(.parent-share-mode) .vertical-mode[data-align=center] .book-text{align-items:center;align-content:center}
-  body:not(.parent-share-mode) .vertical-mode[data-align=right] .book-card>div:not(.circle-icon),
-  body:not(.parent-share-mode) .vertical-mode[data-align=right] .book-text{align-items:flex-end;align-content:flex-end}
-  body:not(.parent-share-mode) .copy-book-display.vertical-mode[data-align] .book-text{justify-content:flex-start}
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align] .book-card,
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align] .book-card>div:not(.circle-icon),
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align] .book-text{align-items:flex-start;align-content:flex-start}
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align] .book-text{height:100%;min-height:0}
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align=left] .book-card,
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align=left] .book-card>div:not(.circle-icon),
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align=left] .book-text{justify-content:flex-end}
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align=center] .book-card,
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align=center] .book-card>div:not(.circle-icon),
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align=center] .book-text{justify-content:center}
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align=right] .book-card,
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align=right] .book-card>div:not(.circle-icon),
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align=right] .book-text{justify-content:flex-start}
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align] .book-card h2,
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align] .book-line>span:last-child{text-align:start}
 }
 @media(min-width:701px),(orientation:landscape){
   body:not(.parent-share-mode) .book-display.vertical-mode[data-align][data-phonetic-mode=zhuyin] .book-line{height:max-content;max-height:100%}
@@ -2772,25 +2776,6 @@ body.parent-share-mode .book-content-layout>.book-display{min-width:0}
 .book-content-layout[data-writing-mode=vertical][data-multiple-countdowns=true] #countdownView .countdown-line{writing-mode:vertical-rl;min-width:0;width:100%;height:100%;align-items:center}
 .book-content-layout[data-writing-mode=vertical][data-multiple-countdowns=true] .countdown-event{min-height:1em}
 
-/* An unbroken stream keeps every countdown name readable. */
-#bookContentLayout[data-countdown=true][data-book=true][data-writing-mode=vertical]{grid-template-columns:min(30%,calc(var(--countdown-font-size,21px)*var(--countdown-line-ratio,1.55) + 20px)) minmax(0,1fr)}
-#bookContentLayout #countdownView{display:block;position:relative;writing-mode:horizontal-tb;min-height:0;height:calc(1em * var(--countdown-line-ratio,1.55));width:100%;overflow:hidden;white-space:nowrap}
-#bookContentLayout[data-writing-mode=vertical] #countdownView{height:100%}
-#bookContentLayout #countdownView .countdown-marquee-track{display:flex;flex-direction:row;width:max-content;min-width:0;height:100%;animation:countdown-marquee-x var(--marquee-duration,30s) linear infinite;animation-play-state:paused;will-change:transform}
-#bookContentLayout #countdownView[data-marquee-ready=true] .countdown-marquee-track{animation-play-state:running}
-#bookContentLayout #countdownView .countdown-marquee-cycle,#bookContentLayout #countdownView .countdown-marquee-items{display:flex;flex:none;flex-direction:row;align-items:center;gap:0}
-#bookContentLayout #countdownView .countdown-marquee-items{gap:2em;padding-right:2em}
-#bookContentLayout #countdownView .countdown-line{display:flex;flex:none;flex-direction:row;align-items:center;justify-content:flex-start;width:auto;min-width:0;min-height:0;height:auto;max-height:none;gap:.35em;margin:0;writing-mode:horizontal-tb;white-space:nowrap}
-#bookContentLayout #countdownView .countdown-event{flex:none;min-height:0;overflow:visible;text-overflow:clip;white-space:nowrap}
-#bookContentLayout #countdownView[data-axis=vertical] .countdown-marquee-track{flex-direction:column;width:100%;height:max-content;animation-name:countdown-marquee-y}
-#bookContentLayout #countdownView[data-axis=vertical] .countdown-marquee-cycle,#bookContentLayout #countdownView[data-axis=vertical] .countdown-marquee-items{flex-direction:column;width:100%}
-#bookContentLayout #countdownView[data-axis=vertical] .countdown-marquee-items{gap:2em;padding:0 0 2em}
-#bookContentLayout #countdownView[data-axis=vertical] .countdown-line{writing-mode:vertical-rl;width:100%;height:max-content;max-height:none}
-#bookContentLayout #countdownView:is(:hover,:focus-within) .countdown-marquee-track{animation-play-state:paused}
-@keyframes countdown-marquee-x{to{transform:translateX(-50%)}}
-@keyframes countdown-marquee-y{to{transform:translateY(-50%)}}
-@media(prefers-reduced-motion:reduce){#bookContentLayout #countdownView[data-marquee-ready=true] .countdown-marquee-track{animation:none}#bookContentLayout #countdownView{overflow:auto;scrollbar-width:none}}
-
 /* Pointer sorting uses a handle so inputs remain easy to edit. */
 #editor [data-countdown-drag]{cursor:grab;touch-action:none;font-size:22px}
 #editor .countdown-editor-row.dragging{opacity:.4}
@@ -2810,3 +2795,21 @@ body.countdown-sorting{user-select:none}
   body:not(.parent-share-mode) .book-display.vertical-mode:not(.copy-book-display) .book-text{flex:1 1 0;flex-wrap:wrap;min-width:0}
   body:not(.parent-share-mode) .book-display.vertical-mode:not(.copy-book-display) .book-line{flex:0 0 auto;max-height:100%}
 }
+/* Font fitting must measure the full native title line box. A short fixed
+   line-height can report overflow even when the card has plenty of space. */
+.book-display .book-card h2,
+body.screen-fit .book-display .book-card h2{line-height:normal}
+
+/* One complete countdown at a time, sized automatically with a safe glyph inset. */
+#bookContentLayout[data-countdown=true][data-book=true]{grid-template-rows:minmax(0,1fr) clamp(64px,14vh,140px)}
+#bookContentLayout[data-countdown=true][data-book=true][data-writing-mode=vertical]{grid-template-columns:clamp(64px,8vw,150px) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#bookContentLayout[data-book=false]>.countdown-pane{flex:1;min-height:0}
+#bookContentLayout .countdown-pane{margin-top:0!important}
+#bookContentLayout #countdownCard{padding:6px;min-height:0;overflow:hidden}
+#bookContentLayout #countdownView{display:block;flex:1;position:relative;writing-mode:horizontal-tb;width:100%;height:100%;min-height:0;min-width:0;padding:4px;overflow:hidden;white-space:normal;line-height:1.65;font-family:var(--book-font-family);gap:0}
+#bookContentLayout #countdownView .countdown-line{display:block;width:100%;height:100%;max-height:none;min-height:0;min-width:0;margin:0;white-space:normal;overflow-wrap:anywhere;text-align:center;writing-mode:horizontal-tb}
+#bookContentLayout #countdownView .countdown-line[hidden]{display:none!important}
+#bookContentLayout #countdownView .countdown-event{display:inline;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+#bookContentLayout #countdownView .countdown-prefix{margin-inline-end:.35em}
+#bookContentLayout #countdownView .countdown-remaining{display:inline-block;max-width:100%;margin-inline-start:.35em;white-space:normal;font-size:inherit}
+#bookContentLayout #countdownView[data-axis=vertical] .countdown-line{writing-mode:vertical-rl;text-orientation:mixed;text-align:start}
