@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261230-countdown" />
+  <link rel="stylesheet" href="style.css?v=20261230-compact-dialogs" />
   <link rel="prefetch" href="assets/characters/snoopy-friends-v2.png" as="image" />
   <link rel="prefetch" href="assets/characters/maruko-friends.png" as="image" />
 </head>
@@ -67,6 +67,7 @@
           <legend>勾選抄寫日期（今日起 5 天）</legend>
           <div id="copyDateOptions" class="copy-date-options"></div>
         </fieldset>
+        <div id="bookContentLayout" class="book-content-layout">
         <div id="copyBooks" class="copy-books hidden" role="region" aria-label="抄寫聯絡簿" tabindex="0"></div>
 
         <div id="bookDisplay" class="book-display horizontal-mode">
@@ -77,48 +78,20 @@
               <div id="homeworkView" class="book-text"></div>
             </div>
           </article>
-          <article id="reminderCard" class="book-card green-card">
-            <div class="circle-icon">🔔</div>
-            <div>
-              <h2>明日提醒</h2>
-              <div id="reminderView" class="book-text"></div>
-            </div>
-          </article>
-          <article id="testCard" class="book-card orange-card">
-            <div class="circle-icon">✎</div>
-            <div>
-              <h2>考試通知</h2>
-              <div id="testView" class="book-text"></div>
-            </div>
-          </article>
-          <article id="noteCard" class="book-card purple-card">
-            <div class="circle-icon">📣</div>
-            <div>
-              <h2>生活叮嚀</h2>
-              <div id="noteView" class="book-text"></div>
-            </div>
-          </article>
-          <article id="teacherCard" class="book-card pink-card">
-            <div class="circle-icon">♥</div>
-            <div>
-              <h2>老師的話</h2>
-              <div id="teacherView" class="book-text"></div>
-            </div>
-          </article>
+          <div id="emptyBookMessage" class="empty-message">今天尚未填寫聯絡簿</div>
+        </div>
+
+        <aside id="countdownPane" class="book-display horizontal-mode countdown-pane hidden" aria-label="距離">
           <article id="countdownCard" class="book-card countdown-card" style="display:none">
             <div class="circle-icon" aria-hidden="true">◷</div>
-            <div><h2>倒數日</h2><div id="countdownView" class="book-text"></div></div>
+            <div><div id="countdownView" class="book-text"></div></div>
           </article>
-          <div id="emptyBookMessage" class="empty-message">今天尚未填寫聯絡簿</div>
+        </aside>
         </div>
 
         <div id="editor" class="editor hidden">
           <div id="bookFieldToggles" class="book-field-toggles" aria-label="聯絡簿顯示項目">
-            <label><input id="homeworkToggle" type="checkbox" data-book-field="homework" />今日功課</label>
-            <label><input id="reminderToggle" type="checkbox" data-book-field="reminder" />明日提醒</label>
-            <label><input id="testToggle" type="checkbox" data-book-field="test" />考試通知</label>
-            <label><input id="noteToggle" type="checkbox" data-book-field="note" />生活叮嚀</label>
-            <label><input id="teacherToggle" type="checkbox" data-book-field="teacher" />老師的話</label>
+            <label><input id="bookToggle" type="checkbox" data-book-field="book" />聯絡簿</label>
             <label><input id="countdownToggle" type="checkbox" data-book-field="countdown" />倒數日</label>
           </div>
           <div class="quick-phrase-bar" data-quick-phrase-kind="book" aria-label="聯絡簿常用句快速插入">
@@ -129,10 +102,6 @@
             </form>
           </div>
           <div class="editor-field" data-book-field-panel="homework"><label for="homeworkInput">今日功課</label><textarea id="homeworkInput" rows="5"></textarea></div>
-          <div class="editor-field" data-book-field-panel="reminder"><label for="reminderInput">明日提醒</label><textarea id="reminderInput" rows="1"></textarea></div>
-          <div class="editor-field" data-book-field-panel="test"><label for="testInput">考試通知</label><textarea id="testInput" rows="1"></textarea></div>
-          <div class="editor-field" data-book-field-panel="note"><label for="noteInput">生活叮嚀</label><textarea id="noteInput" rows="1"></textarea></div>
-          <div class="editor-field" data-book-field-panel="teacher"><label for="teacherInput">老師的話</label><textarea id="teacherInput" rows="1"></textarea></div>
           <div class="editor-field countdown-editor" data-book-field-panel="countdown">
             <div class="countdown-editor-head"><strong>倒數日</strong><button id="addCountdownBtn" type="button" class="ghost-btn">＋ 新增</button></div>
             <div id="countdownRows" class="countdown-rows"></div>
@@ -338,7 +307,7 @@
         <button id="semesterRecordsTab" type="button" role="tab" aria-selected="false" aria-controls="semesterRecordsPanel" tabindex="-1">每日紀錄</button>
       </div>
       <div id="semesterSummaryPanel" class="semester-summary-panel" role="tabpanel" aria-labelledby="semesterSummaryTab"></div>
-      <div id="semesterRecordsPanel" role="tabpanel" aria-labelledby="semesterRecordsTab" hidden></div>
+      <div id="semesterRecordsPanel" class="semester-records-panel" role="tabpanel" aria-labelledby="semesterRecordsTab" hidden></div>
       <div class="semester-footer"><button id="clearSemesterRecordsBtn" class="ghost-btn" type="button">↻ 清除紀錄</button></div>
     </div>
   </dialog>
@@ -571,8 +540,8 @@
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
   <script src="countdown.js?v=20261230-countdown"></script>
-  <script src="app.js?v=20261230-countdown"></script>
-  <script src="attendance-tools.js?v=20261230-compact-summary"></script>
+  <script src="app.js?v=20261230-copy-book-only"></script>
+  <script src="attendance-tools.js?v=20261230-daily-grid"></script>
   <script src="scene-animals.js?v=20261222-universe"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261228-nine-mp3"></script>

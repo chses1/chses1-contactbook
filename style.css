@@ -1493,10 +1493,11 @@
 .quick-phrase-item{
   display:inline-flex;
   align-items:center;
+  max-width:100%;
   overflow:hidden;
-  border:1px solid #cbd9eb;
-  border-radius:10px;
-  background:#fff;
+  border:1px solid #a9c9f4;
+  border-radius:999px;
+  background:#edf4ff;
 }
 .quick-phrase-bar button,
 .quick-phrase-form input{
@@ -1515,18 +1516,34 @@
   white-space:nowrap;
 }
 .quick-phrase-insert{
-  padding:0 11px;
+  flex:1;
+  min-width:0;
+  min-height:44px;
+  padding:9px 14px;
+  background:transparent;
+  color:#1555b0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-align:left;
+  line-height:1.4;
 }
 .quick-phrase-delete{
   width:32px;
-  border-left:1px solid #e2e8f0;
+  height:32px;
+  min-height:32px;
+  flex:none;
+  margin-right:5px;
+  padding:0;
+  border-radius:50%;
+  background:transparent;
   color:#64748b;
 }
-.quick-phrase-insert:hover,
-.quick-phrase-delete:hover{
-  background:#eff6ff;
+.quick-phrase-insert:hover{
+  background:#dceaff;
   color:#0b56c6;
 }
+.quick-phrase-delete:hover{background:#ffe5e9;color:#a62c48}
+.quick-phrase-item button:focus-visible{outline:2px solid #2563eb;outline-offset:-3px}
 .quick-phrase-form{
   display:grid;
   grid-template-columns:minmax(0,1fr) 64px;
@@ -1566,13 +1583,7 @@
     width:100%;
   }
   .quick-phrase-item{
-    flex:1 1 calc(50% - 8px);
-  }
-  .quick-phrase-insert{
-    flex:1;
-    min-width:0;
-    overflow:hidden;
-    text-overflow:ellipsis;
+    flex:0 1 auto;
   }
 }
 
@@ -2573,8 +2584,8 @@ body[data-scenic="true"] #atmosphereDialog{background:#f8fbff;backdrop-filter:no
 .semester-dialog[open]{display:flex;flex-direction:column;width:min(1080px,96vw);height:min(92dvh,820px);overflow:hidden}
 .semester-dialog .modal-head{flex:none}
 .semester-dialog .classroom-dialog-body{flex:1;min-height:0;overflow:hidden}
-.semester-dialog .classroom-dialog-body>:not(.semester-summary-panel){flex:none}
-.semester-dialog[data-view=records] .classroom-dialog-body{overflow:auto}
+.semester-dialog .classroom-dialog-body>:not(.semester-summary-panel):not(.semester-records-panel){flex:none}
+.semester-records-panel{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:hidden}
 .semester-summary-panel{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:hidden}
 .semester-legend{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none;text-align:center;font-size:12px;font-weight:800}
 .semester-legend>span{padding:5px 3px;border-radius:6px;background:#edf3fc;white-space:nowrap}
@@ -2591,3 +2602,92 @@ body[data-scenic="true"] #atmosphereDialog{background:#f8fbff;backdrop-filter:no
 .semester-student-grid[data-compact=true] .semester-student-card{padding:1px}
 .semester-student-grid[data-compact=true] .semester-student-title{font-size:var(--semester-seat-font,10px);line-height:1}
 .semester-student-grid[data-compact=true] .semester-card-counts{line-height:1}
+
+#bookFieldToggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#bookFieldToggles label{justify-content:center}
+#editor [hidden]{display:none!important}
+.editor-actions:has(#markPhoneticBtn[hidden]){grid-template-columns:1fr}
+
+.daily-date-controls{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:6px;flex:none}
+.daily-date-controls :is(button,select){height:32px;min-width:0;border:1px solid #cbdcf4;border-radius:7px;background:white;color:#17315c;font:700 14px var(--system-font-family);padding:3px 8px}
+.daily-date-controls button{cursor:pointer;font-size:23px;line-height:1}
+.daily-date-controls button:disabled{opacity:.35;cursor:default}
+.daily-student-card{cursor:default}
+.daily-card-detail{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;font-size:var(--semester-count-font,13px);font-variant-numeric:tabular-nums}
+.daily-card-detail .attendance-badge{font-size:inherit;line-height:1.1;padding:3px 4px;white-space:nowrap}
+.daily-card-detail time{font-size:inherit;white-space:nowrap;color:#526781}
+.daily-student-card.ontime{border-color:#adddc5}.daily-student-card.late{border-color:#f4ca95}.daily-student-card.leave{border-color:#a8c9f4}
+.semester-student-grid[data-compact=true] .daily-card-detail{line-height:1}
+.semester-student-grid[data-compact=true] .daily-card-detail .attendance-badge{padding:0 2px}
+.book-content-layout{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;min-width:0}
+.book-content-layout[data-countdown=true][data-book=true]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.book-content-layout>.countdown-pane{order:1;flex:0 0 auto;margin-top:0!important}
+.book-content-layout[data-countdown=true][data-book=true][data-writing-mode=vertical]{grid-template-columns:min(40%,calc(var(--countdown-count,1)*(var(--countdown-font-size,21px)*var(--countdown-line-ratio,1.65) + 12px) + 8px)) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.book-content-layout[data-writing-mode=vertical]>.countdown-pane{order:-1}
+.book-content-layout>.book-display,.book-content-layout>.copy-books{min-width:0;min-height:0;width:auto}
+.countdown-pane #countdownCard{display:flex;min-height:0;min-width:0;margin:0;padding:6px 10px;flex:1;gap:0}
+.countdown-pane #countdownCard>.circle-icon{display:none}
+.countdown-pane #countdownCard>div:not(.circle-icon){display:flex;flex:1;min-height:0;min-width:0}
+.countdown-pane #countdownView{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;gap:4px;white-space:nowrap;writing-mode:horizontal-tb;font-size:calc(21px * var(--book-font-scale,1));line-height:calc(1.55 * var(--book-line-height-scale,1))}
+.countdown-pane #countdownView .countdown-line{display:flex;flex:none;align-items:center;justify-content:flex-start;gap:.35em;min-width:0;min-height:30px;margin:0;white-space:nowrap}
+.countdown-pane .countdown-prefix{flex:none;color:#176879}
+.countdown-pane .countdown-event{display:block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.countdown-pane .countdown-remaining{flex:none;font-size:inherit;white-space:nowrap}
+.countdown-pane .countdown-remaining b{font-size:1em;font-weight:inherit;line-height:inherit;text-combine-upright:all}
+.book-content-layout[data-writing-mode=vertical]>.countdown-pane{margin-top:6px!important}
+.book-content-layout[data-writing-mode=vertical] #countdownCard{padding:10px 6px}
+.book-content-layout[data-writing-mode=vertical] #countdownView{writing-mode:vertical-rl;align-items:center;height:100%;gap:6px}
+.book-content-layout[data-writing-mode=vertical] #countdownView .countdown-line{flex-direction:row;min-height:0;max-height:100%;height:100%;justify-content:flex-start}
+.book-content-layout[data-writing-mode=vertical] .countdown-event{min-height:0}
+body.copy-mode .book-content-layout{flex:1}
+body.parent-share-mode .book-content-layout{flex:none;align-items:stretch}
+body.parent-share-mode .book-content-layout[data-countdown=true][data-book=true]{grid-template-rows:auto auto}
+body.parent-share-mode .book-content-layout>.book-display{min-width:0}
+
+.countdown-pane[data-align=center] #countdownView .countdown-line{justify-content:center}
+.countdown-pane[data-align=right] #countdownView .countdown-line{justify-content:flex-end}
+
+#formatPanel[data-writing-mode=vertical] :is(#alignLeftBtn,#alignCenterBtn,#alignRightBtn) svg{transform:rotate(90deg)}
+@media(min-width:701px),(orientation:landscape){
+  body:not(.parent-share-mode) .vertical-mode[data-align] .book-card,
+  body:not(.parent-share-mode) .vertical-mode[data-align] .book-card>div:not(.circle-icon),
+  body:not(.parent-share-mode) .vertical-mode[data-align] .book-text{justify-content:center}
+  body:not(.parent-share-mode) .vertical-mode[data-align] .book-text{height:100%;min-height:0}
+  body:not(.parent-share-mode) .vertical-mode[data-align=left] .book-card>div:not(.circle-icon),
+  body:not(.parent-share-mode) .vertical-mode[data-align=left] .book-text{align-items:flex-start;align-content:flex-start}
+  body:not(.parent-share-mode) .vertical-mode[data-align=center] .book-card>div:not(.circle-icon),
+  body:not(.parent-share-mode) .vertical-mode[data-align=center] .book-text{align-items:center;align-content:center}
+  body:not(.parent-share-mode) .vertical-mode[data-align=right] .book-card>div:not(.circle-icon),
+  body:not(.parent-share-mode) .vertical-mode[data-align=right] .book-text{align-items:flex-end;align-content:flex-end}
+  body:not(.parent-share-mode) .copy-book-display.vertical-mode[data-align] .book-text{justify-content:flex-start}
+}
+@media(min-width:701px),(orientation:landscape){
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align][data-phonetic-mode=zhuyin] .book-line{height:max-content;max-height:100%}
+  body:not(.parent-share-mode) .book-display.vertical-mode[data-align][data-phonetic-mode=zhuyin] .book-line>span:last-child{height:auto;max-height:calc(var(--vertical-text-height,100%) - 1.63em)}
+}
+
+.countdown-pane .countdown-event{color:#dc2626}
+.countdown-pane .countdown-remaining b{color:#ffeb00;text-shadow:0 1px 1px #725900,1px 0 1px #725900,-1px 0 1px #725900}
+.semester-dialog[open]{width:min(540px,96vw);height:min(92dvh,410px)}
+.semester-dialog .modal-head{padding:7px 10px}
+.semester-dialog .modal-head h2{font-size:16px}
+.semester-dialog .modal-head svg{width:18px;height:18px}
+.semester-dialog .close-btn{width:28px;height:28px;font-size:22px}
+.semester-dialog .classroom-dialog-body{padding:9px 10px;gap:6px}
+.semester-dialog .semester-filters{grid-template-columns:1fr .8fr 1.2fr;gap:5px}
+.semester-dialog .semester-filters #semesterStudent{grid-column:auto}
+.semester-dialog :is(select,input[type=number]){height:28px;padding:3px 5px;font-size:11px;border-radius:6px}
+.semester-dialog .semester-meta{font-size:10px;gap:4px}
+.semester-dialog .classroom-pill{padding:3px 6px}
+.semester-dialog .classroom-tabs{gap:5px;padding-bottom:5px}
+.semester-dialog .classroom-tabs button{font-size:11px;padding:5px}
+.semester-dialog .semester-legend{font-size:10px;gap:4px}
+.semester-dialog .semester-legend>span{padding:3px 2px}
+.semester-dialog .semester-footer button{min-height:26px;font-size:11px;padding:4px 8px}
+.semester-dialog .daily-date-controls{grid-template-columns:28px minmax(0,1fr) 28px;gap:5px}
+.semester-dialog .daily-date-controls :is(button,select){height:26px;font-size:11px}
+.grouping-dialog{width:min(420px,96vw)}
+.grouping-dialog .classroom-dialog-body{padding:12px;gap:10px}
+.grouping-dialog .grouping-results{gap:8px}
+.grouping-dialog .student-group{padding:9px}
+@media(max-width:480px){.semester-dialog[open]{height:min(92dvh,540px)}}

@@ -78,9 +78,6 @@
   function seatChip(student,extra='',showName=true){
     return '<span class="seat-chip '+extra+'"'+(showName?' title="'+html(student.name)+'"':' aria-label="'+html(student.seat)+'號"')+'>'+html(student.seat)+(showName?'<small>'+html(student.name)+'</small>':'')+'</span>';
   }
-  function table(headers,rows,label){
-    return '<table class="classroom-table" aria-label="'+label+'"><thead><tr>'+headers.map(text=>'<th scope="col">'+text+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
-  }
   function statusBadge(record){
     const status=Object.hasOwn(statuses,record?.status)?record.status:'absent';
     return '<span class="attendance-badge '+status+'">'+statuses[status]+'</span>';
@@ -93,11 +90,11 @@
       button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;
       $('semester'+id+'Panel').hidden=!selected;
     }
-    if(tab==='summary') requestAnimationFrame(layoutStatsGrid);
+    requestAnimationFrame(layoutStatsGrid);
   }
   function layoutStatsGrid(){
-    const grid=$('semesterStudentGrid');
-    if(!grid||!dialogs.stats.open||statsTab!=='summary') return;
+    const grid=$(statsTab==='summary'?'semesterStudentGrid':'dailyStudentGrid');
+    if(!grid||!dialogs.stats.open) return;
     const count=grid.children.length,width=grid.clientWidth,height=grid.clientHeight,gap=6;
     if(!count||!width||!height) return;
     let best={score:-1,columns:1,rows:count,cardWidth:width,cardHeight:height/count};
@@ -143,27 +140,22 @@
   function renderRecords(data,days,seat){
     const panel=$('semesterRecordsPanel');
     if(!days.length){panel.innerHTML='<p class="classroom-empty">本學期尚無出席紀錄</p>';return;}
-    if(seat){
-      const rows=[...days].reverse().map(day=>{
-        const record=data.attendance[day]?.[seat];
-        return '<tr><th scope="row">'+day.replaceAll('-','/')+'</th><td>'+statusBadge(record)+'</td><td>'+html(record?.time||'—')+'</td></tr>';
-      });
-      panel.innerHTML='<div class="classroom-table-wrap">'+table(['日期','狀態','時間'],rows,'學生每日出席紀錄')+'</div>';
-      return;
+    if(!days.includes(recordDate)) recordDate=days.includes(data.selectedDate)?data.selectedDate:days.at(-1);
+    const index=days.indexOf(recordDate),totals={ontime:0,late:0,leave:0,absent:0};
+    for(const student of data.students){
+      const status=data.attendance[recordDate]?.[student.seat]?.status;
+      totals[Object.hasOwn(statuses,status)?status:'absent']++;
     }
-    const rows=[...days].reverse().map(day=>{
-      const totals={ontime:0,late:0,leave:0,absent:0};
-      for(const student of data.students){const s=data.attendance[day]?.[student.seat]?.status;totals[Object.hasOwn(statuses,s)?s:'absent']++;}
-      return '<tr><th scope="row"><button type="button" class="student-record-link" data-record-date="'+day+'">'+day.replaceAll('-','/')+'</button></th><td>'+ (totals.ontime+totals.late)+'</td><td class="stat-late">'+totals.late+'</td><td class="stat-leave">'+totals.leave+'</td><td class="stat-absent">'+totals.absent+'</td></tr>';
-    });
-    if(!days.includes(recordDate)) recordDate=days.at(-1);
-    const detail=data.students.map(student=>{
+    const cards=data.students.filter(student=>!seat||String(student.seat)===seat).map(student=>{
       const record=data.attendance[recordDate]?.[student.seat];
-      return '<tr><th scope="row">'+html(student.seat)+'</th><td>'+html(student.name)+'</td><td>'+statusBadge(record)+'</td><td>'+html(record?.time||'—')+'</td></tr>';
+      const status=Object.hasOwn(statuses,record?.status)?record.status:'absent';
+      const time=['ontime','late'].includes(status)?record.time||'—':'—';
+      return '<article class="semester-student-card daily-student-card '+status+'" data-seat="'+html(student.seat)+'" aria-label="'+html(student.seat+' '+student.name+'，'+statuses[status]+'，'+time)+'"><span class="semester-student-title"><b>'+html(student.seat)+'</b><span>'+html(student.name)+'</span></span><span class="daily-card-detail">'+statusBadge(record)+'<time>'+html(time)+'</time></span></article>';
     });
-    panel.innerHTML='<div class="classroom-table-wrap">'+table(['日期','已到','遲到','請假','未到'],rows,'全班每日出席紀錄')+'</div>'+
-      '<h3 class="daily-record-heading">'+recordDate.replaceAll('-','/')+'</h3><div class="classroom-table-wrap">'+table(['座號','姓名','狀態','時間'],detail,'當日每位學生出席狀況')+'</div>';
+    panel.innerHTML='<div class="daily-date-controls"><button type="button" aria-label="上一筆紀錄" data-record-date="'+(days[index-1]||'')+'"'+(index===0?' disabled':'')+'>‹</button><select id="dailyRecordDate" aria-label="紀錄日期">'+[...days].reverse().map(day=>'<option value="'+day+'"'+(day===recordDate?' selected':'')+'>'+day.replaceAll('-','/')+'</option>').join('')+'</select><button type="button" aria-label="下一筆紀錄" data-record-date="'+(days[index+1]||'')+'"'+(index===days.length-1?' disabled':'')+'>›</button></div>'+
+      '<div class="semester-legend daily-totals"><span class="stat-ontime">已到 '+(totals.ontime+totals.late)+'</span><span class="stat-late">遲到 '+totals.late+'</span><span class="stat-leave">請假 '+totals.leave+'</span><span class="stat-absent">未到 '+totals.absent+'</span></div><div id="dailyStudentGrid" class="semester-student-grid" aria-label="當日每位學生出席狀況">'+cards.join('')+'</div>';
   }
+
   function renderLottery(){
     const data=current(),present=presentStudents(data.students,data.attendance,data.today);
     ensureSession(data.today);
@@ -225,6 +217,9 @@
     const button=event.target.closest('[data-record-date]');
     if(button){recordDate=button.dataset.recordDate;renderStatistics();}
   });
+  $('semesterRecordsPanel').addEventListener('change',event=>{
+    if(event.target.id==='dailyRecordDate'){recordDate=event.target.value;renderStatistics();}
+  });
   $('clearSemesterRecordsBtn').addEventListener('click',()=>{
     if(actions.clearRecords?.()){session=emptySession(current().today);persistDraw();groups=[];renderStatistics();}
   });
@@ -253,7 +248,9 @@
   for(const [button,title] of [['statsBtn','semesterTitle'],['lotteryBtn','lotteryTitle'],['groupingBtn','groupingTitle']]){
     $(title).insertAdjacentHTML('afterbegin',$(button).querySelector('svg').outerHTML);
   }
-  new ResizeObserver(layoutStatsGrid).observe($('semesterSummaryPanel'));
+  const statsObserver=new ResizeObserver(layoutStatsGrid);
+  statsObserver.observe($('semesterSummaryPanel'));
+  statsObserver.observe($('semesterRecordsPanel'));
   window.addEventListener('resize',layoutStatsGrid);
   window.CSES_CLASSROOM_TOOLS=Object.freeze({open,refresh});
 })();
