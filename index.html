@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261229-background-stars" />
+  <link rel="stylesheet" href="style.css?v=20261230-countdown" />
   <link rel="prefetch" href="assets/characters/snoopy-friends-v2.png" as="image" />
   <link rel="prefetch" href="assets/characters/maruko-friends.png" as="image" />
 </head>
@@ -105,6 +105,10 @@
               <div id="teacherView" class="book-text"></div>
             </div>
           </article>
+          <article id="countdownCard" class="book-card countdown-card" style="display:none">
+            <div class="circle-icon" aria-hidden="true">◷</div>
+            <div><h2>倒數日</h2><div id="countdownView" class="book-text"></div></div>
+          </article>
           <div id="emptyBookMessage" class="empty-message">今天尚未填寫聯絡簿</div>
         </div>
 
@@ -115,6 +119,7 @@
             <label><input id="testToggle" type="checkbox" data-book-field="test" />考試通知</label>
             <label><input id="noteToggle" type="checkbox" data-book-field="note" />生活叮嚀</label>
             <label><input id="teacherToggle" type="checkbox" data-book-field="teacher" />老師的話</label>
+            <label><input id="countdownToggle" type="checkbox" data-book-field="countdown" />倒數日</label>
           </div>
           <div class="quick-phrase-bar" data-quick-phrase-kind="book" aria-label="聯絡簿常用句快速插入">
             <div class="quick-phrase-list" data-quick-phrase-list="book"></div>
@@ -128,6 +133,10 @@
           <div class="editor-field" data-book-field-panel="test"><label for="testInput">考試通知</label><textarea id="testInput" rows="1"></textarea></div>
           <div class="editor-field" data-book-field-panel="note"><label for="noteInput">生活叮嚀</label><textarea id="noteInput" rows="1"></textarea></div>
           <div class="editor-field" data-book-field-panel="teacher"><label for="teacherInput">老師的話</label><textarea id="teacherInput" rows="1"></textarea></div>
+          <div class="editor-field countdown-editor" data-book-field-panel="countdown">
+            <div class="countdown-editor-head"><strong>倒數日</strong><button id="addCountdownBtn" type="button" class="ghost-btn">＋ 新增</button></div>
+            <div id="countdownRows" class="countdown-rows"></div>
+          </div>
           <div class="editor-actions">
             <button id="markPhoneticBtn" class="white-btn" type="button">標注破音</button>
             <button id="saveBookBtn" class="primary-btn">儲存</button>
@@ -198,10 +207,11 @@
         <div id="studentGrid" class="student-grid"></div>
 
         <div class="bottom-actions">
-          <button id="statsBtn" class="white-btn">📊 今日統計</button>
-          <button id="recordsBtn" class="white-btn">🗓 查看紀錄</button>
-          <button id="allOnTimeBtn" class="success-btn">✓ 全班準時出席</button>
-          <button id="resetBtn" class="danger-btn">↻ 重設今日簽到</button>
+          <button id="statsBtn" class="white-btn" aria-haspopup="dialog" aria-controls="semesterDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m8 10V4m8 16v-7"/></svg><span>學期統計</span></button>
+          <button id="groupingBtn" class="white-btn" aria-haspopup="dialog" aria-controls="groupingDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="2"/><path d="M2 21v-3a6 6 0 0 1 12 0v3m3-7a5 5 0 0 1 5 5v2"/></svg><span>分組</span></button>
+          <button id="lotteryBtn" class="white-btn" aria-haspopup="dialog" aria-controls="lotteryDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01M12 12h.01M16 16h.01"/></svg><span>抽獎</span></button>
+          <button id="resetBtn" class="danger-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 0 5M4 4v6h6"/></svg><span>重設</span></button>
+          <button id="allOnTimeBtn" class="success-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>全班準時</span></button>
         </div>
         <div id="attendanceFeedback" class="attendance-feedback" hidden>
           <button id="attendanceFeedbackClose" class="attendance-feedback-close" type="button" aria-label="關閉簽到提示">×</button>
@@ -311,6 +321,47 @@
     <div class="modal-actions">
       <button id="resetNamesBtn" class="ghost-btn">恢復 1–30 號</button>
       <button id="saveNamesBtn" class="primary-btn">儲存名單</button>
+    </div>
+  </dialog>
+
+  <dialog id="semesterDialog" class="modal classroom-dialog semester-dialog" aria-labelledby="semesterTitle">
+    <div class="modal-head"><h2 id="semesterTitle">學期統計</h2><button class="close-btn" data-close="semesterDialog" aria-label="關閉學期統計">×</button></div>
+    <div class="classroom-dialog-body">
+      <div class="semester-filters">
+        <select id="semesterYear" aria-label="學年度"></select>
+        <select id="semesterTerm" aria-label="學期"><option value="1">上學期</option><option value="2">下學期</option></select>
+        <select id="semesterStudent" aria-label="學生"><option value="">全班</option></select>
+      </div>
+      <div class="semester-meta"><span id="semesterRange"></span><span id="semesterDays" class="classroom-pill"></span></div>
+      <div class="classroom-tabs" role="tablist" aria-label="出席統計檢視">
+        <button id="semesterSummaryTab" type="button" role="tab" aria-selected="true" aria-controls="semesterSummaryPanel">學生統計</button>
+        <button id="semesterRecordsTab" type="button" role="tab" aria-selected="false" aria-controls="semesterRecordsPanel" tabindex="-1">每日紀錄</button>
+      </div>
+      <div id="semesterSummaryPanel" class="semester-summary-panel" role="tabpanel" aria-labelledby="semesterSummaryTab"></div>
+      <div id="semesterRecordsPanel" role="tabpanel" aria-labelledby="semesterRecordsTab" hidden></div>
+      <div class="semester-footer"><button id="clearSemesterRecordsBtn" class="ghost-btn" type="button">↻ 清除紀錄</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="lotteryDialog" class="modal classroom-dialog lottery-dialog" aria-labelledby="lotteryTitle">
+    <div class="modal-head"><h2 id="lotteryTitle">抽獎</h2><button class="close-btn" data-close="lotteryDialog" aria-label="關閉抽獎">×</button></div>
+    <div class="classroom-dialog-body">
+      <div class="classroom-meta"><span id="lotteryDate"></span><span id="lotteryPool" class="classroom-pill"></span></div>
+      <fieldset class="draw-mode"><legend class="sr-only">抽籤方式</legend><label><input type="radio" name="drawMode" value="exclude" checked>抽過排除</label><label><input type="radio" name="drawMode" value="repeat">可重複抽</label></fieldset>
+      <div id="lotteryWinner" class="lottery-winner" role="status" aria-live="polite"><strong>—</strong></div>
+      <p id="lotteryStatus" class="classroom-status" role="status"></p>
+      <div class="classroom-action-row"><button id="drawStudentBtn" class="primary-btn" type="button">⚄ 抽一位</button><button id="resetDrawBtn" class="ghost-btn" type="button" title="重設抽籤紀錄" aria-label="重設抽籤紀錄">↻</button></div>
+      <div id="lotteryHistory" class="seat-chip-list" aria-label="已抽出座號"></div>
+    </div>
+  </dialog>
+
+  <dialog id="groupingDialog" class="modal classroom-dialog grouping-dialog" aria-labelledby="groupingTitle">
+    <div class="modal-head"><h2 id="groupingTitle">分組</h2><button class="close-btn" data-close="groupingDialog" aria-label="關閉分組">×</button></div>
+    <div class="classroom-dialog-body">
+      <div class="classroom-meta"><span id="groupingDate"></span><span id="groupingPool" class="classroom-pill"></span></div>
+      <div class="grouping-controls"><label for="groupSize">每組 <input id="groupSize" type="number" min="1" max="60" step="1" value="4" inputmode="numeric"> 人</label><button id="makeGroupsBtn" type="button" class="primary-btn">⇄ 隨機分組</button></div>
+      <p id="groupingStatus" class="classroom-status" role="status"></p>
+      <div id="groupingResults" class="grouping-results" aria-live="polite"></div>
     </div>
   </dialog>
 
@@ -519,7 +570,9 @@
 
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
-  <script src="app.js?v=20261228-air-quality"></script>
+  <script src="countdown.js?v=20261230-countdown"></script>
+  <script src="app.js?v=20261230-countdown"></script>
+  <script src="attendance-tools.js?v=20261230-compact-summary"></script>
   <script src="scene-animals.js?v=20261222-universe"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261228-nine-mp3"></script>

@@ -54,10 +54,11 @@ const refs = {
   homeworkCard:$('homeworkCard'),reminderCard:$('reminderCard'),testCard:$('testCard'),noteCard:$('noteCard'),teacherCard:$('teacherCard'),emptyBookMessage:$('emptyBookMessage'),
   homeworkView:$('homeworkView'),reminderView:$('reminderView'),testView:$('testView'),noteView:$('noteView'),teacherView:$('teacherView'),
   bookFieldToggles:$('bookFieldToggles'),homeworkToggle:$('homeworkToggle'),reminderToggle:$('reminderToggle'),testToggle:$('testToggle'),noteToggle:$('noteToggle'),teacherToggle:$('teacherToggle'),
+  countdownToggle:$('countdownToggle'),countdownCard:$('countdownCard'),countdownView:$('countdownView'),countdownRows:$('countdownRows'),addCountdownBtn:$('addCountdownBtn'),
   homeworkInput:$('homeworkInput'),reminderInput:$('reminderInput'),testInput:$('testInput'),noteInput:$('noteInput'),teacherInput:$('teacherInput'),saveBookBtn:$('saveBookBtn'),markPhoneticBtn:$('markPhoneticBtn'),autosaveHint:$('autosaveHint'),
   morningPanel:document.querySelector('.morning-panel'),morningDateLabel:$('morningDateLabel'),morningEditBtn:$('morningEditBtn'),morningDisplay:$('morningDisplay'),morningCard:$('morningCard'),morningView:$('morningView'),emptyMorningMessage:$('emptyMorningMessage'),morningEditor:$('morningEditor'),morningInput:$('morningInput'),morningMarkPhoneticBtn:$('morningMarkPhoneticBtn'),saveMorningBtn:$('saveMorningBtn'),morningAutosaveHint:$('morningAutosaveHint'),
   arrivedCount:$('arrivedCount'),absentCount:$('absentCount'),lateCount:$('lateCount'),leaveCount:$('leaveCount'),studentGrid:$('studentGrid'),namesBtn:$('namesBtn'),attendanceFeedback:$('attendanceFeedback'),attendanceFeedbackMessage:$('attendanceFeedbackMessage'),attendanceFeedbackClose:$('attendanceFeedbackClose'),
-  statsBtn:$('statsBtn'),recordsBtn:$('recordsBtn'),allOnTimeBtn:$('allOnTimeBtn'),resetBtn:$('resetBtn'),lastSaved:$('lastSaved'),
+  statsBtn:$('statsBtn'),lotteryBtn:$('lotteryBtn'),groupingBtn:$('groupingBtn'),allOnTimeBtn:$('allOnTimeBtn'),resetBtn:$('resetBtn'),lastSaved:$('lastSaved'),
   studentDialog:$('studentDialog'),studentTitle:$('studentTitle'),studentDetail:$('studentDetail'),markOnTimeBtn:$('markOnTimeBtn'),markLateBtn:$('markLateBtn'),markLeaveBtn:$('markLeaveBtn'),markAbsentBtn:$('markAbsentBtn'),
   namesDialog:$('namesDialog'),namesInput:$('namesInput'),saveNamesBtn:$('saveNamesBtn'),resetNamesBtn:$('resetNamesBtn'),infoDialog:$('infoDialog'),infoTitle:$('infoTitle'),infoContent:$('infoContent'),phoneticDialog:$('phoneticDialog'),phoneticChar:$('phoneticChar'),phoneticChoices:$('phoneticChoices'),phoneticInput:$('phoneticInput'),savePhoneticBtn:$('savePhoneticBtn'),clearPhoneticBtn:$('clearPhoneticBtn'),settingsDialog:$('settingsDialog'),classNameInput:$('classNameInput'),showAttendanceToggle:$('showAttendanceToggle'),showMorningToggle:$('showMorningToggle'),wakeLockStatus:$('wakeLockStatus'),clearAllAttendanceBtn:$('clearAllAttendanceBtn')
 };
@@ -68,6 +69,7 @@ let copyMode = false;
 let formatContext = 'book';
 const copyDates = new Set();
 let morningEditMode = false;
+let lastCountdownDay = '';
 let selectedSeat = null;
 let selectedPhoneticTarget = null;
 let selectedPhoneticVariant = 0;
@@ -160,6 +162,8 @@ function normalizeState(s={}){
       showContact:s.settings?.showContact !== false,
       showAttendance:s.settings?.showAttendance !== false,
       showMorning:s.settings?.showMorning === true,
+      showCountdown:s.settings?.showCountdown === true,
+      countdowns:window.CSES_COUNTDOWN.normalizeEvents(s.settings?.countdowns),
       quickPhrases:Array.isArray(s.settings?.quickPhrases) ? s.settings.quickPhrases.filter(x=>String(x||'').trim()).map(x=>String(x).trim()).slice(0,24) : [],
       bookQuickPhrases:Array.isArray(s.settings?.bookQuickPhrases) ? s.settings.bookQuickPhrases.filter(x=>String(x||'').trim()).map(x=>String(x).trim()).slice(0,24) : (Array.isArray(s.settings?.quickPhrases) ? s.settings.quickPhrases.filter(x=>String(x||'').trim()).map(x=>String(x).trim()).slice(0,24) : []),
       morningQuickPhrases:Array.isArray(s.settings?.morningQuickPhrases) ? s.settings.morningQuickPhrases.filter(x=>String(x||'').trim()).map(x=>String(x).trim()).slice(0,24) : [],
@@ -196,7 +200,7 @@ function ensureDay(key){
   if(!state.bookPhonetics[key]) state.bookPhonetics[key]={};
 }
 function getEnabledBookFields(key=selectedDate){
-  return {...defaultBookFields(),...state.bookFields?.[key]};
+  return {...defaultBookFields(),...state.bookFields?.[key],countdown:state.settings.showCountdown};
 }
 const panelToggles=[
   [$('showContactToggle'),'showContact'],
@@ -696,6 +700,11 @@ function initSchoolReadings(){
 function tick(){
   const n=new Date();
   const currentDateKey=dateKey(n);
+  if(lastCountdownDay!==currentDateKey){
+    const changed=!!lastCountdownDay;
+    lastCountdownDay=currentDateKey;
+    if(changed&&state.settings.showCountdown&&(!cloud.parentShareId||cloud.parentShareLoaded)) renderBook();
+  }
   const hh=String(n.getHours()).padStart(2,'0'), mm=String(n.getMinutes()).padStart(2,'0'), ss=String(n.getSeconds()).padStart(2,'0');
   refs.clock.setAttribute('aria-label',`${hh}:${mm}:${ss}`);
   refs.clockHours.textContent=hh; refs.clockMinutes.textContent=mm; refs.clockSeconds.textContent=ss;
@@ -775,10 +784,31 @@ function wireEvents(){
   refs.bookFieldToggles?.querySelectorAll('input[data-book-field]').forEach(toggle=>{
     toggle.addEventListener('change',()=>{
       ensureDay(selectedDate);
-      state.bookFields[selectedDate]={...getEnabledBookFields(),[toggle.dataset.bookField]:toggle.checked};
+      if(toggle.dataset.bookField==='countdown'){
+        state.settings.showCountdown=toggle.checked;
+        if(toggle.checked&&!state.settings.countdowns.length) addCountdown(false);
+      }else state.bookFields[selectedDate]={...getEnabledBookFields(),[toggle.dataset.bookField]:toggle.checked};
       renderBook();
       save();
     });
+  });
+  refs.addCountdownBtn.addEventListener('click',()=>addCountdown());
+  refs.countdownRows.addEventListener('input',event=>{
+    const row=event.target.closest('[data-countdown-id]'),field=event.target.dataset.countdownField;
+    if(!row||!['title','date'].includes(field)) return;
+    const item=state.settings.countdowns.find(item=>item.id===row.dataset.countdownId);
+    if(!item) return;
+    item[field]=event.target.value;
+    const preview=window.CSES_COUNTDOWN.describe(item,todayKey());
+    row.querySelector('output').textContent=preview?.text||'';
+    row.querySelector('button').setAttribute('aria-label','刪除'+(item.title||'倒數日'));
+    renderCountdownCard();save();
+  });
+  refs.countdownRows.addEventListener('click',event=>{
+    const button=event.target.closest('[data-remove-countdown]');
+    if(!button) return;
+    state.settings.countdowns=state.settings.countdowns.filter(item=>item.id!==button.dataset.removeCountdown);
+    renderBook();save();
   });
   contactBookInputEntries().forEach(([,textarea])=>{
     const remember=()=>capturePhoneticSelection(textarea);
@@ -800,8 +830,10 @@ function wireEvents(){
   refs.allOnTimeBtn.onclick=markAllOnTime;
   refs.attendanceFeedbackClose.onclick=dismissAttendanceFeedback;
   refs.resetBtn.onclick=()=>{ if(confirm('確定重設今天所有簽到紀錄？')){ state.attendance[selectedDate]={}; renderAttendance(); save(); }};
-  refs.statsBtn.onclick=showTodayStats;
-  refs.recordsBtn.onclick=showRecords;
+  const classroomData=()=>({students:state.students,attendance:state.attendance,selectedDate,today:todayKey()});
+  refs.statsBtn.onclick=()=>window.CSES_CLASSROOM_TOOLS.open('stats',classroomData,{clearRecords:()=>clearAllAttendanceRecords({notify:false})});
+  refs.lotteryBtn.onclick=()=>window.CSES_CLASSROOM_TOOLS.open('lottery',classroomData);
+  refs.groupingBtn.onclick=()=>window.CSES_CLASSROOM_TOOLS.open('groups',classroomData);
   refs.settingsBtn.onclick=()=>refs.settingsDialog.showModal();
   refs.classNameInput.oninput=()=>{ state.settings.className=refs.classNameInput.value.trim(); refs.lunarText.textContent=getClassName(); updateResponsiveSizing(); save(); };
   panelToggles.forEach(([toggle,key])=>toggle.onchange=()=>{
@@ -1042,6 +1074,10 @@ function getCopyBookEntries(key){
     if(!fields[field]) continue;
     const lines=getBookLineEntries(book?.[field]);
     if(lines.length) entries.push({field,lines});
+  }
+  if(fields.countdown){
+    const lines=getBookLineEntries(countdownItems().map(item=>item.line).join('\n'));
+    if(lines.length) entries.push({field:'countdown',lines});
   }
   return entries;
 }
@@ -1288,6 +1324,41 @@ function renderZhuyinOnlyText(text,fieldKey,lineStart,key){
     }).join('');
   }).join('');
 }
+function countdownItems(){
+  return state.settings.countdowns.map(event=>window.CSES_COUNTDOWN.describe(event,todayKey())).filter(Boolean);
+}
+function addCountdown(render=true){
+  const id=window.crypto?.randomUUID?.()||'countdown-'+Date.now()+'-'+state.settings.countdowns.length;
+  state.settings.countdowns.push({id,title:'',date:''});
+  if(render){renderBook();save();}
+  requestAnimationFrame(()=>[...refs.countdownRows.querySelectorAll('[data-countdown-id]')].find(row=>row.dataset.countdownId===id)?.querySelector('input').focus());
+}
+function renderCountdownEditor(){
+  refs.countdownRows.replaceChildren(...state.settings.countdowns.map(item=>{
+    const row=document.createElement('div');row.className='countdown-editor-row';row.dataset.countdownId=item.id;
+    const title=document.createElement('input');title.type='text';title.maxLength=60;title.value=item.title;title.placeholder='活動名稱';title.setAttribute('aria-label','活動名稱');title.dataset.countdownField='title';
+    const date=document.createElement('input');date.type='date';date.value=item.date;date.setAttribute('aria-label','目標日期');date.dataset.countdownField='date';
+    const remove=document.createElement('button');remove.type='button';remove.className='countdown-remove';remove.textContent='×';remove.dataset.removeCountdown=item.id;remove.setAttribute('aria-label','刪除'+(item.title||'倒數日'));
+    const preview=document.createElement('output');preview.textContent=window.CSES_COUNTDOWN.describe(item,todayKey())?.text||'';
+    row.append(title,date,remove,preview);return row;
+  }));
+}
+function renderCountdownCard(){
+  const items=countdownItems(),show=state.settings.showCountdown&&items.length>0;
+  refs.countdownCard.style.display=show?'':'none';
+  refs.countdownCard.style.order=String(BOOK_FIELDS.length);
+  refs.countdownCard.style.setProperty('--card-weight',Math.max(1,items.length));
+  refs.countdownCard.dataset.lineCount=String(items.length);
+  if(state.settings.writingMode==='vertical'){
+    refs.countdownView.innerHTML=formatBookText(getBookLineEntries(items.map(item=>item.line).join('\n')),1,'countdown');
+    return show;
+  }
+  refs.countdownView.innerHTML=items.map(item=>{
+    const value=item.days===0?'今天':Math.abs(item.days);
+    return '<div class="book-line countdown-line"><span class="countdown-event"><span>'+escapeHtml(item.title)+'</span><time datetime="'+item.date+'">'+item.date.replaceAll('-','/')+'</time></span><span class="countdown-remaining" data-phase="'+(item.days===0?'today':item.days>0?'until':'since')+'">'+(item.days===0?'':item.days>0?'還有 ':'已過 ')+'<b>'+value+'</b>'+(item.days===0?'':' 天')+'</span></div>';
+  }).join('');
+  return show;
+}
 function renderBook(){
   ensureDay(selectedDate); const b=state.books[selectedDate]||{};
   const enabled=getEnabledBookFields();
@@ -1304,6 +1375,8 @@ function renderBook(){
     panel.classList.toggle('hidden',!enabled[panel.dataset.bookFieldPanel]);
   });
   let any=false, visibleCount=0, nextNo=1; items.forEach(([k,card,view,input],order)=>{ const val=b[k]||''; const entries=getBookLineEntries(val); const weight=Math.max(1,entries.length); view.innerHTML=formatBookText(entries,nextNo,k); input.value=val; card.style.order=order; card.style.setProperty('--card-weight',weight); card.dataset.lineCount=entries.length; card.style.display=enabled[k]&&entries.length?'':'none'; if(enabled[k]&&entries.length){ any=true; visibleCount++; nextNo+=entries.length; } });
+  if(renderCountdownCard()){any=true;visibleCount++;}
+  if(editMode) renderCountdownEditor();
   refs.bookDisplay.dataset.visibleCount=visibleCount;
   refs.emptyBookMessage.style.display= any ? 'none':'grid'; refs.editor.classList.toggle('hidden',!editMode); refs.bookDisplay.classList.toggle('hidden',editMode || copyMode); refs.editBtn.textContent=editMode?'返回':'編輯';
   if(copyMode){
@@ -1341,7 +1414,7 @@ function fitBookText(){
   const settings=copyMode?state.settings.copyFormat:state.settings;
   const scale=settings.fontScale||1;
   const cards=copyMode ? refs.copyBooks.querySelectorAll('.book-card')
-    : [refs.homeworkCard,refs.reminderCard,refs.testCard,refs.noteCard,refs.teacherCard,refs.morningCard].filter(card=>card && card.style.display!=='none' && !card.closest('.book-display')?.classList.contains('hidden'));
+    : [refs.homeworkCard,refs.reminderCard,refs.testCard,refs.noteCard,refs.teacherCard,refs.countdownCard,refs.morningCard].filter(card=>card && card.style.display!=='none' && !card.closest('.book-display')?.classList.contains('hidden'));
   const targets=Array.from(cards).map(card=>{
     const text=card.querySelector('.book-text'), title=card.querySelector('h2');
     if(!text || (!title&&!copyMode)) return null;
@@ -1649,6 +1722,8 @@ function serializePublicShare(){
       systemFontFamily:state.settings.systemFontFamily,
       phoneticMode:'none',
       textAlign:'left',
+      showCountdown:state.settings.showCountdown,
+      countdowns:state.settings.showCountdown?state.settings.countdowns.filter(item=>window.CSES_COUNTDOWN.describe(item,today)):[],
       className:state.settings.className || ''
     },
     updatedAt:cloud.api.serverTimestamp()
@@ -1790,7 +1865,7 @@ async function loadParentShare(){
       bookFields:data.bookFields || {},
       bookPhonetics:cloud.parentShareId ? {} : (data.bookPhonetics || {}),
       attendance:data.attendance || {},
-      settings:{...state.settings,...(data.settings||{}),writingMode:'horizontal',phoneticMode:'none',textAlign:'left',className:parentShareClassLabel(data)}
+      settings:{...state.settings,...(data.settings||{}),showCountdown:data.settings?.showCountdown===true,countdowns:data.settings?.showCountdown===true?data.settings.countdowns||[]:[],writingMode:'horizontal',phoneticMode:'none',textAlign:'left',className:parentShareClassLabel(data)}
     });
     ensureDay(selectedDate);
     refs.classNameInput.value=state.settings.className || '';
@@ -1909,6 +1984,7 @@ function renderAttendance({feedback=false}={}){
   refs.arrivedCount.textContent=on+late; refs.lateCount.textContent=late; refs.leaveCount.textContent=leave; refs.absentCount.textContent=state.students.length-on-late-leave;
   updateAttendanceFeedback(on,lateSeats,feedback);
   updateAttendanceTileSizing();
+  window.CSES_CLASSROOM_TOOLS?.refresh();
 }
 function statusText(r){ if(!r)return'未到'; if(r.status==='ontime')return r.time||'準時'; if(r.status==='late')return r.time||'遲到'; if(r.status==='leave')return'請假'; return'未到'; }
 function studentClick(seat){ const rec=state.attendance[selectedDate][seat]; if(!rec){ markSeat(seat,'auto'); return; } openStudent(seat); }
@@ -1938,16 +2014,17 @@ function markAllOnTime(){
   renderAttendance({feedback:true});
   save();
 }
-function clearAllAttendanceRecords(){
-  const count=Object.keys(state.attendance || {}).length;
+function clearAllAttendanceRecords({notify=true}={}){
+  const count=Object.values(state.attendance || {}).filter(day=>Object.values(day||{}).some(record=>['ontime','late','leave','absent'].includes(record?.status))).length;
   const detail=count ? `目前共有 ${count} 天出席紀錄。` : '目前沒有出席紀錄。';
   const ok=confirm(`${detail}\n\n清除所有出席紀錄會刪除過去所有日期的簽到、遲到與請假資料。\n\n建議老師於學期開始前使用。\n\n確定要清除所有出席紀錄嗎？`);
-  if(!ok) return;
+  if(!ok) return false;
   state.attendance={};
   ensureDay(selectedDate);
   renderAttendance();
   save();
-  showInfo('已清除所有出席紀錄','<p>所有日期的出席紀錄已清除。聯絡簿內容、學生名單與系統設定都已保留。</p>');
+  if(notify) showInfo('已清除所有出席紀錄','<p>所有日期的出席紀錄已清除。聯絡簿內容、學生名單與系統設定都已保留。</p>');
+  return true;
 }
 function openStudent(seat){ selectedSeat=seat; const st=state.students.find(s=>s.seat===seat); const r=state.attendance[selectedDate][seat]; const stats=getStudentStats(seat); refs.studentTitle.textContent=`${seat}號 ${st?.name||''}`; refs.studentDetail.innerHTML=`<p>今天狀態：<b>${statusText(r)}</b></p><p>今日記錄時間：<b>${r?.time||'--'}</b></p><hr><p>累計準時：${stats.ontime} 次</p><p>累計遲到：${stats.late} 次</p><p>累計請假：${stats.leave} 次</p>`; refs.studentDialog.showModal(); }
 function getStudentStats(seat){ const out={ontime:0,late:0,leave:0}; Object.values(state.attendance).forEach(day=>{ const r=day[seat]; if(r?.status&&out[r.status]!==undefined) out[r.status]++; }); return out; }
@@ -2038,8 +2115,6 @@ function saveNames(){
   save();
   if(parsed.unmatched) alert(`已儲存可配對的 ${parsed.list.length} 筆名單，另有 ${parsed.unmatched} 筆座號或姓名未配對。`);
 }
-function showTodayStats(){ const rec=state.attendance[selectedDate]||{}; const absent=state.students.filter(s=>!rec[s.seat]); const late=state.students.filter(s=>rec[s.seat]?.status==='late'); const leave=state.students.filter(s=>rec[s.seat]?.status==='leave'); showInfo('今日統計',`<p><b>${displayDate(selectedDate)}</b></p><p>未到：${absent.map(s=>s.seat+' '+s.name).join('、')||'無'}</p><p>遲到：${late.map(s=>s.seat+' '+s.name+' '+rec[s.seat].time).join('、')||'無'}</p><p>請假：${leave.map(s=>s.seat+' '+s.name).join('、')||'無'}</p>`); }
-function showRecords(){ const keys=Object.keys(state.attendance).sort().reverse(); let html='<table class="record-table"><tr><th>日期</th><th>已到</th><th>遲到</th><th>請假</th><th>未到</th></tr>'; keys.forEach(k=>{ const day=state.attendance[k]; let on=0,late=0,leave=0; Object.values(day).forEach(r=>{if(r.status==='ontime')on++; if(r.status==='late')late++; if(r.status==='leave')leave++;}); html+=`<tr><td>${displayDate(k)}</td><td>${on+late}</td><td>${late}</td><td>${leave}</td><td>${state.students.length-on-late-leave}</td></tr>`; }); html+='</table>'; showInfo('每日出缺席紀錄',html); }
 function showHelp(){
   showInfo('使用說明',`
     <div class="help-list">
@@ -2049,7 +2124,7 @@ function showHelp(){
       <section><h3>Q：破音字注音怎麼處理？</h3><p>A：按「編輯聯絡簿」，先反白一個中文字，再按「標注破音」，直接點候選讀音即可，例如：重 ㄔㄨㄥˊ、樂 ㄩㄝˋ。格式裡可切換「顯示國字、顯示注音、全注音」。</p></section>
       <section><h3>Q：如何設定學生名單？</h3><p>A：按「名單設定」，可貼上校務系統或教師手冊名冊，也可每行輸入「座號,姓名」。空號會自動略過。</p></section>
       <section><h3>Q：如何登記學生到校？</h3><p>A：點學生座號即可依目前時間記為準時或遲到；再次點同一位學生可改為準時、遲到、請假或未到。</p></section>
-      <section><h3>Q：全班都到齊時怎麼操作？</h3><p>A：按「全班準時出席」，確認後會把今天名單內所有學生標記為準時。全班準時到齊時會播放史努比慶祝動畫；新增遲到紀錄時會播放小丸子提醒動畫，遲到提示播放一次（3.2 秒）後自動關閉，全班到齊動畫完整播放三次（6.6 秒）後自動關閉。</p></section>
+      <section><h3>Q：全班都到齊時怎麼操作？</h3><p>A：按「全班準時」，確認後會把今天名單內所有學生標記為準時。全班準時到齊時會播放史努比慶祝動畫；新增遲到紀錄時會播放小丸子提醒動畫，遲到提示播放一次（3.2 秒）後自動關閉，全班到齊動畫完整播放三次（6.6 秒）後自動關閉。</p></section>
       <section><h3>Q：如何分享給家長？</h3><p>A：登入教師 Google 帳號後，編輯聯絡簿時按「儲存」即可同步給家長。家長頁會依實際日期顯示當天聯絡簿；例如今天先編明天，內容會預先儲存，但要到明天才會顯示在家長連結。第一次分享或需要重複複製連結時，也可在系統設定按「更新家長分享」。需要顯示座號出席狀態時，先勾選「分享學生出席」。</p></section>
       <section><h3>Q：一般分頁會避免螢幕休眠嗎？</h3><p>A：教師主畫面開著且分頁可見時，系統會自動嘗試保持螢幕喚醒；若瀏覽器不支援或 Windows 電源政策阻擋，仍需調整「螢幕與睡眠」和「螢幕保護程式」。</p></section>
       <section><h3>Q：班級名稱在哪裡設定？</h3><p>A：在「系統設定」填入班級名稱，畫面與家長分享標題會顯示為該班級的聯絡簿。</p></section>

@@ -2478,3 +2478,116 @@ body[data-scenic="true"] #atmosphereDialog{background:#f8fbff;backdrop-filter:no
   .atmosphere-range{padding:5px 8px}
   .ambient-play-btn{min-height:34px}
 }
+
+/* Attendance tools share the system's compact blue-and-white controls. */
+.attendance-panel .bottom-actions,body.screen-fit .attendance-panel .bottom-actions{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.25fr .8fr;gap:5px}
+.attendance-panel .bottom-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:5px 3px;line-height:1.2}
+.attendance-panel .bottom-actions button>svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.attendance-panel .bottom-actions button>span{white-space:nowrap}
+.classroom-dialog{padding:0;width:min(880px,96vw);max-height:92dvh;overflow:auto;background:#f8fbff!important;color:#17315c;backdrop-filter:none!important}
+.classroom-dialog .modal-head{position:sticky;top:0;z-index:3;margin:0;padding:13px 16px;background:#f8fbff;border-bottom:1px solid #dce7f4}
+.classroom-dialog .modal-head h2{display:flex;align-items:center;gap:8px;font-size:calc(20px * var(--system-font-scale,1));margin:0}
+.classroom-dialog .modal-head svg{width:24px;height:24px;fill:none;stroke:#2563eb;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.classroom-dialog-body{display:flex;flex-direction:column;gap:12px;padding:16px;min-width:0}
+.classroom-dialog :is(button,select,input):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.classroom-dialog :is(select,input[type=number]){min-width:0;height:38px;padding:5px 9px;border:1px solid #c8d9ee;border-radius:9px;background:white;color:#17315c;font:inherit;font-weight:750}
+.classroom-dialog button:disabled{opacity:.45;cursor:not-allowed}
+.semester-filters{display:grid;grid-template-columns:1fr .8fr 1.3fr;gap:8px}
+.semester-meta,.classroom-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#536986;font-size:13px;font-weight:700}
+.classroom-pill{padding:5px 9px;border-radius:999px;background:#eaf2ff;color:#1e56a8;white-space:nowrap;font-variant-numeric:tabular-nums}
+.classroom-tabs{display:flex;gap:6px;border-bottom:1px solid #dce7f4;padding-bottom:8px}
+.classroom-tabs button{flex:1;padding:9px;border:1px solid #cbdcf0;border-radius:9px;background:white;color:#526987;font:inherit;font-size:14px;font-weight:800}
+.classroom-tabs button[aria-selected=true]{background:#eaf2ff;border-color:#72a9f0;color:#1555b0}
+.classroom-table-wrap{overflow:auto;max-width:100%;border:1px solid #dce7f4;border-radius:10px;background:#fff}
+.classroom-table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
+.classroom-table th,.classroom-table td{padding:10px 9px;border-bottom:1px solid #e5edf7}
+.classroom-table thead th{position:sticky;top:0;z-index:1;background:#edf4ff;color:#385984;font-weight:850}
+.classroom-table tbody tr:last-child>*{border-bottom:0}
+.classroom-table tbody tr:nth-child(even){background:#f9fbff}
+.student-stat-name{text-align:left;min-width:90px}
+.student-record-link{padding:3px 5px;border:0;border-radius:5px;background:transparent;color:#155aba;font:inherit;font-weight:850;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.stat-ontime{color:#168447}.stat-late{color:#b36b00}.stat-leave{color:#2563eb}.stat-absent{color:#6b778a}
+.attendance-spark{display:flex;height:4px;margin-top:5px;border-radius:3px;overflow:hidden;width:90px;background:#e3e9f1}
+.attendance-spark i{display:block;height:100%}.attendance-spark .stat-ontime{background:#43b879}.attendance-spark .stat-late{background:#f2b044}.attendance-spark .stat-leave{background:#72a8ee}.attendance-spark .stat-absent{background:#a9b5c6}
+.attendance-badge{display:inline-block;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:800}
+.attendance-badge.ontime{background:#e1f7ea;color:#168447}.attendance-badge.late{background:#fff0d6;color:#a86500}.attendance-badge.leave{background:#e7f0ff;color:#2563eb}.attendance-badge.absent{background:#edf0f4;color:#627086}
+.daily-record-heading{margin:15px 0 8px;font-size:15px;color:#385984}
+.semester-footer{display:flex;justify-content:flex-end;padding-top:3px}
+#clearSemesterRecordsBtn{font-size:13px;color:#ac3f51;border-color:#efd1d8;background:#fff}
+.classroom-empty,.classroom-status{text-align:center;color:#64748b;font-size:14px;line-height:1.5;margin:0}
+.classroom-empty{padding:22px 10px}.classroom-status:empty{display:none}
+.classroom-status[data-empty=true]{padding:10px;border-radius:8px;background:#fff3db;color:#9c650e;font-weight:750}
+.lottery-dialog{width:min(430px,96vw)}
+.draw-mode{display:flex;gap:8px;margin:0;padding:0;border:0}
+.draw-mode label{display:flex;justify-content:center;align-items:center;gap:5px;flex:1;padding:10px 6px;border:1px solid #d0def0;border-radius:9px;background:white;color:#526987;font-size:14px;font-weight:750;cursor:pointer}
+.draw-mode label:has(input:checked){background:#eaf2ff;color:#1555b0;border-color:#72a9f0}
+.draw-mode input{accent-color:#2563eb;margin:0;width:15px;height:15px}
+.lottery-winner{min-height:155px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;border:1px solid #d5e5fa;border-radius:14px;background:linear-gradient(150deg,#edf5ff,#fff);color:#1555b0}
+.lottery-winner strong{font-size:76px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums}
+.lottery-winner>span{font-size:20px;font-weight:800}
+.classroom-action-row{display:flex;gap:8px}.classroom-action-row .primary-btn{flex:1}
+.classroom-action-row button,.grouping-controls button{min-height:40px;font-size:15px}
+.seat-chip-list{display:flex;gap:6px;flex-wrap:wrap}
+.seat-chip{display:inline-flex;gap:5px;align-items:center;padding:5px 8px;border:1px solid #d2e1f5;border-radius:8px;background:#edf4ff;color:#1b56a1;font-size:17px;font-weight:850;font-variant-numeric:tabular-nums}
+.seat-chip small{font-size:12px;font-weight:650;color:#586f90}
+#lotteryHistory{max-height:150px;overflow:auto}
+#lotteryHistory .seat-chip small{display:none}
+.grouping-dialog{width:min(680px,96vw)}
+.grouping-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.grouping-controls label{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:750}
+#groupSize{width:64px;text-align:center}
+.grouping-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.student-group{padding:12px;border:1px solid #d3e2f5;border-radius:12px;background:#fff;min-width:0}
+.student-group h3{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 9px;font-size:15px;color:#255a9f}
+.student-group h3 small{font-size:12px;color:#7890ac;font-weight:650}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.classroom-dialog [hidden]{display:none!important}
+@media(max-width:480px){.classroom-dialog-body{padding:12px;gap:10px}.semester-filters{grid-template-columns:1fr 1fr}.semester-filters #semesterStudent{grid-column:1/-1}.grouping-results{grid-template-columns:1fr}.classroom-table{font-size:12px}.classroom-table th,.classroom-table td{padding:8px 6px}.lottery-winner{min-height:130px}.lottery-winner strong{font-size:64px}}
+
+/* Countdown dates stay with the book's display controls and saved settings. */
+.countdown-card{border-color:#77b8bf}
+.countdown-card .circle-icon{background:#178593;color:#fff}
+.countdown-card h2{color:#176879}
+#countdownView .countdown-line{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:.6em;width:100%;max-width:100%;margin:.12em 0}
+.countdown-event{display:flex;flex:1;flex-direction:column;min-width:0;text-align:start;overflow-wrap:anywhere}
+.countdown-event time{display:block;font-family:var(--system-font-family);font-size:.43em;line-height:1.4;color:#5e7a84;font-weight:650;white-space:nowrap}
+.countdown-remaining{flex:none;color:#177c88;white-space:nowrap;font-size:.7em}
+.countdown-remaining b{font-size:1.7em;line-height:1.1;font-variant-numeric:tabular-nums;font-weight:900}
+.countdown-remaining[data-phase=today]{color:#168447}
+.countdown-remaining[data-phase=since]{color:#697b8b}
+.countdown-editor{padding:11px;border:1px solid #c9dde9;border-radius:10px;background:rgba(247,252,255,.95)}
+.countdown-editor-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;color:#285b75}
+.countdown-editor-head strong{font-size:15px}
+#addCountdownBtn{padding:5px 9px;font-size:13px;min-height:30px}
+.countdown-rows{display:flex;flex-direction:column;gap:9px}
+.countdown-editor-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,145px) 32px;gap:5px 6px;align-items:center}
+.countdown-editor-row input{min-width:0;width:100%;height:37px;padding:6px 8px;border:1px solid #cbdcf0;border-radius:7px;background:white;color:#17315c;font-family:inherit;font-size:14px}
+.countdown-remove{width:32px;height:32px;padding:0;border:1px solid #e5d2d7;border-radius:7px;background:#fff;color:#ad5367;font-size:22px;cursor:pointer}
+.countdown-editor-row output{grid-column:1/3;color:#367b83;font-size:12px;font-weight:750}
+.countdown-editor-row output:empty{display:none}
+.countdown-editor :is(input,button):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+@media(max-width:560px){.countdown-editor-row{grid-template-columns:minmax(0,1fr) 32px}.countdown-editor-row input[type=text]{grid-column:1;grid-row:1}.countdown-editor-row input[type=date]{grid-column:1;grid-row:2}.countdown-remove{grid-column:2;grid-row:1/3}.countdown-editor-row output{grid-column:1}}
+
+/* Keep the whole class visible in one semester overview. */
+.attendance-panel .bottom-actions,body.screen-fit .attendance-panel .bottom-actions{grid-template-columns:1.3fr 1fr 1fr .8fr 1.25fr}
+.semester-dialog[open]{display:flex;flex-direction:column;width:min(1080px,96vw);height:min(92dvh,820px);overflow:hidden}
+.semester-dialog .modal-head{flex:none}
+.semester-dialog .classroom-dialog-body{flex:1;min-height:0;overflow:hidden}
+.semester-dialog .classroom-dialog-body>:not(.semester-summary-panel){flex:none}
+.semester-dialog[data-view=records] .classroom-dialog-body{overflow:auto}
+.semester-summary-panel{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:hidden}
+.semester-legend{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none;text-align:center;font-size:12px;font-weight:800}
+.semester-legend>span{padding:5px 3px;border-radius:6px;background:#edf3fc;white-space:nowrap}
+.semester-student-grid{display:grid;grid-template-columns:repeat(var(--semester-columns,5),minmax(0,1fr));grid-template-rows:repeat(var(--semester-rows,6),minmax(0,1fr));gap:6px;flex:1;min-height:0;overflow:hidden}
+.semester-student-card{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;min-height:0;overflow:hidden;padding:var(--semester-card-padding,6px);border:1px solid #d5e3f4;border-radius:8px;background:white;font-family:inherit;cursor:pointer;color:#17315c}
+.semester-student-card:hover{background:#edf4ff;border-color:#72a9f0}
+.semester-student-title{display:flex;align-items:baseline;gap:7px;min-width:0;width:100%;line-height:1.15}
+.semester-student-title>b{font-size:var(--semester-seat-font,18px);font-weight:900;color:#1e56a8;flex:none}
+.semester-student-title>span{font-size:var(--semester-name-font,12px);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.semester-card-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;font-size:var(--semester-count-font,13px);font-weight:850;line-height:1.15;font-variant-numeric:tabular-nums;text-align:center}
+.semester-student-grid[data-compact=true] .semester-student-card{gap:1px}
+.semester-student-grid[data-compact=true] .semester-student-title>span{display:none}
+@media(max-height:540px){body.screen-fit .attendance-panel .bottom-actions button{flex-direction:row}body.screen-fit .attendance-panel .bottom-actions button>svg{width:14px;height:14px}.semester-dialog .modal-head{padding:7px 12px}.semester-dialog .classroom-dialog-body{padding:9px;gap:6px}.semester-dialog .semester-filters{grid-template-columns:1fr .8fr 1.2fr}.semester-dialog .semester-filters #semesterStudent{grid-column:auto}.semester-legend>span{padding:2px}.semester-dialog .classroom-tabs button{padding:5px}}
+.semester-student-grid[data-compact=true] .semester-student-card{padding:1px}
+.semester-student-grid[data-compact=true] .semester-student-title{font-size:var(--semester-seat-font,10px);line-height:1}
+.semester-student-grid[data-compact=true] .semester-card-counts{line-height:1}
