@@ -68,7 +68,8 @@ let morningEditMode = false;
 let lastCountdownDay = '';
 let countdownIndex=0,countdownTimer=null,countdownSignature='';
 const COUNTDOWN_ROTATION_MS=10000;
-const editorPages={phrases:0,countdowns:0};
+let countdownEditorPage=0;
+const phraseSegmenter=typeof Intl.Segmenter==='function' ? new Intl.Segmenter('zh-Hant',{granularity:'grapheme'}) : null;
 let countdownDrag=null,countdownDraft=null;
 const countdownComposing=new Set();
 let selectedSeat = null;
@@ -95,7 +96,8 @@ const cloud = {
   provider:null,
   api:null,
   unsubscribe:null,
-  parentShareLoaded:false
+  parentShareLoaded:false,
+  parentAttendanceDate:''
 };
 
 function dateKey(d){ const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
@@ -127,6 +129,20 @@ function normalizeSystemFontFamily(settings={}){
 function normalizeScale(value,fallback,min,max){
   return Number.isFinite(value) ? Math.max(min,Math.min(max,value)) : fallback;
 }
+function normalizeTextAlignByMode(settings={}){
+  const alignments=settings.textAlignByMode;
+  if(alignments){
+    return Object.fromEntries(['horizontal','vertical'].flatMap(mode=>
+      ['left','center','right'].includes(alignments[mode]) ? [[mode,alignments[mode]]] : []
+    ));
+  }
+  // Older versions stored center even when the teacher never picked an alignment.
+  const mode=settings.writingMode==='vertical'?'vertical':'horizontal';
+  return ['left','right'].includes(settings.textAlign) ? {[mode]:settings.textAlign} : {};
+}
+function getTextAlign(settings){
+  return settings.textAlignByMode[settings.writingMode] || (settings.writingMode==='vertical'?'center':'left');
+}
 function normalizeCopyFormat(format={},fallback={}){
   const source={...fallback,...format};
   return {
@@ -135,7 +151,7 @@ function normalizeCopyFormat(format={},fallback={}){
     lineHeightScale:normalizeScale(source.lineHeightScale,1,.9,2.2),
     fontFamily:normalizeFontFamily(source),
     phoneticMode:normalizePhoneticMode(source),
-    textAlign:['left','center','right'].includes(source.textAlign)?source.textAlign:'center',
+    textAlignByMode:normalizeTextAlignByMode(format),
     autoFit:format.autoFit!==false,
     fontSize:normalizeScale(format.fontSize,64,12,160)
   };
@@ -150,7 +166,7 @@ function normalizeState(s={}){
     attendance:s.attendance || {},
     settings:{
       lateTime:s.settings?.lateTime || '07:50',
-      writingMode:s.settings?.writingMode || 'horizontal',
+      writingMode:s.settings?.writingMode==='vertical'?'vertical':'horizontal',
       fontScale:normalizeScale(s.settings?.fontScale,1,BOOK_FONT_SCALE_MIN,BOOK_FONT_SCALE_MAX),
       lineHeightScale:s.settings?.lineHeightScale || 1,
       fontFamily:normalizeFontFamily(s.settings || {}),
@@ -158,7 +174,7 @@ function normalizeState(s={}){
       systemFontScale:normalizeScale(s.settings?.systemFontScale,1,.8,1.6),
       copyFormat:normalizeCopyFormat(s.settings?.copyFormat || {},s.settings || {}),
       phoneticMode:normalizePhoneticMode(s.settings || {}),
-      textAlign:s.settings?.textAlign || 'center',
+      textAlignByMode:normalizeTextAlignByMode(s.settings),
       className:s.settings?.className || '',
       showContact:s.settings?.showContact !== false,
       showAttendance:s.settings?.showAttendance !== false,
@@ -202,7 +218,7 @@ function ensureDay(key){
 }
 function getEnabledBookFields(key=selectedDate){
   const stored={...defaultBookFields(),...state.bookFields?.[key]};
-  const book=typeof stored.book==='boolean'?stored.book:BOOK_FIELDS.some(([field])=>stored[field]);
+  const book=!!cloud.parentShareId || (typeof stored.book==='boolean'?stored.book:BOOK_FIELDS.some(([field])=>stored[field]));
   return {reminder:false,test:false,note:false,teacher:false,...Object.fromEntries(BOOK_FIELDS.map(([field])=>[field,book])),book,countdown:state.settings.showCountdown};
 }
 const panelToggles=[
@@ -706,6 +722,7 @@ function tick(){
   if(lastCountdownDay!==currentDateKey){
     const changed=!!lastCountdownDay;
     lastCountdownDay=currentDateKey;
+    if(changed) refs.shareAttendanceToggle.checked=false;
     if(changed&&state.settings.showCountdown&&(!cloud.parentShareId||cloud.parentShareLoaded)) renderBook();
   }
   const hh=String(n.getHours()).padStart(2,'0'), mm=String(n.getMinutes()).padStart(2,'0'), ss=String(n.getSeconds()).padStart(2,'0');
@@ -750,7 +767,18 @@ function wireEvents(){
     if(copyMode && !document.fullscreenElement) setCopyMode(false);
   });
   refs.datePicker.addEventListener('click',()=>{try{refs.datePicker.showPicker?.();}catch{}});
-  refs.datePicker.onchange=()=>{ selectedDate=refs.datePicker.value; ensureDay(selectedDate); editMode=false; renderAll(); save(); };
+  refs.datePicker.onchange=()=>{
+    const nextDate=refs.datePicker.value;
+    if(!nextDate){
+      refs.datePicker.value=selectedDate;
+      return;
+    }
+    selectedDate=nextDate;
+    lastPhoneticSelection=null;
+    lastInsertTextarea=null;
+    renderAll();
+    save();
+  };
   refs.calendarBtn.onclick=()=>window.open(CALENDAR_URL,'_blank','noopener');
   refs.lateTime.onchange=()=>{ state.settings.lateTime=refs.lateTime.value; updateLateTimeDisplay(); renderAttendance(); save(); };
   refs.swapPanelsBtn.onclick=()=>{ const layout=getLayout(); layout.swapped=!layout.swapped; applyLayout(); save(); };
@@ -826,11 +854,11 @@ function wireEvents(){
     ['focus','select','keyup','mouseup','pointerup'].forEach(type=>textarea.addEventListener(type,rememberInsertTarget));
   });
   document.querySelectorAll('[data-quick-phrase-form]').forEach(form=>form.addEventListener('submit',addQuickPhrase));
-  refs.editor.querySelectorAll('[data-editor-pager]').forEach(pager=>pager.addEventListener('click',event=>{
+  refs.editor.querySelector('[data-editor-pager="countdowns"]').addEventListener('click',event=>{
     const button=event.target.closest('[data-page-step]');
-    if(button){editorPages[pager.dataset.editorPager]+=Number(button.dataset.pageStep);refreshEditorPages();}
-  }));
-  new ResizeObserver(refreshEditorPages).observe(refs.editor.querySelector('.editor-columns'));
+    if(button){countdownEditorPage+=Number(button.dataset.pageStep);refreshCountdownPages();}
+  });
+  new ResizeObserver(refreshCountdownPages).observe(refs.editor.querySelector('.editor-columns'));
   refs.markPhoneticBtn.onmousedown=e=>e.preventDefault();
   refs.markPhoneticBtn.onclick=openPhoneticEditor;
   if(refs.morningMarkPhoneticBtn) refs.morningMarkPhoneticBtn.onmousedown=e=>e.preventDefault();
@@ -843,7 +871,12 @@ function wireEvents(){
   refs.resetNamesBtn.onclick=()=>{state.students=defaultStudents; refs.namesInput.value=studentsToText(); renderAttendance(); save();};
   refs.allOnTimeBtn.onclick=markAllOnTime;
   refs.attendanceFeedbackClose.onclick=dismissAttendanceFeedback;
-  refs.resetBtn.onclick=()=>{ if(confirm('確定重設今天所有簽到紀錄？')){ state.attendance[selectedDate]={}; renderAttendance(); save(); }};
+  refs.resetBtn.onclick=()=>{
+    if(!confirm(`確定重設 ${displayDate(selectedDate)} 的所有簽到紀錄？`)) return;
+    state.attendance[selectedDate]={};
+    renderAttendance();
+    save();
+  };
   const classroomData=()=>({students:state.students,attendance:state.attendance,selectedDate,today:todayKey()});
   refs.statsBtn.onclick=()=>window.CSES_CLASSROOM_TOOLS.open('stats',classroomData,{clearRecords:()=>clearAllAttendanceRecords({notify:false})});
   refs.lotteryBtn.onclick=()=>window.CSES_CLASSROOM_TOOLS.open('lottery',classroomData);
@@ -924,7 +957,7 @@ function updateCountdownInput(input){
 }
 function commitCountdownOrder(ordered,id){
   state.settings.countdowns=ordered;markCountdownDraft();
-  editorPages.countdowns=Math.floor(Math.max(0,ordered.findIndex(item=>item.id===id))/editorPageSize('countdowns'));
+  countdownEditorPage=Math.floor(Math.max(0,ordered.findIndex(item=>item.id===id))/countdownPageSize());
   renderBook();save();
   requestAnimationFrame(()=>[...refs.countdownRows.children].find(row=>row.dataset.countdownId===id)?.querySelector('[data-countdown-drag]').focus({preventScroll:true}));
 }
@@ -953,7 +986,7 @@ function moveCountdownDrag(event){
   const pageButton=hit?.closest('[data-editor-pager="countdowns"] [data-page-step]');
   if(pageButton!==drag.pageButton){
     clearTimeout(drag.pageTimer);drag.pageButton=pageButton;
-    const turnPage=()=>{if(countdownDrag!==drag||!drag.pageButton||drag.pageButton.disabled)return;editorPages.countdowns+=Number(drag.pageButton.dataset.pageStep);refreshEditorPages('countdowns');drag.pageTimer=setTimeout(turnPage,650);};
+    const turnPage=()=>{if(countdownDrag!==drag||!drag.pageButton||drag.pageButton.disabled)return;countdownEditorPage+=Number(drag.pageButton.dataset.pageStep);refreshCountdownPages();drag.pageTimer=setTimeout(turnPage,650);};
     if(pageButton&&!pageButton.disabled) drag.pageTimer=setTimeout(turnPage,500);
   }
   refs.countdownRows.querySelectorAll('.drop-before,.drop-after').forEach(row=>row.classList.remove('drop-before','drop-after'));
@@ -1000,23 +1033,20 @@ function fitCountdownText(){
   setSize(best);
 }
 
-function editorPageSize(kind){
+function countdownPageSize(){
   const height=refs.editor.querySelector('.editor-columns')?.clientHeight||400;
-  return kind==='phrases'?(height<280?2:4):(height<280?1:2);
+  return height<280?1:2;
 }
-function refreshEditorPages(onlyKind=null){
-  for(const kind of typeof onlyKind==='string'?[onlyKind]:['phrases','countdowns']){
-    const container=kind==='phrases'?refs.editor.querySelector('[data-quick-phrase-list="book"]'):refs.countdownRows;
-    const items=[...container.querySelectorAll(kind==='phrases'?'.quick-phrase-item':'.countdown-editor-row')];
-    const size=editorPageSize(kind),pages=Math.max(1,Math.ceil(items.length/size));
-    editorPages[kind]=Math.max(0,Math.min(editorPages[kind],pages-1));
-    items.forEach((item,index)=>{item.hidden=Math.floor(index/size)!==editorPages[kind];});
-    const pager=refs.editor.querySelector('[data-editor-pager="'+kind+'"]');
-    pager.hidden=pages<=1;
-    pager.querySelector('output').textContent=(editorPages[kind]+1)+' / '+pages;
-    pager.querySelector('[data-page-step="-1"]').disabled=editorPages[kind]===0;
-    pager.querySelector('[data-page-step="1"]').disabled=editorPages[kind]===pages-1;
-  }
+function refreshCountdownPages(){
+  const items=[...refs.countdownRows.children];
+  const size=countdownPageSize(),pages=Math.max(1,Math.ceil(items.length/size));
+  countdownEditorPage=clamp(countdownEditorPage,0,pages-1);
+  items.forEach((item,index)=>{item.hidden=Math.floor(index/size)!==countdownEditorPage;});
+  const pager=refs.editor.querySelector('[data-editor-pager="countdowns"]');
+  pager.hidden=pages<=1;
+  pager.querySelector('output').textContent=(countdownEditorPage+1)+' / '+pages;
+  pager.querySelector('[data-page-step="-1"]').disabled=countdownEditorPage===0;
+  pager.querySelector('[data-page-step="1"]').disabled=countdownEditorPage===pages-1;
 }
 function renderQuickPhrases(){
   const lists=document.querySelectorAll('[data-quick-phrase-list]');
@@ -1035,21 +1065,22 @@ function renderQuickPhrases(){
       const insertBtn=document.createElement('button');
       insertBtn.type='button';
       insertBtn.className='quick-phrase-insert';
-      insertBtn.textContent=phrase;
+      const characters=phraseSegmenter ? Array.from(phraseSegmenter.segment(phrase),item=>item.segment) : [...phrase];
+      insertBtn.textContent=characters.slice(0,4).join('');
       insertBtn.title=phrase;
+      insertBtn.setAttribute('aria-label',phrase);
       insertBtn.onmousedown=e=>e.preventDefault();
       insertBtn.onclick=()=>insertQuickPhrase(phrase,kind);
       const deleteBtn=document.createElement('button');
       deleteBtn.type='button';
       deleteBtn.className='quick-phrase-delete';
-      deleteBtn.setAttribute('aria-label','刪除常用句');
+      deleteBtn.setAttribute('aria-label','刪除常用句 '+phrase);
       deleteBtn.textContent='×';
       deleteBtn.onclick=()=>removeQuickPhrase(kind,index);
       item.append(insertBtn,deleteBtn);
       list.appendChild(item);
     });
   });
-  refreshEditorPages('phrases');
 }
 function addQuickPhrase(e){
   e.preventDefault();
@@ -1060,7 +1091,6 @@ function addQuickPhrase(e){
   const phrases=getQuickPhrases(kind);
   if(!phrases.includes(phrase)) phrases.push(phrase);
   setQuickPhrases(kind,phrases);
-  if(kind==='book') editorPages.phrases=Math.floor((phrases.length-1)/editorPageSize('phrases'));
   input.value='';
   renderQuickPhrases();
   save();
@@ -1086,6 +1116,7 @@ function syncFormatButtons(){
 function syncFormatControls(){
   const settings=getFormatSettings(),isCopy=formatContext==='copy';
   const vertical=settings.writingMode==='vertical';
+  const textAlign=getTextAlign(settings);
   refs.formatPanel.dataset.writingMode=vertical?'vertical':'horizontal';
   refs.formatTitle.textContent=isCopy?'抄寫格式':'文字格式';
   refs.fontSizeLegend.textContent=isCopy?'抄寫字級':'文字大小';
@@ -1108,8 +1139,8 @@ function syncFormatControls(){
     const label={left:'置左',center:'置中',right:'置右'}[align];
     button.querySelector('span').textContent=label;
     button.setAttribute('aria-label',label);
-    button.classList.toggle('active',settings.textAlign===align);
-    button.setAttribute('aria-pressed',String(settings.textAlign===align));
+    button.classList.toggle('active',textAlign===align);
+    button.setAttribute('aria-pressed',String(textAlign===align));
   });
 }
 function toggleFormatPanel(context='book'){
@@ -1182,14 +1213,16 @@ function applyFormatSettings(){
     editor.style.setProperty('--book-font-scale',1);
     editor.style.setProperty('--book-line-height-scale',1);
   }
-  for(const key of ['fontFamily','phoneticMode','align']) refs.countdownPane.dataset[key]=refs.bookDisplay.dataset[key];
-  for(const name of ['--book-font-family','--book-line-height-scale']) refs.countdownPane.style.setProperty(name,refs.bookDisplay.style.getPropertyValue(name));
   applySystemFont();
   syncFormatControls();
 }
-function setBookAlign(align){getFormatSettings().textAlign=align;updateFormatSettings();}
+function setBookAlign(align){
+  const settings=getFormatSettings();
+  settings.textAlignByMode[settings.writingMode]=align;
+  updateFormatSettings();
+}
 function applyBookAlign(){
-  const align=['left','center','right'].includes(state.settings.textAlign)?state.settings.textAlign:'center';
+  const align=getTextAlign(state.settings);
   refs.bookDisplay.dataset.align=align;
   if(refs.morningDisplay) refs.morningDisplay.dataset.align=align;
 }
@@ -1271,7 +1304,7 @@ function renderCopyBooks(){
     const fontKey=format.phoneticMode==='font'?'iansui':format.fontFamily;
     book.dataset.fontFamily=fontKey;
     book.dataset.phoneticMode=format.phoneticMode;
-    book.dataset.align=format.textAlign;
+    book.dataset.align=getTextAlign(format);
     book.style.setProperty('--book-font-family',FONT_STACKS[fontKey]||FONT_STACKS.default);
     book.style.setProperty('--book-font-scale',format.fontScale);
     book.style.setProperty('--book-line-height-scale',format.lineHeightScale);
@@ -1398,7 +1431,7 @@ function getTextForField(fieldKey,key=selectedDate){
   if(fieldKey==='morning') return state.morningNotes?.[key] || '';
   return state.books[key]?.[fieldKey] || '';
 }
-function renderIvsText(text,fieldKey,lineStart,key){
+function renderIvsText(text,fieldKey,lineStart,key,systemFont=false){
   const fullText=getTextForField(fieldKey,key);
   const notes=getValidPhoneticMap(fieldKey,fullText,key);
   return String(text).split(/([A-Za-zＡ-Ｚａ-ｚ]+(?:\s*[．.・‧·]?\s*)[0-9０-９]+(?:\s*[－—–～〜~-]\s*[0-9０-９]+)?|[A-Za-zＡ-Ｚａ-ｚ]+|[0-9０-９]+(?:\s*[－—–～〜~-]\s*[0-9０-９]+)*)/g).map((part,partIndex,parts)=>{
@@ -1408,6 +1441,10 @@ function renderIvsText(text,fieldKey,lineStart,key){
     return [...part].map((ch,i)=>{
       const sourceIndex=lineStart+before+i;
       const note=notes.get(sourceIndex);
+      if(systemFont && isChineseChar(ch)){
+        const reading=zhuyinForChar(ch,note);
+        return reading ? `<ruby>${escapeHtml(ch)}<rt>${escapeHtml(reading)}</rt></ruby>` : escapeHtml(ch);
+      }
       if(note && isChineseChar(ch)) return escapeHtml(ch+ivsSelector(note.variant));
       return escapeHtml(ch);
     }).join('');
@@ -1454,7 +1491,7 @@ function countdownItems(){
 function addCountdown(render=true){
   const id=window.crypto?.randomUUID?.()||'countdown-'+Date.now()+'-'+state.settings.countdowns.length;
   state.settings.countdowns.push({id,title:'',date:''});markCountdownDraft();
-  editorPages.countdowns=Math.floor((state.settings.countdowns.length-1)/editorPageSize('countdowns'));
+  countdownEditorPage=Math.floor((state.settings.countdowns.length-1)/countdownPageSize());
   if(render){renderBook();save();}
   requestAnimationFrame(()=>[...refs.countdownRows.querySelectorAll('[data-countdown-id]')].find(row=>row.dataset.countdownId===id)?.querySelector('input').focus());
 }
@@ -1479,7 +1516,7 @@ function renderCountdownEditor(){
     row.querySelector('output').textContent=window.CSES_COUNTDOWN.describe(item,todayKey())?.text||'';
     if(refs.countdownRows.children[index]!==row)refs.countdownRows.insertBefore(row,refs.countdownRows.children[index]||null);
   });
-  refreshEditorPages('countdowns');
+  refreshCountdownPages();
 }
 
 function renderCountdownCard(){
@@ -1491,12 +1528,9 @@ function renderCountdownCard(){
   refs.countdownView.dataset.axis=state.settings.writingMode==='vertical'&&!cloud.parentShareId?'vertical':'horizontal';
 
   refs.bookContentLayout.dataset.writingMode=cloud.parentShareId?'horizontal':(copyMode?state.settings.copyFormat.writingMode:state.settings.writingMode);
-  const settings=copyMode?state.settings.copyFormat:state.settings;
-  const mode=normalizePhoneticMode(settings),fontKey=mode==='font'?'iansui':normalizeFontFamily(settings);
-  refs.countdownPane.dataset.fontFamily=fontKey;refs.countdownPane.dataset.phoneticMode=mode;refs.countdownPane.dataset.align=settings.textAlign;
-  refs.countdownPane.style.setProperty('--book-font-family',FONT_STACKS[fontKey]||FONT_STACKS.default);
-  refs.countdownPane.style.setProperty('--book-line-height-scale',settings.lineHeightScale||1);
-  const format=text=>mode==='zhuyin'?renderZhuyinOnlyText(text,'countdown',0,selectedDate):mode==='font'?renderIvsText(text,'countdown',0,selectedDate):formatInlineText(text);
+  const mode=normalizePhoneticMode(state.settings);
+  refs.countdownPane.dataset.phoneticMode=mode;
+  const format=text=>mode==='zhuyin'?renderZhuyinOnlyText(text,'countdown',0,selectedDate):mode==='font'?renderIvsText(text,'countdown',0,selectedDate,true):formatInlineText(text);
   refs.countdownCard.style.setProperty('--card-weight',Math.max(1,items.length));
   refs.countdownCard.dataset.lineCount=String(items.length);
   refs.bookContentLayout.style.setProperty('--countdown-count',Math.max(1,items.length));
@@ -1505,7 +1539,7 @@ function renderCountdownCard(){
   refs.bookContentLayout.style.setProperty('--countdown-columns',Math.ceil(Math.max(1,items.length)/rows));
   const lines=items.map(item=>{
     const value=item.days===0?'今天':Math.abs(item.days);
-    return '<div class="countdown-line" title="'+item.date.replaceAll('-','/')+'" aria-label="'+escapeHtml('距離 '+item.title+'，'+item.date.replaceAll('-','/')+'，'+item.text)+'"><span class="countdown-prefix">'+format('距離')+'</span><span class="countdown-event">'+format(item.title)+'</span><span class="countdown-remaining" data-phase="'+(item.days===0?'today':item.days>0?'until':'since')+'">'+format(item.days===0?'':item.days>0?'還有 ':'已過 ')+'<b>'+format(String(value))+'</b>'+format(item.days===0?'':' 天')+'</span></div>';
+    return '<div class="countdown-line" title="'+item.date.replaceAll('-','/')+'" aria-label="'+escapeHtml('距離 '+item.title+'，'+item.date.replaceAll('-','/')+'，'+item.text)+'"><span class="countdown-prefix">'+format('距離')+'</span> <span class="countdown-event">'+format(item.title)+'</span> <span class="countdown-remaining" data-phase="'+(item.days===0?'today':item.days>0?'until':'since')+'">'+format(item.days===0?'':item.days>0?'還有 ':'已過 ')+'<b>'+format(String(value))+'</b>'+format(item.days===0?'':' 天')+'</span></div>';
   }).join('');
   const signature=JSON.stringify(items.map(item=>[item.id,item.title,item.date,item.days]));
   if(signature!==countdownSignature){countdownIndex=0;countdownSignature=signature;clearInterval(countdownTimer);countdownTimer=null;}
@@ -1552,7 +1586,7 @@ function renderBook(){
     renderCopyBooks();
   }else fitBookTextSoon();
   syncFormatControls();
-  if(editMode) requestAnimationFrame(()=>{refreshEditorPages();syncHomeworkNumbers();});
+  if(editMode) requestAnimationFrame(()=>{refreshCountdownPages();syncHomeworkNumbers();});
 }
 function renderMorning(){
   if(!refs.morningPanel) return;
@@ -1579,7 +1613,6 @@ function renderMorning(){
 }
 function fitBookTextSoon(){ requestAnimationFrame(()=>requestAnimationFrame(fitBookText)); }
 function fitBookText(){
-  if(!copyMode && editMode) return;
   const settings=copyMode?state.settings.copyFormat:state.settings;
   const scale=settings.fontScale||1;
   const cards=copyMode ? [...refs.copyBooks.querySelectorAll('.book-card')]
@@ -1604,7 +1637,10 @@ function fitBookText(){
     const setSize=size=>{
       const priority=copyMode||card===refs.homeworkCard ? 'important' : '';
       text.style.setProperty('font-size',size+'px',priority);
-      title?.style.setProperty('font-size',Math.min(size*.78,34*scale)+'px',priority);
+      const titleSize=card===refs.morningCard
+        ? Math.min(size*1.4,18*state.settings.systemFontScale)
+        : Math.min(size*.78,34*scale);
+      title?.style.setProperty('font-size',titleSize+'px',priority);
       if(card.closest('.vertical-mode')){
         text.style.setProperty('--vertical-text-height',text.clientHeight+'px');
         if(card.closest('[data-phonetic-mode="zhuyin"]')) text.querySelectorAll('.book-line').forEach(line=>{
@@ -1844,6 +1880,7 @@ async function initCloud(){
       return;
     }
     cloud.api.onAuthStateChanged(cloud.auth,user=>{
+      if(cloud.user?.uid!==user?.uid) refs.shareAttendanceToggle.checked=false;
       cloud.user=user;
       if(user) subscribeTeacherData();
       else {
@@ -1877,28 +1914,33 @@ function serializeTeacherState(){
   };
 }
 function serializePublicShare(){
-  const shareAttendance=!!refs.shareAttendanceToggle?.checked;
+  const shareAttendance=refs.shareAttendanceToggle?.checked===true;
   const today=todayKey();
-  ensureDay(today);
-  const publicDates=Array.from(new Set(Object.keys(state.books || {}).filter(key=>key>=today).concat(today))).sort();
-  const pickDates=(source={},fallbackFactory=()=>({}))=>Object.fromEntries(publicDates.map(key=>[key,source[key] || fallbackFactory(key)]));
+  const publicDates=[...new Set([today,...Object.keys(state.books).filter(key=>key>=today)])].sort();
+  const students=shareAttendance ? state.students.map(({seat})=>({seat})) : [];
+  const records={};
+  for(const {seat} of students){
+    const status=state.attendance[today]?.[seat]?.status;
+    if(['ontime','late','leave'].includes(status)) records[seat]={status};
+  }
   return {
     ownerUid:cloud.user.uid,
     classId:getClassId(),
     className:getClassName(),
     sharedDate:today,
     shareAttendance,
-    books:pickDates(state.books,()=>({homework:'',reminder:'',test:'',note:'',teacher:''})),
-    bookFields:Object.fromEntries(publicDates.map(key=>[key,getEnabledBookFields(key)])),
-    bookPhonetics:pickDates({},()=>({})),
-    attendance:shareAttendance ? {[today]:state.attendance[today] || {}} : {},
-    students:shareAttendance ? state.students.map(st=>({seat:st.seat,name:`${st.seat}號`})) : [],
+    books:Object.fromEntries(publicDates.map(key=>[key,{homework:state.books[key]?.homework || ''}])),
+    bookFields:Object.fromEntries(publicDates.map(key=>[key,{book:true,homework:true}])),
+    bookPhonetics:{},
+    attendance:shareAttendance ? {[today]:records} : {},
+    students,
     settings:{
       writingMode:'horizontal',
       fontScale:state.settings.fontScale,
       lineHeightScale:state.settings.lineHeightScale,
       fontFamily:state.settings.fontFamily,
       systemFontFamily:state.settings.systemFontFamily,
+      systemFontScale:state.settings.systemFontScale,
       phoneticMode:'none',
       textAlign:'left',
       showCountdown:state.settings.showCountdown,
@@ -2005,9 +2047,10 @@ async function publishParentShare(options={}){
     return false;
   }
   try{
-    await cloud.api.setDoc(publicShareDocRef(),serializePublicShare());
+    const share=serializePublicShare();
+    await cloud.api.setDoc(publicShareDocRef(),share);
     if(copyLink) await copyParentShareLink(false);
-    const shareNote=refs.shareAttendanceToggle?.checked ? '家長頁會依實際日期顯示當天聯絡簿；預排內容會到當天才出現。家長可看到座號簽到狀態，但看不到學生姓名，也不能修改簽到。' : '家長頁會依實際日期顯示當天聯絡簿；預排內容會到當天才出現，不會看到學生出席區。';
+    const shareNote=share.shareAttendance ? '家長頁會顯示當天聯絡簿及座號簽到狀態。預排的聯絡簿會到指定日期才顯示。' : '家長頁會顯示當天聯絡簿。預排的聯絡簿會到指定日期才顯示。';
     if(showDialog) showInfo('家長分享已更新',`<p>家長連結已複製，可傳給家長：</p><p><b>${escapeHtml(parentShareLink())}</b></p><p>${shareNote}</p>`);
     else updateCloudUi('已更新家長分享：'+nowTime());
     return true;
@@ -2040,14 +2083,14 @@ async function loadParentShare(){
     selectedDate=parentShareDisplayDate(data);
     cloud.parentShareLoaded=true;
     refs.datePicker.value=selectedDate;
-    document.body.classList.toggle('share-attendance-enabled',!!data.shareAttendance);
+    const shareAttendance=data.shareAttendance===true && Object.hasOwn(data.attendance || {},selectedDate);
+    if(shareAttendance) cloud.parentAttendanceDate=selectedDate;
     state=normalizeState({
-      students:data.students || defaultStudents,
+      students:shareAttendance ? (data.students || []).map(({seat})=>({seat})) : [],
       books:data.books || {},
       bookFields:data.bookFields || {},
-      bookPhonetics:cloud.parentShareId ? {} : (data.bookPhonetics || {}),
-      attendance:data.attendance || {},
-      settings:{...state.settings,...(data.settings||{}),showCountdown:data.settings?.showCountdown===true,countdowns:data.settings?.showCountdown===true?data.settings.countdowns||[]:[],writingMode:'horizontal',phoneticMode:'none',textAlign:'left',className:parentShareClassLabel(data)}
+      attendance:shareAttendance ? {[selectedDate]:data.attendance[selectedDate]} : {},
+      settings:{...data.settings,showCountdown:data.settings?.showCountdown===true,countdowns:data.settings?.showCountdown===true?data.settings.countdowns||[]:[],writingMode:'horizontal',phoneticMode:'none',textAlignByMode:{},className:parentShareClassLabel(data)}
     });
     ensureDay(selectedDate);
     refs.classNameInput.value=state.settings.className || '';
@@ -2151,6 +2194,14 @@ function updateAttendanceFeedback(on,lateSeats,allowFeedback){
   else if([...lateSeats].some(seat=>!previous.lateSeats.has(seat))) showAttendanceFeedback('reminder');
 }
 function renderAttendance({feedback=false}={}){
+  if(cloud.parentShareId){
+    const visible=cloud.parentAttendanceDate===selectedDate;
+    document.body.classList.toggle('share-attendance-enabled',visible);
+    if(!visible){
+      refs.studentGrid.replaceChildren();
+      return;
+    }
+  }
   ensureDay(selectedDate); const rec=state.attendance[selectedDate]; refs.studentGrid.innerHTML=''; let on=0,late=0,leave=0;
   const lateSeats=new Set();
   state.students.forEach(st=>{ const r=rec[st.seat]; if(r?.status==='ontime') on++; if(r?.status==='late'){late++;lateSeats.add(st.seat);} if(r?.status==='leave') leave++;
@@ -2168,7 +2219,6 @@ function renderAttendance({feedback=false}={}){
   updateAttendanceTileSizing();
   window.CSES_CLASSROOM_TOOLS?.refresh();
 }
-function statusText(r){ if(!r)return'未到'; if(r.status==='ontime')return r.time||'準時'; if(r.status==='late')return r.time||'遲到'; if(r.status==='leave')return'請假'; return'未到'; }
 function studentClick(seat){ const rec=state.attendance[selectedDate][seat]; if(!rec){ markSeat(seat,'auto'); return; } openStudent(seat); }
 function markSeat(seat,mode){
   if(!seat) return;
@@ -2186,7 +2236,7 @@ function markSeat(seat,mode){
 }
 function markAllOnTime(){
   if(!state.students.length) return;
-  if(!confirm('確定將今天全班標記為準時出席？')) return;
+  if(!confirm(`確定將 ${displayDate(selectedDate)} 的全班標記為準時出席？`)) return;
   ensureDay(selectedDate);
   const time=nowTime().slice(0,5);
   const updatedAt=new Date().toISOString();
@@ -2208,7 +2258,17 @@ function clearAllAttendanceRecords({notify=true}={}){
   if(notify) showInfo('已清除所有出席紀錄','<p>所有日期的出席紀錄已清除。聯絡簿內容、學生名單與系統設定都已保留。</p>');
   return true;
 }
-function openStudent(seat){ selectedSeat=seat; const st=state.students.find(s=>s.seat===seat); const r=state.attendance[selectedDate][seat]; const stats=getStudentStats(seat); refs.studentTitle.textContent=`${seat}號 ${st?.name||''}`; refs.studentDetail.innerHTML=`<p>今天狀態：<b>${statusText(r)}</b></p><p>今日記錄時間：<b>${r?.time||'--'}</b></p><hr><p>累計準時：${stats.ontime} 次</p><p>累計遲到：${stats.late} 次</p><p>累計請假：${stats.leave} 次</p>`; refs.studentDialog.showModal(); }
+function openStudent(seat){
+  selectedSeat=seat;
+  const student=state.students.find(st=>st.seat===seat);
+  const record=state.attendance[selectedDate][seat];
+  const status={ontime:'準時',late:'遲到',leave:'請假'}[record?.status] || '未到';
+  const time=['ontime','late'].includes(record?.status) ? record.time || '—' : '—';
+  const stats=getStudentStats(seat);
+  refs.studentTitle.textContent=`${seat}號 ${student?.name||''}`;
+  refs.studentDetail.innerHTML=`<p><b>${displayDate(selectedDate)}</b></p><p>簽到狀態：<b>${status}</b></p><p>簽到時間：<b>${escapeHtml(time)}</b></p><hr><p>累計準時：${stats.ontime} 次</p><p>累計遲到：${stats.late} 次</p><p>累計請假：${stats.leave} 次</p>`;
+  refs.studentDialog.showModal();
+}
 function getStudentStats(seat){ const out={ontime:0,late:0,leave:0}; Object.values(state.attendance).forEach(day=>{ const r=day[seat]; if(r?.status&&out[r.status]!==undefined) out[r.status]++; }); return out; }
 function studentsToText(){ return state.students.map(s=>`${s.seat},${s.name}`).join('\n'); }
 function openNames(){ refs.namesInput.value=studentsToText(); refs.namesDialog.showModal(); }
@@ -2300,13 +2360,14 @@ function saveNames(){
 function showHelp(){
   showInfo('使用說明',`
     <div class="help-list">
-      <section><h3>Q：如何編輯今天的聯絡簿？</h3><p>A：選好日期後按「編輯聯絡簿」，填寫功課、提醒、考試、攜帶物品或老師的話，再按「完成編輯」。</p></section>
+      <section><h3>Q：如何編輯不同日期的聯絡簿？</h3><p>A：按「編輯」後可用上方日期切換，編輯區會載入所選日期的作業。可複製其他日期的作業，再切回要修改的日期貼上。輸入內容會自動儲存，也可按「儲存」完成編輯。</p></section>
       <section><h3>Q：如何調整聯絡簿與晨光時間顯示？</h3><p>A：按「格式」可切換橫書、直書，也能調整字級、行距、對齊、注音與內文字體。關閉聯絡簿、開啟晨光時間時，「格式」會顯示在晨光時間。介面標題、日期、按鈕及座號可在「系統設定」單獨更換系統文字字體，或將系統文字字級調為 80%～160%；按還原圖示可恢復 100% 大小。</p></section>
       <section><h3>Q：如何放大聯絡簿讓學生抄寫？</h3><p>A：按標題旁的「抄寫」，可勾選今天起五天內的抄寫日期。抄寫區有獨立「格式」，字體、字級、行距、注音、方向與對齊都會分開儲存。每次進入抄寫區都預設「自動符合畫面」，依空間調整大小；按字級加減可改為 12～160 px 的手動大小，超出時可捲動閱讀。格式視窗內按 Esc 只會關閉視窗；在抄寫畫面按「返回」或 Esc 可恢復完整畫面。</p></section>
       <section><h3>Q：破音字注音怎麼處理？</h3><p>A：按「編輯聯絡簿」，先反白一個中文字，再按「標注破音」，直接點候選讀音即可，例如：重 ㄔㄨㄥˊ、樂 ㄩㄝˋ。格式裡可切換「顯示國字、顯示注音、全注音」。</p></section>
       <section><h3>Q：如何設定學生名單？</h3><p>A：按「名單設定」，可貼上校務系統或教師手冊名冊，也可每行輸入「座號,姓名」。空號會自動略過。</p></section>
       <section><h3>Q：如何登記學生到校？</h3><p>A：點學生座號即可依目前時間記為準時或遲到；再次點同一位學生可改為準時、遲到、請假或未到。</p></section>
-      <section><h3>Q：全班都到齊時怎麼操作？</h3><p>A：按「全班準時」，確認後會把今天名單內所有學生標記為準時。全班準時到齊時會播放史努比慶祝動畫；新增遲到紀錄時會播放小丸子提醒動畫，遲到提示播放一次（3.2 秒）後自動關閉，全班到齊動畫完整播放三次（6.6 秒）後自動關閉。</p></section>
+      <section><h3>Q：全班都到齊時怎麼操作？</h3><p>A：按「全班準時」並確認日期，即可把該日期的全班標記為準時。今天全班準時到齊時會播放史努比慶祝動畫，今天新增遲到時會播放小丸子提醒動畫。</p></section>
+      <section><h3>Q：如何查看出席累計？</h3><p>A：按「出席累計」可看每位學生已登記的準時、遲到與請假次數。資料跨日期累計到手動清除為止。點座號或「每日紀錄」可查逐日明細。</p></section>
       <section><h3>Q：如何分享給家長？</h3><p>A：登入教師 Google 帳號後，編輯聯絡簿時按「儲存」即可同步給家長。家長頁會依實際日期顯示當天聯絡簿；例如今天先編明天，內容會預先儲存，但要到明天才會顯示在家長連結。第一次分享或需要重複複製連結時，也可在系統設定按「更新家長分享」。需要顯示座號出席狀態時，先勾選「分享學生出席」。</p></section>
       <section><h3>Q：一般分頁會避免螢幕休眠嗎？</h3><p>A：教師主畫面開著且分頁可見時，系統會自動嘗試保持螢幕喚醒；若瀏覽器不支援或 Windows 電源政策阻擋，仍需調整「螢幕與睡眠」和「螢幕保護程式」。</p></section>
       <section><h3>Q：班級名稱在哪裡設定？</h3><p>A：在「系統設定」填入班級名稱，畫面與家長分享標題會顯示為該班級的聯絡簿。</p></section>

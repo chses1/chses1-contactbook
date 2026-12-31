@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261230-countdown-auto-size" />
+  <link rel="stylesheet" href="style.css?v=20261231-system-typography" />
   <link rel="prefetch" href="assets/characters/snoopy-friends-v2.png" as="image" />
   <link rel="prefetch" href="assets/characters/maruko-friends.png" as="image" />
 </head>
@@ -102,7 +102,6 @@
               <input type="text" placeholder="新增常用句" maxlength="40" />
               <button id="addQuickPhraseBtn" type="submit" aria-label="新增常用句" title="新增常用句">＋</button>
             </form>
-            <nav class="editor-pager" data-editor-pager="phrases" aria-label="常用句分頁" hidden><button type="button" data-page-step="-1" aria-label="上一頁常用句">‹</button><output aria-live="polite"></output><button type="button" data-page-step="1" aria-label="下一頁常用句">›</button></nav>
           </div>
           <div class="editor-field" data-book-field-panel="homework"><label for="homeworkInput">今日功課</label><div class="numbered-homework-input"><div class="homework-line-numbers" aria-hidden="true"><div id="homeworkNumberLines"></div></div><textarea id="homeworkInput" rows="5"></textarea><div id="homeworkLineMeasure" aria-hidden="true"></div></div></div>
           </section>
@@ -182,7 +181,7 @@
         <div id="studentGrid" class="student-grid"></div>
 
         <div class="bottom-actions">
-          <button id="statsBtn" class="white-btn" aria-haspopup="dialog" aria-controls="semesterDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m8 10V4m8 16v-7"/></svg><span>學期統計</span></button>
+          <button id="statsBtn" class="white-btn" aria-haspopup="dialog" aria-controls="semesterDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m8 10V4m8 16v-7"/></svg><span>出席累計</span></button>
           <button id="groupingBtn" class="white-btn" aria-haspopup="dialog" aria-controls="groupingDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="2"/><path d="M2 21v-3a6 6 0 0 1 12 0v3m3-7a5 5 0 0 1 5 5v2"/></svg><span>分組</span></button>
           <button id="lotteryBtn" class="white-btn" aria-haspopup="dialog" aria-controls="lotteryDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01M12 12h.01M16 16h.01"/></svg><span>抽獎</span></button>
           <button id="resetBtn" class="danger-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 0 5M4 4v6h6"/></svg><span>重設</span></button>
@@ -300,7 +299,7 @@
   </dialog>
 
   <dialog id="semesterDialog" class="modal classroom-dialog semester-dialog" aria-labelledby="semesterTitle">
-    <div class="modal-head"><h2 id="semesterTitle">學期統計</h2><button class="close-btn" data-close="semesterDialog" aria-label="關閉學期統計">×</button></div>
+    <div class="modal-head"><h2 id="semesterTitle">出席累計</h2><button class="close-btn" data-close="semesterDialog" aria-label="關閉出席累計">×</button></div>
     <div class="classroom-dialog-body">
       <div class="classroom-tabs" role="tablist" aria-label="出席統計檢視">
         <button id="semesterSummaryTab" type="button" role="tab" aria-selected="true" aria-controls="semesterSummaryPanel">學生統計</button>
@@ -540,8 +539,8 @@
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
   <script src="countdown.js?v=20261230-drag-drafts"></script>
-  <script src="app.js?v=20261230-countdown-auto-size"></script>
-  <script src="attendance-tools.js?v=20261230-three-statuses"></script>
+  <script src="app.js?v=20261231-system-typography"></script>
+  <script src="attendance-tools.js?v=20261231-attendance-summary"></script>
   <script src="scene-animals.js?v=20261222-universe"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261228-nine-mp3"></script>

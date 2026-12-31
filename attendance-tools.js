@@ -90,32 +90,6 @@
       button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;
       $('semester'+id+'Panel').hidden=!selected;
     }
-    requestAnimationFrame(layoutStatsGrid);
-  }
-  function layoutStatsGrid(){
-    const grid=$(statsTab==='summary'?'semesterStudentGrid':'dailyStudentGrid');
-    if(!grid||!dialogs.stats.open) return;
-    const count=grid.children.length,width=grid.clientWidth,height=grid.clientHeight,gap=6;
-    if(!count||!width||!height) return;
-    const summary=statsTab==='summary',digits=Number(grid.dataset.countDigits)||3;
-    let best={score:-1};
-    for(let columns=1;columns<=Math.min(count,10);columns++){
-      const rows=Math.ceil(count/columns),cardWidth=(width-gap*(columns-1))/columns,cardHeight=(height-gap*(rows-1))/rows;
-      const padding=Math.max(1,Math.min(5,cardHeight*.04));
-      const seatFont=Math.max(10,Math.min(22,cardHeight*.24));
-      const availableHeight=cardHeight-2-padding*2-3-seatFont*1.1;
-      const availableWidth=cardWidth-2-padding*2;
-      const countFont=Math.max(7,Math.min(summary?24:18,summary?availableHeight/1.1:(availableHeight-4)/1.2,summary?availableWidth/(3*(digits*.62+.2)):availableWidth/5.4));
-      const score=countFont+Math.min(cardWidth,180)*.0001;
-      if(score>best.score) best={score,columns,rows,cardWidth,cardHeight,padding,seatFont,countFont};
-    }
-    grid.style.setProperty('--semester-columns',best.columns);
-    grid.style.setProperty('--semester-rows',best.rows);
-    grid.style.setProperty('--semester-seat-font',Math.floor(best.seatFont)+'px');
-    grid.style.setProperty('--semester-count-font',Math.floor(best.countFont)+'px');
-    grid.style.setProperty('--semester-name-font',Math.max(8,Math.min(12,best.cardHeight*.18))+'px');
-    grid.style.setProperty('--semester-card-padding',best.padding+'px');
-    grid.dataset.compact=String(best.cardHeight<42);
   }
 
   function renderStatistics(){
@@ -128,15 +102,14 @@
       const label=student.seat+' '+student.name+'，'+['ontime','late','leave'].map(status=>statuses[status]+student[status]).join('，');
       return '<button type="button" class="semester-student-card" data-seat="'+html(student.seat)+'" data-record-seat="'+html(student.seat)+'" aria-label="'+html(label)+'"><span class="semester-student-title"><b>'+html(student.seat)+'</b><span>'+html(student.name)+'</span></span><span class="semester-card-counts" aria-hidden="true">'+counts+'</span></button>';
     });
-    $('semesterSummaryPanel').innerHTML='<div class="semester-legend"><span class="stat-ontime">✓ 準時</span><span class="stat-late">◷ 遲到</span><span class="stat-leave">− 請假</span></div><div id="semesterStudentGrid" class="semester-student-grid" aria-label="全班學期出席總覽">'+cards.join('')+'</div>';
+    $('semesterSummaryPanel').innerHTML='<div class="semester-legend"><span class="stat-ontime">✓ 準時</span><span class="stat-late">◷ 遲到</span><span class="stat-leave">− 請假</span></div><div id="semesterStudentGrid" class="semester-student-grid" role="region" aria-label="全班出席累計" tabindex="0">'+cards.join('')+'</div>';
     const maximum=Math.max(0,...stats.students.flatMap(student=>['ontime','late','leave'].map(status=>student[status])));
-    $('semesterStudentGrid').dataset.countDigits=String(String(maximum).length);
+    $('semesterStudentGrid').style.setProperty('--semester-count-digits',String(maximum).length);
     renderRecords(data,stats.days,recordSeat);
-    requestAnimationFrame(layoutStatsGrid);
   }
   function renderRecords(data,days,seat){
     const panel=$('semesterRecordsPanel');
-    if(!days.length){panel.innerHTML='<p class="classroom-empty">本學期尚無出席紀錄</p>';return;}
+    if(!days.length){panel.innerHTML='<p class="classroom-empty">尚無出席紀錄</p>';return;}
     if(!days.includes(recordDate)) recordDate=days.includes(data.selectedDate)?data.selectedDate:days.at(-1);
     const index=days.indexOf(recordDate),totals={ontime:0,late:0,leave:0};
     for(const student of data.students){
@@ -150,7 +123,7 @@
       return '<article class="semester-student-card daily-student-card '+status+'" data-seat="'+html(student.seat)+'" aria-label="'+html(student.seat+' '+student.name+'，'+(statuses[status]||'尚未登記')+'，'+time)+'"><span class="semester-student-title"><b>'+html(student.seat)+'</b><span>'+html(student.name)+'</span></span><span class="daily-card-detail">'+statusBadge(record)+'<time>'+html(time)+'</time></span></article>';
     });
     panel.innerHTML=(seat?'<div class="daily-student-filter"><button type="button" data-record-all aria-label="返回全班紀錄">← 全班</button><strong>'+html(seat)+' 號</strong></div>':'')+'<div class="daily-date-controls"><button type="button" aria-label="上一筆紀錄" data-record-date="'+(days[index-1]||'')+'"'+(index===0?' disabled':'')+'>‹</button><select id="dailyRecordDate" aria-label="紀錄日期">'+[...days].reverse().map(day=>'<option value="'+day+'"'+(day===recordDate?' selected':'')+'>'+day.replaceAll('-','/')+'</option>').join('')+'</select><button type="button" aria-label="下一筆紀錄" data-record-date="'+(days[index+1]||'')+'"'+(index===days.length-1?' disabled':'')+'>›</button></div>'+
-      '<div class="semester-legend daily-totals"><span class="stat-ontime">準時 '+totals.ontime+'</span><span class="stat-late">遲到 '+totals.late+'</span><span class="stat-leave">請假 '+totals.leave+'</span></div><div id="dailyStudentGrid" class="semester-student-grid" aria-label="當日每位學生出席狀況">'+cards.join('')+'</div>';
+      '<div class="semester-legend daily-totals"><span class="stat-ontime">準時 '+totals.ontime+'</span><span class="stat-late">遲到 '+totals.late+'</span><span class="stat-leave">請假 '+totals.leave+'</span></div><div id="dailyStudentGrid" class="semester-student-grid" role="region" aria-label="當日每位學生出席狀況" tabindex="0">'+cards.join('')+'</div>';
   }
 
   function renderLottery(){
@@ -194,7 +167,6 @@
     if(kind==='lottery') renderLottery();
     if(kind==='groups'){$('groupSize').value=String(prefs.groupSize);renderGroups();}
     if(!dialogs[kind].open) dialogs[kind].showModal();
-    if(kind==='stats') requestAnimationFrame(layoutStatsGrid);
   }
   $('semesterSummaryTab').addEventListener('click',()=>setTab('summary'));
   $('semesterRecordsTab').addEventListener('click',()=>setTab('records'));
@@ -243,9 +215,5 @@
   for(const [button,title] of [['statsBtn','semesterTitle'],['lotteryBtn','lotteryTitle'],['groupingBtn','groupingTitle']]){
     $(title).insertAdjacentHTML('afterbegin',$(button).querySelector('svg').outerHTML);
   }
-  const statsObserver=new ResizeObserver(layoutStatsGrid);
-  statsObserver.observe($('semesterSummaryPanel'));
-  statsObserver.observe($('semesterRecordsPanel'));
-  window.addEventListener('resize',layoutStatsGrid);
   window.CSES_CLASSROOM_TOOLS=Object.freeze({open,refresh});
 })();
