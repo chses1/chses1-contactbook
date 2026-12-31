@@ -843,10 +843,20 @@ function wireEvents(){
     commitCountdownOrder(window.CSES_COUNTDOWN.moveEvent(state.settings.countdowns,id,event.key==='ArrowUp'?-1:1),id);
   });
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&countdownDrag){event.preventDefault();endCountdownDrag();}});
-  refs.homeworkInput.addEventListener('scroll',()=>{$('homeworkNumberLines').style.transform='translateY(-'+refs.homeworkInput.scrollTop+'px)';});
-  new ResizeObserver(syncHomeworkNumbers).observe(refs.homeworkInput);
+  const numberedInputs=[refs.homeworkInput,refs.morningInput];
+  const watchNumberedInputs=new ResizeObserver(entries=>{
+    for(const {target} of entries) syncEditorLineNumbers(target);
+  });
+  for(const input of numberedInputs){
+    const numbers=input.parentElement.querySelector('.editor-line-number-track');
+    input.addEventListener('scroll',()=>{numbers.style.transform=`translateY(${-input.scrollTop}px)`;});
+    watchNumberedInputs.observe(input);
+  }
   new ResizeObserver(fitCountdownText).observe(refs.countdownView);
-  document.fonts?.addEventListener('loadingdone',()=>{syncHomeworkNumbers();fitCountdownText();});
+  document.fonts?.addEventListener('loadingdone',()=>{
+    numberedInputs.forEach(syncEditorLineNumbers);
+    fitCountdownText();
+  });
   contactBookInputEntries().forEach(([,textarea])=>{
     const remember=()=>capturePhoneticSelection(textarea);
     const rememberInsertTarget=()=>{ lastInsertTextarea=textarea; remember(); };
@@ -998,16 +1008,30 @@ function moveCountdownDrag(event){
   const rect=target.getBoundingClientRect();drag.targetId=target.dataset.countdownId;drag.after=event.clientY>=rect.top+rect.height/2;
   target.classList.add(drag.after?'drop-after':'drop-before');
 }
-function syncHomeworkNumbers(){
-  const input=refs.homeworkInput,measure=$('homeworkLineMeasure'),numbers=$('homeworkNumberLines');
-  if(!input.clientWidth||!measure||!numbers)return;
+function syncEditorLineNumbers(input){
+  if(!input.clientWidth) return;
+  const measure=input.parentElement.querySelector('.editor-line-measure');
+  const numbers=input.parentElement.querySelector('.editor-line-number-track');
   const style=getComputedStyle(input),lineHeight=parseFloat(style.lineHeight)||23.2;
   for(const property of ['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','wordSpacing','tabSize','wordBreak','overflowWrap']) measure.style[property]=style[property];
-  measure.style.lineHeight=style.lineHeight;measure.style.width=Math.max(1,input.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0))+'px';
+  measure.style.lineHeight=`${lineHeight}px`;
+  measure.style.width=Math.max(1,input.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight))+'px';
   const lines=input.value.split('\n'),rows=lines.map(line=>{const row=document.createElement('div');row.textContent=line||'\u200b';row.style.minHeight=lineHeight+'px';return row;});
-  measure.replaceChildren(...rows);let count=0;
-  numbers.replaceChildren(...rows.map((row,index)=>{const item=document.createElement('span'),filled=!!lines[index].trim();if(filled)count++;const label=filled?count:(index===lines.length-1?count+1:'');item.textContent=label?label+'.':'';item.dataset.lineNumber=String(label);item.style.height=row.getBoundingClientRect().height+'px';return item;}));
-  numbers.style.transform='translateY(-'+input.scrollTop+'px)';
+  measure.replaceChildren(...rows);
+  let count=0;
+  numbers.replaceChildren(...rows.map((row,index)=>{
+    const item=document.createElement('span');
+    const filled=!!lines[index].trim();
+    if(filled) count++;
+    const label=filled?count:(index===lines.length-1?count+1:'');
+    item.textContent=label?label+'.':'';
+    item.dataset.lineNumber=String(label);
+    item.style.height=row.getBoundingClientRect().height+'px';
+    return item;
+  }));
+  numbers.style.paddingTop=style.paddingTop;
+  numbers.style.lineHeight=`${lineHeight}px`;
+  numbers.style.transform=`translateY(${-input.scrollTop}px)`;
 }
 function showCountdownSlide(index){
   const slides=[...refs.countdownView.children];
@@ -1344,7 +1368,7 @@ function setCopyMode(enabled){
   refs.copyDatesPanel.classList.toggle('hidden',!copyMode);
   refs.copyBooks.classList.toggle('hidden',!copyMode);
   refs.copyFormatBtn.hidden=!copyMode;
-  $('contactTitle').textContent=copyMode ? '聯絡簿抄寫' : '今日聯絡簿';
+  $('contactTitle').textContent=copyMode ? '聯絡簿抄寫' : '聯絡簿';
   refs.copyModeBtn.setAttribute('aria-pressed',String(copyMode));
   refs.copyModeBtn.setAttribute('aria-label',copyMode?'返回':'抄寫');
   refs.copyModeBtn.querySelector('span').textContent=copyMode ? '返回' : '抄寫';
@@ -1586,7 +1610,7 @@ function renderBook(){
     renderCopyBooks();
   }else fitBookTextSoon();
   syncFormatControls();
-  if(editMode) requestAnimationFrame(()=>{refreshCountdownPages();syncHomeworkNumbers();});
+  if(editMode) requestAnimationFrame(()=>{refreshCountdownPages();syncEditorLineNumbers(refs.homeworkInput);});
 }
 function renderMorning(){
   if(!refs.morningPanel) return;
@@ -1609,6 +1633,7 @@ function renderMorning(){
   refs.morningEditBtn.textContent=morningEditMode?'返回':'編輯';
   refs.morningCard.style.display=entries.length ? '' : 'none';
   refs.emptyMorningMessage.style.display=entries.length ? 'none' : 'grid';
+  if(morningEditMode) syncEditorLineNumbers(refs.morningInput);
   fitBookTextSoon();
 }
 function fitBookTextSoon(){ requestAnimationFrame(()=>requestAnimationFrame(fitBookText)); }
@@ -1693,6 +1718,7 @@ function writeMorningFromInput(){
   ensureDay(selectedDate);
   state.morningNotes[selectedDate]=refs.morningInput?.value || '';
   pruneInvalidPhonetics(selectedDate,'morning',state.morningNotes[selectedDate] || '');
+  syncEditorLineNumbers(refs.morningInput);
 }
 function pruneInvalidPhonetics(dateKeyValue,fieldKey,text){
   const day=state.bookPhonetics?.[dateKeyValue];
@@ -1706,7 +1732,7 @@ function writeBookFromInputs(){
   ensureDay(selectedDate);
   state.books[selectedDate]={...(state.books[selectedDate]||{}),...Object.fromEntries(contactBookInputEntries().map(([field,input])=>[field,input.value]))};
   BOOK_FIELDS.forEach(([field])=>pruneInvalidPhonetics(selectedDate,field,state.books[selectedDate][field]||''));
-  syncHomeworkNumbers();
+  syncEditorLineNumbers(refs.homeworkInput);
 }
 function textareaFieldKey(textarea){
   const found=bookInputEntries().find(([,input])=>input===textarea);

@@ -95,7 +95,6 @@
   function renderStatistics(){
     const data=current(),stats=semesterStats(data.attendance,data.students);
     if(!data.students.some(student=>String(student.seat)===recordSeat)) recordSeat='';
-    dialogs.stats.dataset.largeClass=String(data.students.length>40);
     $('clearSemesterRecordsBtn').disabled=!Object.values(data.attendance).some(day=>Object.keys(day||{}).length);
     const cards=stats.students.map(student=>{
       const counts=['ontime','late','leave'].map(status=>'<span class="stat-'+status+'">'+student[status]+'</span>').join('');

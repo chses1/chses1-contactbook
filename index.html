@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261231-system-typography" />
+  <link rel="stylesheet" href="style.css?v=20261231-attendance-actions" />
   <link rel="prefetch" href="assets/characters/snoopy-friends-v2.png" as="image" />
   <link rel="prefetch" href="assets/characters/maruko-friends.png" as="image" />
 </head>
@@ -47,7 +47,7 @@
         <div class="panel-head">
           <div>
             <div class="contact-title-row">
-              <h1><span class="title-icon book">▣</span><span id="contactTitle">今日聯絡簿</span></h1>
+              <h1><span class="title-icon book">▣</span><span id="contactTitle">聯絡簿</span></h1>
               <button id="copyFormatBtn" class="ghost-btn copy-format-btn" type="button" aria-label="抄寫格式" aria-haspopup="dialog" aria-controls="formatPanel" aria-expanded="false" hidden>格式</button>
               <button id="copyModeBtn" class="copy-mode-btn" type="button" aria-label="抄寫" aria-pressed="false" aria-controls="copyDatesPanel copyBooks" title="抄寫模式：放大聯絡簿（Esc 返回）">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/></svg>
@@ -103,7 +103,14 @@
               <button id="addQuickPhraseBtn" type="submit" aria-label="新增常用句" title="新增常用句">＋</button>
             </form>
           </div>
-          <div class="editor-field" data-book-field-panel="homework"><label for="homeworkInput">今日功課</label><div class="numbered-homework-input"><div class="homework-line-numbers" aria-hidden="true"><div id="homeworkNumberLines"></div></div><textarea id="homeworkInput" rows="5"></textarea><div id="homeworkLineMeasure" aria-hidden="true"></div></div></div>
+          <div class="editor-field" data-book-field-panel="homework">
+            <label for="homeworkInput">今日功課</label>
+            <div class="numbered-editor-input">
+              <div class="editor-line-numbers" aria-hidden="true"><div id="homeworkNumberLines" class="editor-line-number-track"></div></div>
+              <textarea id="homeworkInput" rows="5"></textarea>
+              <div class="editor-line-measure" aria-hidden="true"></div>
+            </div>
+          </div>
           </section>
           <div class="editor-field countdown-editor" data-book-field-panel="countdown">
             <div class="countdown-editor-head"><strong>倒數日</strong><button id="addCountdownBtn" type="button" class="ghost-btn" aria-label="新增倒數日" title="新增倒數日">＋</button></div>
@@ -137,7 +144,7 @@
           <article id="morningCard" class="book-card morning-card">
             <div class="circle-icon">☀</div>
             <div>
-              <h2>晨光時間交代事項</h2>
+              <h2>交代事項</h2>
               <div id="morningView" class="book-text"></div>
             </div>
           </article>
@@ -152,8 +159,12 @@
             </form>
           </div>
           <div class="editor-field">
-            <label for="morningInput">晨光時間交代事項</label>
-            <textarea id="morningInput" rows="6"></textarea>
+            <label for="morningInput">交代事項</label>
+            <div class="numbered-editor-input">
+              <div class="editor-line-numbers" aria-hidden="true"><div id="morningNumberLines" class="editor-line-number-track"></div></div>
+              <textarea id="morningInput" rows="6"></textarea>
+              <div class="editor-line-measure" aria-hidden="true"></div>
+            </div>
           </div>
           <div class="editor-actions">
             <button id="morningMarkPhoneticBtn" class="white-btn" type="button">標注破音</button>
@@ -173,9 +184,9 @@
 
         <div class="summary-row">
           <div class="summary-card ontime"><span>已到</span><strong id="arrivedCount">0</strong></div>
-          <div class="summary-card absent"><span>未到</span><strong id="absentCount">0</strong></div>
           <div class="summary-card late"><span>遲到</span><strong id="lateCount">0</strong></div>
           <div class="summary-card leave"><span>請假</span><strong id="leaveCount">0</strong></div>
+          <div class="summary-card absent"><span>未到</span><strong id="absentCount">0</strong></div>
         </div>
 
         <div id="studentGrid" class="student-grid"></div>
@@ -539,8 +550,8 @@
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
   <script src="countdown.js?v=20261230-drag-drafts"></script>
-  <script src="app.js?v=20261231-system-typography"></script>
-  <script src="attendance-tools.js?v=20261231-attendance-summary"></script>
+  <script src="app.js?v=20261231-classroom-layout"></script>
+  <script src="attendance-tools.js?v=20261231-classroom-layout"></script>
   <script src="scene-animals.js?v=20261222-universe"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
   <script src="atmosphere.js?v=20261228-nine-mp3"></script>
