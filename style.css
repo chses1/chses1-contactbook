@@ -279,7 +279,6 @@
 
 /* v4 student buttons: seat number only */
 .student-btn{position:relative}.student-btn .seat{font-size:calc(36px * var(--system-font-scale,1))}.student-btn .name,.student-btn .status{display:none!important}.student-btn::after{content:"";position:absolute;left:12px;bottom:10px;width:12px;height:12px;border-radius:50%;background:#a8b2c2}.student-btn.ontime::after{background:#15a65a}.student-btn.late::after{background:#f59e0b}.student-btn.leave::after{background:var(--attendance-leave-border)}
-.split-label{min-width:84px;min-height:58px;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.25;white-space:normal}
 
 /* teacher-adjustable layout */
 .app-shell{--top-height:172px;--left-width:1fr;--hero-scale:1;--panel-scale:1;--viewport-scale:1;gap:6px}
@@ -2507,6 +2506,25 @@ body[data-scenic="true"] #atmosphereDialog{background:#f8fbff;backdrop-filter:no
 .attendance-panel .bottom-actions button>svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .attendance-panel .bottom-actions button>span{min-width:0;white-space:normal;overflow-wrap:anywhere}
 #namesDialog .modal-head h2,#studentDialog .modal-head h2{font-size:calc(24px * var(--system-font-scale,1));overflow-wrap:anywhere}
+#studentDialog{max-height:calc(100dvh - 24px);overflow:auto}
+#studentDialog .modal-head{gap:8px;padding:10px 14px}
+#studentDialog .close-btn{flex:none}
+#studentDialog .modal-body{display:grid;gap:10px;padding:12px 14px;font-size:calc(15px * var(--system-font-scale,1));line-height:1.25}
+.student-checkin-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}
+.student-checkin-row>time{font-weight:800}
+#studentDialog .student-checkin{display:flex;align-items:center;gap:.45em;font-size:inherit}
+#studentDialog .student-checkin.absent{border:1px dashed var(--attendance-absent-border);background:#fff}
+#studentCheckinTime{font-variant-numeric:tabular-nums}
+.student-totals>p{margin:0 0 4px;color:#526781;font-size:.9em;font-weight:800}
+.student-totals dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.student-totals dl>div{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:2px .45em;padding:5px 3px;font-size:.94em}
+.student-totals dd{margin:0;font-size:1.2em;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#studentDialog .modal-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:9px 14px 12px}
+#studentDialog .modal-actions button{
+  display:grid;justify-items:center;align-content:center;gap:.2em;min-width:0;min-height:44px;
+  padding:4px 3px;font-size:calc(14px * var(--system-font-scale,1));line-height:1.15;
+}
+#studentDialog .modal-actions svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #namesDialog .subtle{font-size:calc(14px * var(--system-font-scale,1));margin:12px 16px}
 #namesInput{font-size:calc(18px * var(--system-font-scale,1))}
 .classroom-dialog{padding:0;width:min(880px,96vw);max-height:92dvh;overflow:auto;background:#f8fbff!important;color:#17315c;backdrop-filter:none!important}

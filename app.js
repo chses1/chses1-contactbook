@@ -17,6 +17,7 @@ const FONT_STACKS = {
   maoken:'"Maoken Assorted Sans TC","Noto Sans TC","Microsoft JhengHei",sans-serif'
 };
 const BOOK_FIELDS = [['homework','今日功課']];
+const ATTENDANCE_STATUS_LABELS = {ontime:'準時',late:'遲到',leave:'請假',absent:'未到'};
 const PHONETIC_READINGS = window.CSES_PHONETIC_READINGS || {};
 const PHONETIC_CANDIDATES = window.CSES_PHONETIC_CANDIDATES || {
   '了':['˙ㄌㄜ','ㄌㄧㄠˇ'],
@@ -56,6 +57,7 @@ const refs = {
   arrivedCount:$('arrivedCount'),absentCount:$('absentCount'),lateCount:$('lateCount'),leaveCount:$('leaveCount'),studentGrid:$('studentGrid'),namesBtn:$('namesBtn'),attendanceFeedback:$('attendanceFeedback'),attendanceFeedbackMessage:$('attendanceFeedbackMessage'),attendanceFeedbackClose:$('attendanceFeedbackClose'),
   statsBtn:$('statsBtn'),lotteryBtn:$('lotteryBtn'),groupingBtn:$('groupingBtn'),allOnTimeBtn:$('allOnTimeBtn'),resetBtn:$('resetBtn'),lastSaved:$('lastSaved'),
   studentDialog:$('studentDialog'),studentTitle:$('studentTitle'),studentDetail:$('studentDetail'),markOnTimeBtn:$('markOnTimeBtn'),markLateBtn:$('markLateBtn'),markLeaveBtn:$('markLeaveBtn'),markAbsentBtn:$('markAbsentBtn'),
+  studentCheckinDate:$('studentCheckinDate'),studentCheckin:$('studentCheckin'),studentCheckinStatus:$('studentCheckinStatus'),studentCheckinTime:$('studentCheckinTime'),
   namesDialog:$('namesDialog'),namesInput:$('namesInput'),saveNamesBtn:$('saveNamesBtn'),resetNamesBtn:$('resetNamesBtn'),infoDialog:$('infoDialog'),infoTitle:$('infoTitle'),infoContent:$('infoContent'),phoneticDialog:$('phoneticDialog'),phoneticChar:$('phoneticChar'),phoneticChoices:$('phoneticChoices'),phoneticInput:$('phoneticInput'),savePhoneticBtn:$('savePhoneticBtn'),clearPhoneticBtn:$('clearPhoneticBtn'),settingsDialog:$('settingsDialog'),classNameInput:$('classNameInput'),showAttendanceToggle:$('showAttendanceToggle'),showMorningToggle:$('showMorningToggle'),wakeLockStatus:$('wakeLockStatus'),clearAllAttendanceBtn:$('clearAllAttendanceBtn')
 };
 let state = loadState();
@@ -2236,7 +2238,7 @@ function renderAttendance({feedback=false}={}){
     const status=r?.status||'absent';
     btn.className='student-btn '+status;
     btn.innerHTML=`<div class="seat">${st.seat}</div><div class="name">${escapeHtml(st.name||'')}</div>`;
-    const statusLabel={ontime:'準時',late:'遲到',leave:'請假',absent:'未到'}[status]||'未到';
+    const statusLabel=ATTENDANCE_STATUS_LABELS[status]||ATTENDANCE_STATUS_LABELS.absent;
     btn.setAttribute('aria-label',`${st.seat}${cloud.parentShareId?'':' '+(st.name||'')}，${statusLabel}`);
     if(!cloud.parentShareId) btn.onclick=()=>studentClick(st.seat);
     refs.studentGrid.appendChild(btn);
@@ -2289,11 +2291,19 @@ function openStudent(seat){
   selectedSeat=seat;
   const student=state.students.find(st=>st.seat===seat);
   const record=state.attendance[selectedDate][seat];
-  const status={ontime:'準時',late:'遲到',leave:'請假'}[record?.status] || '未到';
-  const time=['ontime','late'].includes(record?.status) ? record.time || '—' : '—';
+  const status=Object.hasOwn(ATTENDANCE_STATUS_LABELS,record?.status) ? record.status : 'absent';
+  const time=['ontime','late'].includes(status) ? record.time || '' : '';
   const stats=getStudentStats(seat);
   refs.studentTitle.textContent=`${seat}號 ${student?.name||''}`;
-  refs.studentDetail.innerHTML=`<p><b>${displayDate(selectedDate)}</b></p><p>簽到狀態：<b>${status}</b></p><p>簽到時間：<b>${escapeHtml(time)}</b></p><hr><p>累計準時：${stats.ontime} 次</p><p>累計遲到：${stats.late} 次</p><p>累計請假：${stats.leave} 次</p>`;
+  refs.studentCheckinDate.dateTime=selectedDate;
+  refs.studentCheckinDate.textContent=displayDate(selectedDate);
+  refs.studentCheckin.className=`attendance-badge student-checkin ${status}`;
+  refs.studentCheckinStatus.textContent=ATTENDANCE_STATUS_LABELS[status];
+  refs.studentCheckinTime.textContent=time;
+  refs.studentCheckinTime.hidden=!time;
+  refs.studentDetail.querySelectorAll('[data-student-total]').forEach(total=>{
+    total.textContent=stats[total.dataset.studentTotal];
+  });
   refs.studentDialog.showModal();
 }
 function getStudentStats(seat){ const out={ontime:0,late:0,leave:0}; Object.values(state.attendance).forEach(day=>{ const r=day[seat]; if(r?.status&&out[r.status]!==undefined) out[r.status]++; }); return out; }

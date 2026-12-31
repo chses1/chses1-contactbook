@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>中山國小聯絡簿與學生簽到系統</title>
-  <link rel="stylesheet" href="style.css?v=20261231-qingsong-font" />
+  <link rel="stylesheet" href="style.css?v=20261231-student-dialog" />
   <link rel="prefetch" href="assets/characters/snoopy-friends-v2.png" as="image" />
   <link rel="prefetch" href="assets/characters/maruko-friends.png" as="image" />
 </head>
@@ -282,17 +282,45 @@
     </div>
   </dialog>
 
-  <dialog id="studentDialog" class="modal">
+  <dialog id="studentDialog" class="modal" aria-labelledby="studentTitle">
     <div class="modal-head">
       <h2 id="studentTitle">學生資料</h2>
-      <button class="close-btn" data-close="studentDialog">×</button>
+      <button class="close-btn" type="button" data-close="studentDialog" aria-label="關閉學生資料">×</button>
     </div>
-    <div id="studentDetail" class="modal-body"></div>
+    <div id="studentDetail" class="modal-body">
+      <div class="student-checkin-row">
+        <time id="studentCheckinDate"></time>
+        <div id="studentCheckin" class="attendance-badge student-checkin">
+          <span id="studentCheckinStatus"></span>
+          <span id="studentCheckinTime" hidden></span>
+        </div>
+      </div>
+      <div class="student-totals">
+        <p id="studentTotalsTitle">累計</p>
+        <dl aria-labelledby="studentTotalsTitle">
+          <div class="attendance-badge ontime"><dt>準時</dt><dd data-student-total="ontime">0</dd></div>
+          <div class="attendance-badge late"><dt>遲到</dt><dd data-student-total="late">0</dd></div>
+          <div class="attendance-badge leave"><dt>請假</dt><dd data-student-total="leave">0</dd></div>
+        </dl>
+      </div>
+    </div>
     <div class="modal-actions">
-      <button id="markOnTimeBtn" class="primary-btn split-label">改為<br>準時</button>
-      <button id="markLateBtn" class="warning-btn split-label">改為<br>遲到</button>
-      <button id="markLeaveBtn" class="outline-btn split-label">設為<br>請假</button>
-      <button id="markAbsentBtn" class="ghost-btn split-label">改回<br>未到</button>
+      <button id="markOnTimeBtn" class="primary-btn" type="button" aria-label="改為準時">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+        <span>準時</span>
+      </button>
+      <button id="markLateBtn" class="warning-btn" type="button" aria-label="改為遲到">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>遲到</span>
+      </button>
+      <button id="markLeaveBtn" class="outline-btn" type="button" aria-label="設為請假">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-12 5h6"/></svg>
+        <span>請假</span>
+      </button>
+      <button id="markAbsentBtn" class="ghost-btn" type="button" aria-label="改回未到">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+        <span>未到</span>
+      </button>
     </div>
   </dialog>
 
@@ -550,7 +578,7 @@
   <script src="firebase-config.js"></script>
   <script src="phonetic-data.js"></script>
   <script src="countdown.js?v=20261230-drag-drafts"></script>
-  <script src="app.js?v=20261231-qingsong-font"></script>
+  <script src="app.js?v=20261231-student-dialog"></script>
   <script src="attendance-tools.js?v=20261231-classroom-layout"></script>
   <script src="scene-animals.js?v=20261222-universe"></script>
   <script src="window-view.js?v=20261211-window-3d"></script>
