@@ -80,6 +80,9 @@ let selectedPhoneticVariant = 0;
 let lastPhoneticSelection = null;
 let isApplyingRemoteState = false;
 let cloudSaveTimer = null;
+let attendanceEditRevision = 0;
+const pendingAttendanceEdits = [];
+const attendanceWrites = new Map();
 let screenWakeLock = null;
 let wakeLockWanted = false;
 let wakeLockStatus = 'idle';
@@ -887,6 +890,7 @@ function wireEvents(){
   refs.resetBtn.onclick=()=>{
     if(!confirm(`確定重設 ${displayDate(selectedDate)} 的所有簽到紀錄？`)) return;
     state.attendance[selectedDate]={};
+    trackAttendanceEdit({date:selectedDate,clearDay:true});
     renderAttendance();
     save();
   };
@@ -1909,7 +1913,12 @@ async function initCloud(){
       return;
     }
     cloud.api.onAuthStateChanged(cloud.auth,user=>{
-      if(cloud.user?.uid!==user?.uid) refs.shareAttendanceToggle.checked=false;
+      if(cloud.user?.uid!==user?.uid){
+        refs.shareAttendanceToggle.checked=false;
+        clearTimeout(cloudSaveTimer);
+        pendingAttendanceEdits.length=0;
+        attendanceWrites.clear();
+      }
       cloud.user=user;
       if(user) subscribeTeacherData();
       else {
@@ -1984,9 +1993,40 @@ function parentShareClassLabel(data={}){
   const settingsLabel=String(data.settings?.className || '').trim();
   return settingsLabel || classLabelFromTitle(data.className) || '班級';
 }
+function trackAttendanceEdit(edit){
+  if(cloud.user) pendingAttendanceEdits.push({...edit,revision:++attendanceEditRevision});
+}
+function acknowledgeAttendanceEdits(syncId){
+  const revision=attendanceWrites.get(syncId);
+  if(revision===undefined) return;
+  while(pendingAttendanceEdits.length && pendingAttendanceEdits[0].revision<=revision){
+    pendingAttendanceEdits.shift();
+  }
+  for(const [id,writtenRevision] of attendanceWrites){
+    if(writtenRevision<=revision) attendanceWrites.delete(id);
+  }
+}
+function applyPendingAttendanceEdits(attendance){
+  for(const {date,records,clearDay,clearAll} of pendingAttendanceEdits){
+    if(clearAll){
+      attendance={};
+    }else if(clearDay){
+      delete attendance[date];
+    }else{
+      const day=attendance[date] ||= {};
+      for(const [seat,record] of Object.entries(records)){
+        if(record) day[seat]=record;
+        else delete day[seat];
+      }
+    }
+  }
+  return attendance;
+}
 function applyStateFromCloud(nextState){
   isApplyingRemoteState=true;
   const incoming=normalizeState(nextState);
+  // A cloud snapshot may predate attendance changes that are still being saved.
+  incoming.attendance=applyPendingAttendanceEdits(incoming.attendance);
   if(countdownDraft){const result=window.CSES_COUNTDOWN.resolveDraft(incoming.settings.countdowns,countdownDraft);incoming.settings.countdowns=result.events;if(result.acknowledged)countdownDraft=null;}
   state=incoming;
   ensureDay(selectedDate);
@@ -2000,22 +2040,29 @@ function applyStateFromCloud(nextState){
   applyLayout();
   renderAll();
   if(refs.lastSaved) refs.lastSaved.textContent='最後同步：'+nowTime();
-  setStorageStatus('已同步到教師雲端','cloud');
+  if(pendingAttendanceEdits.length) setStorageStatus('已儲存本機，等待雲端同步','saving');
+  else setStorageStatus('已同步到教師雲端','cloud');
   isApplyingRemoteState=false;
   if(countdownDraft&&!countdownComposing.size) queueCloudSave();
 }
 async function subscribeTeacherData(){
   updateCloudUi('正在同步教師雲端資料...');
   if(cloud.unsubscribe) cloud.unsubscribe();
+  const uid=cloud.user.uid;
   const ref=teacherDocRef();
   const snap=await cloud.api.getDoc(ref);
+  if(cloud.user?.uid!==uid) return;
   if(!snap.exists()){
     await cloud.api.setDoc(ref,serializeTeacherState());
+    if(cloud.user?.uid!==uid) return;
     updateCloudUi('已建立教師雲端資料，並上傳目前本機內容。');
   }
-  cloud.unsubscribe=cloud.api.onSnapshot(ref,docSnap=>{
-    if(docSnap.exists()) applyStateFromCloud(docSnap.data());
-    updateCloudUi('雲端資料已同步。');
+  cloud.unsubscribe=cloud.api.onSnapshot(ref,{includeMetadataChanges:true},docSnap=>{
+    if(cloud.user?.uid!==uid || !docSnap.exists() || docSnap.metadata.hasPendingWrites) return;
+    const data=docSnap.data();
+    if(!docSnap.metadata.fromCache) acknowledgeAttendanceEdits(data.attendanceSyncId);
+    applyStateFromCloud(data);
+    if(!pendingAttendanceEdits.length) updateCloudUi('雲端資料已同步。');
   },err=>{
     console.error(err);
     updateCloudUi('雲端同步暫時失敗，仍保留本機資料。');
@@ -2026,10 +2073,23 @@ function queueCloudSave(){
   setStorageStatus('已儲存本機，等待雲端同步','saving');
   clearTimeout(cloudSaveTimer);
   cloudSaveTimer=setTimeout(async()=>{
+    cloudSaveTimer=null;
+    const uid=cloud.user.uid;
+    const payload=serializeTeacherState();
+    const latestEdit=pendingAttendanceEdits.at(-1);
+    if(latestEdit){
+      // An older write may be confirmed while a newer edit is still pending.
+      payload.attendanceSyncId=crypto.randomUUID?.() || `${Date.now()}-${latestEdit.revision}-${Math.random()}`;
+      attendanceWrites.set(payload.attendanceSyncId,latestEdit.revision);
+    }
     try{
-      await cloud.api.setDoc(teacherDocRef(),serializeTeacherState());
-      updateCloudUi('已同步到教師雲端：'+nowTime());
+      await cloud.api.setDoc(teacherDocRef(),payload);
+      if(cloud.user?.uid===uid && !pendingAttendanceEdits.length){
+        updateCloudUi('已同步到教師雲端：'+nowTime());
+      }
     }catch(err){
+      attendanceWrites.delete(payload.attendanceSyncId);
+      if(cloud.user?.uid!==uid) return;
       console.error(err);
       setStorageStatus('雲端同步失敗，本機已保留','error');
       updateCloudUi('雲端儲存失敗，已先保留在本機。');
@@ -2260,6 +2320,7 @@ function markSeat(seat,mode){
     const status=mode==='ontime' || mode==='late' ? mode : (t<=state.settings.lateTime?'ontime':'late');
     state.attendance[selectedDate][seat]={status,time:t,updatedAt:new Date().toISOString()};
   }
+  trackAttendanceEdit({date:selectedDate,records:{[seat]:state.attendance[selectedDate][seat] ?? null}});
   renderAttendance({feedback:true});
   save();
 }
@@ -2269,9 +2330,9 @@ function markAllOnTime(){
   ensureDay(selectedDate);
   const time=nowTime().slice(0,5);
   const updatedAt=new Date().toISOString();
-  state.students.forEach(st=>{
-    state.attendance[selectedDate][st.seat]={status:'ontime',time,updatedAt};
-  });
+  const records=Object.fromEntries(state.students.map(({seat})=>[seat,{status:'ontime',time,updatedAt}]));
+  Object.assign(state.attendance[selectedDate],records);
+  trackAttendanceEdit({date:selectedDate,records});
   renderAttendance({feedback:true});
   save();
 }
@@ -2281,6 +2342,7 @@ function clearAllAttendanceRecords({notify=true}={}){
   const ok=confirm(`${detail}\n\n清除所有出席紀錄會刪除過去所有日期的簽到、遲到與請假資料。\n\n建議老師於學期開始前使用。\n\n確定要清除所有出席紀錄嗎？`);
   if(!ok) return false;
   state.attendance={};
+  trackAttendanceEdit({clearAll:true});
   ensureDay(selectedDate);
   renderAttendance();
   save();
