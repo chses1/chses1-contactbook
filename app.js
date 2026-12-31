@@ -13,7 +13,7 @@ const FONT_STACKS = {
   kai:'"BiauKai","DFKai-SB","標楷體","KaiTi","Noto Serif TC",serif',
   iansui:'"Bpmf Iansui","Noto Sans TC","Microsoft JhengHei",sans-serif',
   naikai:'"Naikai Font","Noto Sans TC","Microsoft JhengHei",sans-serif',
-  chenyu:'"ChenYuluoyan","Noto Sans TC","Microsoft JhengHei",sans-serif',
+  qingsong:'"JasonHandwriting6p","Noto Sans TC","Microsoft JhengHei",sans-serif',
   maoken:'"Maoken Assorted Sans TC","Noto Sans TC","Microsoft JhengHei",sans-serif'
 };
 const BOOK_FIELDS = [['homework','今日功課']];
@@ -120,7 +120,8 @@ function normalizePhoneticMode(settings={}){
 }
 function normalizeFontFamily(settings={}){
   const key=settings.fontFamily || 'default';
-  return ['default','kai','naikai','chenyu','maoken'].includes(key) ? key : 'default';
+  if(key==='chenyu') return 'qingsong';
+  return ['default','kai','naikai','qingsong','maoken'].includes(key) ? key : 'default';
 }
 function normalizeSystemFontFamily(settings={}){
   // Preserve a previously chosen title font; system text now has its own setting.
@@ -793,7 +794,7 @@ function wireEvents(){
   refs.fontFamilySelect.onchange=()=>{
     const settings=getFormatSettings();
     settings.fontFamily=refs.fontFamilySelect.value;
-    if(['naikai','chenyu','maoken'].includes(settings.fontFamily)&&normalizePhoneticMode(settings)==='font') settings.phoneticMode='none';
+    if(['naikai','qingsong','maoken'].includes(settings.fontFamily)&&normalizePhoneticMode(settings)==='font') settings.phoneticMode='none';
     updateFormatSettings();
   };
   refs.systemFontFamilySelect.onchange=()=>{state.settings.systemFontFamily=refs.systemFontFamilySelect.value;applySystemFont();updateResponsiveSizing();save();};
